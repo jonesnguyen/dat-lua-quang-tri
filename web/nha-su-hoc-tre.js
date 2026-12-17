@@ -1,7 +1,7 @@
 // Trang "Nhà sử học trẻ Quảng Trị" (nha-su-hoc-tre.html): Dấu ấn lịch sử, Huy hiệu nhà sử học trẻ,
 // Bảng vàng tuổi trẻ Quảng Trị, tuyến khám phá và chứng nhận in được.
-// Tiến trình đọc từ web/journey-store.js (chỉ lưu trên máy này). Điểm chỉ gửi lên máy chủ khi người học
-// tự bấm "Ghi điểm lên Bảng vàng": gồm mã lớp, số thứ tự, điểm, sao, số dấu ấn; không có tên.
+// Tiến trình, họ tên, lớp, trường đọc từ web/journey-store.js (lưu trên máy này). Bảng vàng không cần mã lớp:
+// học sinh ghi họ tên, lớp, trường một lần; từ đó điểm, huy hiệu, số dấu ấn tự gửi lên mỗi khi tăng.
 (function () {
   const J = window.DLQT_JOURNEY;
   const { esc } = J;
@@ -19,6 +19,7 @@
     openFromHash();
     loadBoard();
     window.addEventListener("dlqt:progress", render);
+    window.addEventListener("dlqt:board", onBoard);
     window.addEventListener("hashchange", openFromHash);
   }).catch((err) => {
     console.error(err);
@@ -27,8 +28,12 @@
 
   const site = (sid) => index.sites.find((s) => s.id === sid);
   const totals = () => J.totals(index.sites.map((s) => s.id));
+  // "10A1" → "Lớp 10A1"; ai đã gõ "Lớp 10A1" thì giữ nguyên. Tương tự với "Trường".
+  const classLabel = (c) => (/^lớp(\s|$)/iu.test(c) ? c : `Lớp ${c}`);
+  const schoolLabel = (s) => (/^trường(\s|$)/iu.test(s) ? s : `Trường ${s}`);
+  const whoLine = (p, full) => [p.className && classLabel(p.className), p.school && (full ? schoolLabel(p.school) : p.school)].filter(Boolean).join(" · ");
 
-  /** #tuyen-<mã>: tuyến đã xong thì mở chứng nhận, chưa xong thì cuộn tới thẻ tuyến. Mốc khác (#bang-vang…) thì cuộn tới mục đó. */
+  /** #tuyen-<mã>: tuyến đã xong thì mở chứng nhận, chưa xong thì cuộn tới thẻ tuyến. Mốc khác (#bang-vang, #thong-tin…) thì cuộn tới mục đó. */
   function openFromHash() {
     const route = index.routes.find((r) => location.hash === `#tuyen-${r.id}`);
     const done = route && J.routeProgress(route).complete;
@@ -37,7 +42,7 @@
     if (target) document.getElementById(target)?.scrollIntoView();
   }
 
-  // Khung cố định: Bảng vàng nằm riêng để không mất chữ đang gõ khi tiến trình đổi.
+  // Khung cố định: ô ghi tên Bảng vàng nằm riêng để không mất chữ đang gõ khi tiến trình đổi.
   function layoutHtml() {
     const link = (href, long, short) => `<a href="#${href}"><span class="jr-long">${long}</span><span class="jr-short">${short}</span></a>`;
     return `
@@ -51,17 +56,31 @@
       <div data-marks></div>
       <section class="jr-sec jr-sec-dark" id="bang-vang"><div class="jr-wrap">
         <div class="jr-sec-head"><p class="jr-no">Xếp hạng</p><h2>Bảng vàng tuổi trẻ Quảng Trị</h2>
-          <p>Ghi điểm của bạn lên bảng bằng mã lớp và số thứ tự, cùng cả lớp tranh hạng.</p></div>
-        <form class="jr-board-form" data-board-form hidden>
-          <div><label for="bv-lop">Mã lớp</label><input id="bv-lop" maxlength="20" autocomplete="off" spellcheck="false" required></div>
-          <div><label for="bv-stt">Số thứ tự</label><input id="bv-stt" type="number" inputmode="numeric" min="1" max="99" required></div>
-          <button type="submit" class="jr-btn jr-btn-gold" data-board-send></button>
-          <p class="jr-small">Chỉ gửi mã lớp, số thứ tự, điểm, số sao và số dấu ấn; không gửi tên. Bảng hiện tên lớp và số thứ tự. Mã lớp do thầy cô cấp.</p>
-        </form>
+          <p>Ghi họ tên, lớp, trường một lần. Từ đó điểm, huy hiệu và dấu ấn của bạn tự cập nhật lên bảng mỗi khi chơi trên máy này.</p></div>
+        <div class="jr-board-me" id="thong-tin">
+          <div class="jr-board-joined" data-board-joined hidden></div>
+          <form class="jr-board-form" data-board-form>
+            <div class="jr-field-name"><label for="bv-ten">Họ và tên</label><input id="bv-ten" maxlength="60" minlength="2" autocomplete="name" required></div>
+            <div class="jr-field-class"><label for="bv-lop">Lớp</label><input id="bv-lop" maxlength="30" autocomplete="off" placeholder="Ví dụ: 10A1" required></div>
+            <div class="jr-field-school"><label for="bv-truong">Trường</label><input id="bv-truong" maxlength="100" minlength="2" autocomplete="organization" placeholder="Ví dụ: THPT Đông Hà" required></div>
+            <div class="jr-board-autobox">
+              <p class="jr-board-cap">Tự điền từ tiến trình trên máy này</p>
+              <dl class="jr-board-auto" data-board-auto></dl>
+            </div>
+            <div class="jr-actions">
+              <button type="submit" class="jr-btn jr-btn-gold" data-board-send>Ghi tên lên Bảng vàng</button>
+              <button type="button" class="jr-btn jr-btn-line" data-profile-save>Chỉ lưu trên máy này</button>
+              <button type="button" class="jr-btn jr-btn-line" data-edit-cancel hidden>Hủy</button>
+            </div>
+            <p class="jr-small">Ghi tên lên Bảng vàng thì họ tên, lớp, trường cùng điểm, huy hiệu, số dấu ấn hiện công khai trên bảng; điểm do máy này tự gửi mỗi khi tăng.
+              Bạn tự gỡ tên được bất cứ lúc nào; thầy cô có thể ẩn hoặc gỡ tên không phù hợp. "Chỉ lưu trên máy này" thì không gửi đi đâu, chỉ dùng để in chứng nhận.</p>
+          </form>
+        </div>
         <p class="jr-board-msg" data-board-msg role="status"></p>
         <div class="jr-board-tabs" data-board-tabs hidden>
           <button type="button" data-tab="students" aria-pressed="true">Cá nhân</button>
-          <button type="button" data-tab="classes" aria-pressed="false">Tập thể lớp</button>
+          <button type="button" data-tab="classes" aria-pressed="false">Lớp</button>
+          <button type="button" data-tab="schools" aria-pressed="false">Trường</button>
         </div>
         <div class="jr-board-list" data-board-list><p class="jr-small">Đang tải Bảng vàng…</p></div>
       </div></section>
@@ -73,10 +92,13 @@
     const n = index.sites.length;
     const maxStars = n * J.LEVELS.length;
     const badge = J.badge(t.stars);
+    const p = J.profile;
+    const who = whoLine(p);
     $("[data-hero]").innerHTML = `
       <section class="jr-mine-hero"><div class="jr-wrap">
         <p class="jr-eyebrow">Nhà sử học trẻ Quảng Trị</p>
-        <h1>${J.name ? esc(J.name) : "Hành trình khám phá lịch sử"}</h1>
+        <h1>${p.name ? esc(p.name) : "Hành trình khám phá lịch sử"}</h1>
+        ${who ? `<p class="jr-mine-who">${esc(who)}</p>` : ""}
         <div class="jr-rank">
           <div class="jr-rank-badge${badge.index ? "" : " is-empty"}" aria-hidden="true">${badge.index ? "★".repeat(badge.index) : "☆"}</div>
           <div>
@@ -115,18 +137,12 @@
       </div></section>
       ${cert ? `<section class="jr-sec" id="chung-nhan">${certHtml(cert, badge)}</section>` : ""}
       <section class="jr-sec"><div class="jr-wrap jr-mine-settings">
-        <h2>Tên trên chứng nhận</h2>
-        <form data-name-form>
-          <label for="pp-name">Tên hiển thị (không bắt buộc)</label>
-          <input id="pp-name" maxlength="60" autocomplete="off" value="${esc(J.name)}" placeholder="Ví dụ: Lớp 10A1, nhóm 3">
-          <button type="submit" class="jr-btn jr-btn-line">Lưu tên</button>
-        </form>
-        <p class="jr-small">Tên chỉ lưu trên máy này để in lên chứng nhận, không gửi đi đâu. Có thể ghi tên nhóm thay cho họ tên.</p>
-        <h2>Tiến trình</h2>
-        <p class="jr-small">Điểm, sao và dấu ấn lưu trong trình duyệt của máy này. Đổi máy, dùng chế độ ẩn danh hoặc xóa dữ liệu trình duyệt sẽ mất tiến trình. Điểm đã ghi lên Bảng vàng không bị xóa theo; muốn gỡ thì nhờ thầy cô.</p>
+        <h2>Tiến trình trên máy này</h2>
+        <p class="jr-small">Điểm, sao, dấu ấn và họ tên, lớp, trường lưu trong trình duyệt của máy này. Đổi máy, dùng chế độ ẩn danh hoặc xóa dữ liệu trình duyệt sẽ mất tiến trình.
+          Xóa tiến trình không gỡ tên trên Bảng vàng: muốn gỡ thì bấm “Gỡ tên khỏi Bảng vàng” trước.</p>
         <button type="button" class="jr-btn jr-btn-line" data-reset>Xóa toàn bộ tiến trình trên máy này</button>
       </div></section>`;
-    renderSend();
+    renderMe();
   }
 
   // ---------- Dấu ấn, huy hiệu ----------
@@ -153,13 +169,11 @@
 
   // ---------- Bảng vàng tuổi trẻ Quảng Trị ----------
   const board = { data: null, tab: "students" };
+  let editing = false; // đã ghi tên và đang sửa họ tên, lớp, trường
 
   function bindBoard() {
-    const form = $("[data-board-form]");
-    const known = J.board || {}; // đã ghi Bảng vàng trên máy này
-    form.querySelector("#bv-lop").value = known.classCode || "";
-    form.querySelector("#bv-stt").value = known.studentNo || "";
-    form.addEventListener("submit", sendScore);
+    fillForm();
+    $("[data-board-form]").addEventListener("submit", submitBoard);
     $("[data-board-tabs]").addEventListener("click", (e) => {
       const b = e.target.closest("[data-tab]");
       if (!b) return;
@@ -168,19 +182,77 @@
     });
   }
 
-  function renderSend() {
-    const { points } = totals();
-    const btn = $("[data-board-send]");
-    btn.disabled = !points;
-    btn.textContent = points ? `Ghi ${num(points)} điểm lên Bảng vàng` : "Chưa có điểm để ghi";
+  /** Điền sẵn họ tên, lớp, trường đã lưu trên máy này. */
+  function fillForm() {
+    const p = J.profile;
+    $("#bv-ten").value = p.name;
+    $("#bv-lop").value = p.className;
+    $("#bv-truong").value = p.school;
+  }
+  const readForm = () => ({ name: $("#bv-ten").value, className: $("#bv-lop").value, school: $("#bv-truong").value });
+
+  function say(text, kind = "") {
+    const msg = $("[data-board-msg]");
+    msg.className = `jr-board-msg${kind ? ` is-${kind}` : ""}`;
+    msg.textContent = text || "";
   }
 
+  // Điểm, huy hiệu, dấu ấn, sao: tự điền từ tiến trình, người học không phải gõ.
+  function autoHtml() {
+    const t = totals();
+    const n = index.sites.length;
+    const badge = J.badge(t.stars);
+    return `<div><dt>Điểm</dt><dd>${num(t.points)}</dd></div>
+      <div><dt>Huy hiệu</dt><dd>${badge.index ? esc(badge.name) : "Chưa có"}</dd></div>
+      <div><dt>Dấu ấn</dt><dd>${t.stamps}/${n}</dd></div>
+      <div><dt>Sao</dt><dd>${t.stars}/${n * J.LEVELS.length}</dd></div>`;
+  }
+
+  function joinedHtml(me) {
+    const p = J.profile;
+    const status = me.hidden ? "Tên của bạn đang tạm ẩn trên bảng, chờ thầy cô xem lại."
+      : me.rank ? `Bạn đang ở hạng <strong>${num(me.rank)}</strong>/${num(me.total)} trên Bảng vàng.`
+        : "Có điểm là tên bạn tự hiện trên bảng.";
+    return `<p class="jr-board-who"><strong>${esc(p.name)}</strong><span>${esc(whoLine(p))}</span></p>
+      <p class="jr-board-rank">${status}</p>
+      <dl class="jr-board-auto">${autoHtml()}</dl>
+      <p class="jr-small">Điểm, huy hiệu và dấu ấn tự cập nhật lên bảng mỗi khi bạn chơi trên máy này.</p>
+      <div class="jr-actions">
+        <button type="button" class="jr-btn jr-btn-line jr-btn-sm" data-board-edit>Sửa họ tên, lớp, trường</button>
+        <button type="button" class="jr-btn jr-btn-line jr-btn-sm" data-board-leave>Gỡ tên khỏi Bảng vàng</button>
+      </div>`;
+  }
+
+  /** Chưa ghi tên (hoặc đang sửa): hiện ô nhập. Đã ghi tên: hiện tên, hạng và nút sửa, gỡ. */
+  function renderMe() {
+    const me = J.board;
+    const showForm = !me || editing;
+    $("[data-board-form]").hidden = !showForm;
+    $("[data-board-joined]").hidden = showForm;
+    if (!showForm) $("[data-board-joined]").innerHTML = joinedHtml(me);
+    $("[data-board-auto]").innerHTML = autoHtml();
+    $("[data-board-send]").textContent = me ? "Cập nhật Bảng vàng" : "Ghi tên lên Bảng vàng";
+    $("[data-profile-save]").hidden = Boolean(me);
+    $("[data-edit-cancel]").hidden = !me;
+  }
+
+  function showBoard(data) {
+    board.data = data;
+    $("[data-board-tabs]").hidden = false;
+    renderBoard();
+  }
+
+  // Máy đã ghi tên: gửi điểm mới nhất (máy chủ trả về cả bảng). Chưa ghi tên: chỉ xem bảng.
   async function loadBoard() {
+    if (J.board) {
+      try {
+        if (await J.syncBoard()) return; // bảng đã vẽ qua sự kiện dlqt:board
+      } catch (err) {
+        if (err.status === 400 || err.status === 429) say(err.message, "err");
+      }
+    }
     try {
-      board.data = await window.DLQT.api("/api/bang-vang");
-      $("[data-board-form]").hidden = false;
-      $("[data-board-tabs]").hidden = false;
-      renderBoard();
+      showBoard(await window.DLQT.api("/api/bang-vang"));
     } catch (err) {
       // 503: máy chủ báo rõ việc thầy cô cần làm. Lỗi khác: trang tĩnh không có máy chủ, hoặc mất mạng.
       const text = err.status === 503 ? err.message : "Chưa kết nối được máy chủ nên chưa hiện được Bảng vàng. Điểm của bạn vẫn lưu trên máy này.";
@@ -188,56 +260,92 @@
     }
   }
 
-  async function sendScore(e) {
+  // Máy tự gửi điểm (ở trang này hay thẻ khác), tự gỡ tên, hoặc thầy cô đã gỡ tên.
+  function onBoard(e) {
+    const d = e.detail || {};
+    if (d.students) showBoard(d);
+    if (d.removed) { editing = false; fillForm(); say(d.message, "err"); }
+    if (d.left && !d.students) loadBoard();
+    renderMe();
+  }
+
+  async function submitBoard(e) {
     e.preventDefault();
+    if (!e.target.reportValidity()) return;
+    J.setProfile(readForm());
+    fillForm(); // hiện lại đúng như đã lưu (bỏ khoảng trắng thừa)
     const btn = $("[data-board-send]");
-    const msg = $("[data-board-msg]");
-    const { points, stars, stamps } = totals();
+    const updating = Boolean(J.board);
     btn.disabled = true;
-    msg.className = "jr-board-msg";
-    msg.textContent = "Đang ghi điểm…";
+    say(updating ? "Đang cập nhật Bảng vàng…" : "Đang ghi tên lên Bảng vàng…");
     try {
-      const { me, ...data } = await window.DLQT.api("/api/bang-vang", {
-        method: "POST",
-        body: { classCode: $("#bv-lop").value.trim(), studentNo: Number($("#bv-stt").value), points, stars, stamps },
-      });
-      board.data = data;
-      board.tab = "students";
-      J.setBoard(me);
-      msg.classList.add("is-ok");
-      msg.textContent = me.hidden
-        ? "Máy chủ đã nhận điểm, nhưng thầy cô đang tạm ẩn mục này khỏi bảng."
-        : `Đã ghi ${num(me.points)} điểm cho ${me.className} · STT ${me.studentNo}. Bạn đang ở hạng ${num(me.rank)}/${num(me.total)}.`
-          + (me.points > points ? " Bảng giữ mức cao nhất bạn từng đạt." : "");
-      renderBoard();
+      const { me } = await J.joinBoard();
+      editing = false;
+      const done = updating ? "Đã cập nhật." : "Đã ghi tên lên Bảng vàng.";
+      say(me.hidden ? `${done} Tên của bạn đang tạm ẩn, chờ thầy cô xem lại.`
+        : me.rank ? `${done} Bạn đang ở hạng ${num(me.rank)}/${num(me.total)}.`
+          : `${done} Có điểm là tên bạn tự hiện trên bảng.`, "ok");
     } catch (err) {
-      msg.classList.add("is-err");
-      msg.textContent = err.message;
+      say(err.status ? err.message : "Chưa kết nối được máy chủ. Họ tên, lớp, trường đã lưu trên máy này; khi có mạng, bấm ghi lại.", "err");
     } finally {
-      renderSend();
+      btn.disabled = false;
+      renderMe();
     }
   }
 
   function renderBoard() {
-    const solo = board.tab === "students";
-    const rows = board.data[board.tab];
-    const mine = J.board;
-    app.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tab === board.tab)));
+    const tab = board.tab;
+    const rows = board.data[tab] || [];
+    const me = J.board;
+    app.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tab === tab)));
     if (!rows.length) {
       $("[data-board-list]").innerHTML = '<p class="jr-board-empty">Chưa có ai trên Bảng vàng. Hãy là người đầu tiên!</p>';
       return;
     }
-    const isMine = (r) => mine && r.className === mine.className && (!solo || r.studentNo === mine.studentNo);
-    $("[data-board-list]").innerHTML = `<table class="jr-board">
-      <caption class="sr-only">Bảng vàng tuổi trẻ Quảng Trị, xếp theo ${solo ? "cá nhân" : "tập thể lớp"}</caption>
-      <thead><tr><th scope="col">Hạng</th><th scope="col">${solo ? "Học sinh" : "Lớp"}</th><th scope="col">${solo ? "Sao" : "Số bạn"}</th><th scope="col">Dấu ấn</th><th scope="col">Điểm</th></tr></thead>
-      <tbody>${rows.map((r, i) => `<tr${isMine(r) ? ' class="is-mine"' : ""}>
-        <td><span class="jr-place${i < 3 ? ` is-top${i + 1}` : ""}">${i + 1}</span></td>
-        <th scope="row">${esc(r.className)}${solo ? ` · STT ${r.studentNo}` : ""}${isMine(r) ? ` <em>${solo ? "Bạn" : "Lớp bạn"}</em>` : ""}</th>
-        <td>${num(solo ? r.stars : r.students)}</td>
-        <td>${num(r.stamps)}</td>
-        <td><strong>${num(r.points)}</strong></td>
-      </tr>`).join("")}</tbody></table>`;
+    const place = (rank) => `<td><span class="jr-place${rank <= 3 ? ` is-top${rank}` : ""}">${num(rank)}</span></td>`;
+    const mine = (on, label) => (on ? ` <em>${label}</em>` : "");
+    const sub = (text) => `<span class="jr-board-sub">${esc(text)}</span>`;
+    const studentRow = (r, rank, isMe) => {
+      const badge = J.badge(r.stars);
+      return `<tr${isMe ? ' class="is-mine"' : ""}>${place(rank)}
+        <th scope="row">${esc(r.name)}${mine(isMe, "Bạn")}${sub(`${classLabel(r.className)} · ${r.school}`)}</th>
+        <td>${badge.index ? esc(badge.name) : "—"}${sub(`${num(r.stars)} sao`)}</td>
+        <td class="jr-hide-s">${num(r.stamps)}</td>
+        <td><strong>${num(r.points)}</strong></td></tr>`;
+    };
+    let head;
+    let body;
+    if (tab === "students") {
+      head = ["Học sinh", "Huy hiệu", "Dấu ấn"];
+      body = rows.map((r, i) => studentRow(r, i + 1, me?.id === r.id)).join("");
+      // Ngoài top: thêm hàng của mình ở cuối, đúng hạng.
+      if (me?.rank > rows.length && !rows.some((r) => r.id === me.id)) {
+        const p = J.profile;
+        body += '<tr class="jr-board-gap" aria-hidden="true"><td colspan="5">⋯</td></tr>'
+          + studentRow({ name: p.name, className: p.className, school: p.school, points: me.points, stars: me.stars, stamps: me.stamps }, me.rank, true);
+      }
+    } else if (tab === "classes") {
+      head = ["Lớp", "Số bạn", "Dấu ấn"];
+      body = rows.map((r, i) => {
+        const on = me && r.schoolKey === me.schoolKey && r.classKey === me.classKey;
+        return `<tr${on ? ' class="is-mine"' : ""}>${place(i + 1)}
+          <th scope="row">${esc(classLabel(r.className))}${mine(on, "Lớp bạn")}${sub(r.school)}</th>
+          <td>${num(r.students)}</td><td class="jr-hide-s">${num(r.stamps)}</td><td><strong>${num(r.points)}</strong></td></tr>`;
+      }).join("");
+    } else {
+      head = ["Trường", "Số bạn", "Số lớp"];
+      body = rows.map((r, i) => {
+        const on = me && r.schoolKey === me.schoolKey;
+        return `<tr${on ? ' class="is-mine"' : ""}>${place(i + 1)}
+          <th scope="row">${esc(r.school)}${mine(on, "Trường bạn")}</th>
+          <td>${num(r.students)}</td><td class="jr-hide-s">${num(r.classes)}</td><td><strong>${num(r.points)}</strong></td></tr>`;
+      }).join("");
+    }
+    const by = { students: "cá nhân", classes: "lớp", schools: "trường" }[tab];
+    $("[data-board-list]").innerHTML = `<table class="jr-board jr-board-${tab}">
+      <caption class="sr-only">Bảng vàng tuổi trẻ Quảng Trị, xếp theo ${by}</caption>
+      <thead><tr><th scope="col">Hạng</th><th scope="col">${head[0]}</th><th scope="col">${head[1]}</th><th scope="col" class="jr-hide-s">${head[2]}</th><th scope="col">Điểm</th></tr></thead>
+      <tbody>${body}</tbody></table>`;
   }
 
   // ---------- Tuyến khám phá và chứng nhận ----------
@@ -262,13 +370,16 @@
     const doneAt = Math.max(...route.stops.map((sid) => J.peek(sid)?.stampAt || 0));
     const pts = route.stops.reduce((sum, sid) => sum + J.points(sid), 0);
     const title = route.stops.length === index.sites.length ? "Hoàn thành Hành trình khám phá lịch sử" : `Hoàn thành tuyến “${route.name}”`;
+    const p = J.profile;
+    const who = whoLine(p, true);
     return `<div class="jr-wrap">
       <div class="jr-cert" aria-label="Chứng nhận">
         <p class="jr-cert-top">Nhà sử học trẻ Quảng Trị</p>
         <p class="jr-cert-kicker">Chứng nhận</p>
         <h2>${esc(title)}</h2>
         <p class="jr-cert-to">Trao cho</p>
-        <p class="jr-cert-name">${J.name ? esc(J.name) : "&nbsp;"}</p>
+        <p class="jr-cert-name">${p.name ? esc(p.name) : "&nbsp;"}</p>
+        ${who ? `<p class="jr-cert-school">${esc(who)}</p>` : ""}
         <p>đã ghi Dấu ấn lịch sử tại ${sites.length} di tích: ${sites.map((s) => esc(s.name)).join(" · ")}.</p>
         <div class="jr-cert-seals">${sites.map((s) => `<span class="jr-seal is-sm"><span>${esc(s.short)}</span></span>`).join("")}</div>
         <p class="jr-cert-meta">Huy hiệu: ${esc(badge.name)} · ${num(pts)} điểm trên tuyến · Ngày ${J.date(doneAt)}</p>
@@ -276,6 +387,7 @@
       </div>
       <div class="jr-actions jr-no-print" style="justify-content:center">
         <button type="button" class="jr-btn jr-btn-solid" data-print>In chứng nhận</button>
+        <button type="button" class="jr-btn jr-btn-line" data-edit-profile>${p.name ? "Sửa họ tên, lớp, trường" : "Ghi họ tên, lớp, trường"}</button>
         <button type="button" class="jr-btn jr-btn-line" data-cert-close>Đóng</button>
       </div>
     </div>`;
@@ -295,15 +407,46 @@
       window.print();
       return;
     }
-    if (e.target.closest("[data-reset]") && window.confirm("Xóa toàn bộ điểm, sao và dấu ấn trên máy này? Không khôi phục được.")) {
+    if (e.target.closest("[data-board-edit], [data-edit-profile]")) {
+      editing = Boolean(J.board);
+      fillForm();
+      renderMe();
+      say("");
+      document.getElementById("thong-tin").scrollIntoView();
+      $("#bv-ten").focus({ preventScroll: true });
+      return;
+    }
+    if (e.target.closest("[data-edit-cancel]")) {
+      editing = false;
+      fillForm();
+      renderMe();
+      say("");
+      return;
+    }
+    if (e.target.closest("[data-profile-save]")) {
+      J.setProfile(readForm());
+      fillForm();
+      say("Đã lưu họ tên, lớp, trường trên máy này để in lên chứng nhận. Chưa gửi lên Bảng vàng.", "ok");
+      return;
+    }
+    if (e.target.closest("[data-board-leave]")) {
+      if (!window.confirm("Gỡ tên của bạn khỏi Bảng vàng? Điểm, sao, dấu ấn trên máy này vẫn giữ.")) return;
+      J.leaveBoard()
+        .then(() => say("Đã gỡ tên khỏi Bảng vàng. Điểm trên máy này vẫn giữ; muốn lên bảng lại thì bấm ghi tên.", "ok"))
+        .catch((err) => say(err.status ? err.message : "Chưa kết nối được máy chủ nên chưa gỡ được tên. Thử lại khi có mạng.", "err"))
+        .finally(renderMe);
+      return;
+    }
+    if (e.target.closest("[data-reset]")) {
+      const keep = J.board ? "\nTên đã ghi trên Bảng vàng vẫn giữ; muốn gỡ thì bấm “Gỡ tên khỏi Bảng vàng” trước." : "";
+      if (!window.confirm(`Xóa toàn bộ điểm, sao, dấu ấn và họ tên, lớp, trường trên máy này? Không khôi phục được.${keep}`)) return;
       certRoute = null;
+      editing = false;
       J.reset();
+      fillForm();
+      say("");
+      if (board.data) renderBoard(); // bỏ tô hàng "Bạn"
     }
   });
   window.addEventListener("afterprint", () => document.body.classList.remove("jr-print-cert"));
-  app.addEventListener("submit", (e) => {
-    if (!e.target.matches("[data-name-form]")) return;
-    e.preventDefault();
-    J.setName(e.target.querySelector("input").value.trim());
-  });
 })();

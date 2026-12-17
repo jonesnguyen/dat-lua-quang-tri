@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS questions (
 ALTER TABLE questions ADD COLUMN IF NOT EXISTS seed_key TEXT UNIQUE;
 CREATE INDEX IF NOT EXISTS questions_pick_idx ON questions (status, kind, monument_id);
 
--- Lớp học, dùng cho Bảng vàng (giáo viên tạo mã lớp, học sinh nhập mã + số thứ tự; không lưu họ tên)
+-- Lớp học có mã lớp: bản cũ dùng cho Bảng vàng và bài kiểm tra; nay không còn dùng, chỉ giữ để không mất dữ liệu cũ.
 CREATE TABLE IF NOT EXISTS classes (
   code        TEXT PRIMARY KEY CHECK (code ~ '^[A-Za-z0-9_-]{2,20}$'),
   name        TEXT NOT NULL,
@@ -75,19 +75,40 @@ CREATE TABLE IF NOT EXISTS attempt_answers (
   PRIMARY KEY (attempt_id, question_id)
 );
 
--- Bảng vàng tuổi trẻ Quảng Trị: điểm "Hành trình khám phá lịch sử" do học sinh tự bấm gửi (mã lớp + số thứ tự, không có họ tên).
--- Điểm tính trên máy học sinh nên chỉ để khích lệ, không dùng chấm điểm. hidden: thầy cô tạm ẩn khỏi bảng.
-CREATE TABLE IF NOT EXISTS leaderboard (
-  class_code  TEXT NOT NULL REFERENCES classes(code) ON DELETE CASCADE,
-  student_no  INT  NOT NULL CHECK (student_no BETWEEN 1 AND 99),
-  points      INT  NOT NULL CHECK (points > 0),
-  stars       INT  NOT NULL CHECK (stars >= 0),
-  stamps      INT  NOT NULL CHECK (stamps >= 0),   -- số Dấu ấn lịch sử
+-- Bảng vàng tuổi trẻ Quảng Trị: học sinh tự ghi họ tên, lớp, trường (hiện công khai trên bảng); điểm, sao, số dấu ấn
+-- "Hành trình khám phá lịch sử" do máy học sinh tự gửi lên. Điểm tính trên máy học sinh nên chỉ để khích lệ, không dùng chấm điểm.
+-- token_hash: băm SHA-256 của chuỗi ngẫu nhiên lưu trên máy học sinh; chỉ máy đó cập nhật hay tự gỡ được tên mình.
+-- class_key, school_key: lớp, trường viết gọn (bỏ dấu, chữ thường, bỏ chữ "Lớp", "Trường") để gom "lớp 10a1" với "10A1".
+-- hidden: thầy cô tạm ẩn (hoặc tên có từ tục, tự ẩn chờ xem). removed: thầy cô đã gỡ; họ tên, lớp, trường, điểm đã xóa,
+-- máy đó không tự ghi lại được nữa cho tới khi học sinh bấm ghi tên lần nữa.
+CREATE TABLE IF NOT EXISTS honor_board (
+  id          SERIAL PRIMARY KEY,
+  token_hash  TEXT NOT NULL UNIQUE,
+  name        TEXT NOT NULL,
+  class_name  TEXT NOT NULL,
+  school      TEXT NOT NULL,
+  class_key   TEXT NOT NULL,
+  school_key  TEXT NOT NULL,
+  points      INT  NOT NULL DEFAULT 0 CHECK (points >= 0),
+  stars       INT  NOT NULL DEFAULT 0 CHECK (stars >= 0),
+  stamps      INT  NOT NULL DEFAULT 0 CHECK (stamps >= 0),   -- số Dấu ấn lịch sử
   hidden      BOOLEAN NOT NULL DEFAULT false,
-  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),  -- lúc đạt mức điểm này; bằng điểm thì ai đạt trước xếp trên
-  PRIMARY KEY (class_code, student_no)
+  removed     BOOLEAN NOT NULL DEFAULT false,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()   -- lúc đạt mức điểm này; bằng điểm thì ai đạt trước xếp trên
 );
-CREATE INDEX IF NOT EXISTS leaderboard_rank_idx ON leaderboard (points DESC, stars DESC, updated_at);
+CREATE INDEX IF NOT EXISTS honor_board_rank_idx ON honor_board (points DESC, stars DESC, updated_at) WHERE NOT hidden AND NOT removed;
+
+-- Bảng vàng bản cũ (mã lớp + số thứ tự): bỏ đi nếu chưa có ai ghi điểm; đã có điểm thì giữ nguyên để thầy cô tự quyết.
+-- Hai lệnh IF lồng nhau: PL/pgSQL chỉ đọc câu SELECT khi chạy tới, nên máy chưa từng có bảng cũ không báo lỗi.
+DO $$
+BEGIN
+  IF to_regclass('leaderboard') IS NOT NULL THEN
+    IF NOT EXISTS (SELECT 1 FROM leaderboard) THEN
+      DROP TABLE leaderboard;
+    END IF;
+  END IF;
+END $$;
 
 -- Nhật ký chatbot (ẩn danh) để thống kê cho báo cáo KHKT
 CREATE TABLE IF NOT EXISTS chat_logs (

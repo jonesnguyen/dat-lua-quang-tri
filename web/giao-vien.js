@@ -42,7 +42,7 @@
     document.querySelectorAll(".tabs [data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
     showErr("");
     tab.innerHTML = '<p class="muted">Đang tải…</p>';
-    ({ overview, attempts, questions, classes, board, chats })[name]().catch((e) => showErr(e.message));
+    ({ overview, attempts, questions, board, chats })[name]().catch((e) => showErr(e.message));
   }
 
   // ---------- Tổng quan ----------
@@ -174,40 +174,38 @@
     box.scrollIntoView({ behavior: "smooth" });
   }
 
-  // ---------- Lớp ----------
-  async function classes() {
-    const { classes: list } = await api("/classes");
-    tab.innerHTML = `<p class="muted">Mã lớp dùng để học sinh ghi điểm lên Bảng vàng. Bài kiểm tra không cần mã lớp.</p>
-      <form class="card" id="cform"><div class="row" style="align-items:end">
-        <div><label for="c-code">Mã lớp</label><input id="c-code" type="text" placeholder="vd 11A2" required></div>
-        <div><label for="c-name">Tên lớp</label><input id="c-name" type="text" placeholder="vd Lớp 11A2 – THPT Minh Hóa" required></div>
-        <div><button class="btn" type="submit">Tạo lớp</button></div></div></form>
-      <table class="list"><thead><tr><th>Mã</th><th>Tên</th><th>Số bạn trên Bảng vàng</th></tr></thead><tbody>
-      ${list.map((c) => `<tr><td><strong>${esc(c.code)}</strong></td><td>${esc(c.name)}</td><td>${c.students}</td></tr>`).join("") || '<tr><td colspan="3" class="muted">Chưa có lớp.</td></tr>'}</tbody></table>`;
-    $("#cform").onsubmit = async (e) => {
-      e.preventDefault();
-      try { await api("/classes", { method: "POST", body: { code: $("#c-code").value, name: $("#c-name").value } }); classes(); } catch (er) { showErr(er.message); }
-    };
-  }
-
   // ---------- Bảng vàng tuổi trẻ Quảng Trị ----------
   async function board() {
     const { entries } = await api("/bang-vang");
-    tab.innerHTML = `<p class="muted">Điểm Hành trình khám phá lịch sử do học sinh tự gửi. Điểm tính trên máy học sinh nên chỉ để khích lệ, không dùng chấm điểm.
-        <strong>Ẩn</strong>: không hiện trên bảng, kể cả khi học sinh gửi lại. <strong>Xóa</strong>: bỏ điểm này, học sinh gửi lại được từ đầu.</p>
-      <table class="list"><thead><tr><th>Lớp</th><th>STT</th><th>Điểm</th><th>Sao</th><th>Dấu ấn</th><th>Đạt lúc</th><th></th></tr></thead><tbody>
-      ${entries.map((e, i) => `<tr><td>${esc(e.class_name)} <span class="muted">(${esc(e.class_code)})</span></td><td>${e.student_no}</td><td><strong>${e.points}</strong></td><td>${e.stars}</td><td>${e.stamps}</td><td>${fmt(e.updated_at)}</td>
-        <td>${e.hidden ? '<span class="badge wait">đang ẩn</span> ' : ""}<button class="btn small ghost" data-hide="${i}">${e.hidden ? "Hiện lại" : "Ẩn"}</button> <button class="btn small ghost" data-del="${i}">Xóa</button></td></tr>`).join("") || '<tr><td colspan="7" class="muted">Chưa có học sinh nào ghi điểm.</td></tr>'}</tbody></table>`;
-    const path = (e) => `/bang-vang/${encodeURIComponent(e.class_code)}/${e.student_no}`;
+    const badge = (stars) => window.DLQT_JOURNEY?.badge(stars).name ?? `${stars} sao`; // web/journey-store.js
+    tab.innerHTML = `<p class="muted">Học sinh tự ghi họ tên, lớp, trường; điểm, sao và số dấu ấn Hành trình khám phá lịch sử do máy học sinh tự gửi lên,
+        nên chỉ để khích lệ, không dùng chấm điểm. Tên có từ tục tự bị ẩn chờ thầy cô xem.
+        <strong>Ẩn</strong>: không hiện trên bảng, máy học sinh vẫn gửi điểm, bấm "Hiện lại" là hiện.
+        <strong>Gỡ</strong>: xóa họ tên, lớp, trường và điểm khỏi máy chủ; học sinh muốn lên bảng lại thì phải tự ghi tên.</p>
+      <p><button class="btn small ghost" id="bv-csv"${entries.length ? "" : " disabled"}>Tải danh sách CSV</button> <span class="muted">${entries.length} học sinh</span></p>
+      <table class="list"><thead><tr><th>Họ và tên</th><th>Lớp</th><th>Trường</th><th>Điểm</th><th>Huy hiệu</th><th>Dấu ấn</th><th>Đạt lúc</th><th></th></tr></thead><tbody>
+      ${entries.map((e, i) => `<tr><td>${esc(e.name)}</td><td>${esc(e.class_name)}</td><td>${esc(e.school)}</td><td><strong>${e.points}</strong></td>
+        <td>${esc(badge(e.stars))} <span class="muted">(${e.stars} sao)</span></td><td>${e.stamps}</td><td>${fmt(e.updated_at)}</td>
+        <td>${e.hidden ? '<span class="badge wait">đang ẩn</span> ' : ""}<button class="btn small ghost" data-hide="${i}">${e.hidden ? "Hiện lại" : "Ẩn"}</button> <button class="btn small ghost" data-del="${i}">Gỡ</button></td></tr>`).join("") || '<tr><td colspan="8" class="muted">Chưa có học sinh nào ghi tên lên Bảng vàng.</td></tr>'}</tbody></table>`;
     const run = async (fn) => { try { await fn(); await board(); } catch (er) { showErr(er.message); } };
     tab.querySelectorAll("[data-hide]").forEach((b) => (b.onclick = () => {
       const e = entries[b.dataset.hide];
-      run(() => api(path(e), { method: "PATCH", body: { hidden: !e.hidden } }));
+      run(() => api(`/bang-vang/${e.id}`, { method: "PATCH", body: { hidden: !e.hidden } }));
     }));
     tab.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => {
       const e = entries[b.dataset.del];
-      if (window.confirm(`Xóa điểm của ${e.class_name}, STT ${e.student_no} khỏi Bảng vàng?`)) run(() => api(path(e), { method: "DELETE" }));
+      if (window.confirm(`Gỡ ${e.name} (${e.class_name}, ${e.school}) khỏi Bảng vàng? Họ tên và điểm sẽ bị xóa khỏi máy chủ.`)) run(() => api(`/bang-vang/${e.id}`, { method: "DELETE" }));
     }));
+    // Ô bắt đầu bằng = + - @ thì thêm dấu ' để Excel không hiểu thành công thức.
+    const cell = (v) => `"${String(v ?? "").replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`;
+    $("#bv-csv").onclick = () => {
+      const rows = [["ho_ten", "lop", "truong", "diem", "huy_hieu", "sao", "dau_an", "dat_luc", "dang_an"],
+        ...entries.map((e) => [e.name, e.class_name, e.school, e.points, badge(e.stars), e.stars, e.stamps, fmt(e.updated_at), e.hidden ? "có" : ""])];
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob(["\ufeff" + rows.map((r) => r.map(cell).join(",")).join("\n")], { type: "text/csv" }));
+      link.download = "bang-vang.csv";
+      link.click();
+    };
   }
 
   // ---------- Chatbot ----------

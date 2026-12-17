@@ -356,6 +356,7 @@ body.jr-playing .dl-chat-fab { display: none; }
 /* ---------- Nhà sử học trẻ Quảng Trị: huy hiệu đang có, dấu ấn, huy hiệu, bảng vàng ---------- */
 .jr-mine-hero { padding: 3rem 0 2.6rem; background: radial-gradient(ellipse 70% 70% at 10% 110%, rgba(255, 106, 43, .5), transparent 60%), linear-gradient(165deg, #120b09, var(--night-2)); color: #fff; }
 .jr-mine-hero h1 { margin: 0; font: 800 clamp(2.3rem, 7vw, 4.4rem)/1.16 var(--serif); text-transform: uppercase; overflow-wrap: anywhere; }
+.jr-mine-who { margin: .4rem 0 0; color: var(--gold-2); font-size: 1.05rem; font-weight: 600; overflow-wrap: anywhere; }
 .jr-rank { display: flex; flex-wrap: wrap; align-items: center; gap: 1.2rem; margin: 1.4rem 0 .4rem; }
 .jr-rank p { margin: 0; color: var(--smoke); }
 .jr-rank-badge { display: grid; place-items: center; width: 5.5rem; height: 5.5rem; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe27a, var(--gold-2) 55%, #c98d00); color: var(--night); font-size: 1.2rem; box-shadow: 0 0 34px rgba(245, 184, 0, .4); }
@@ -380,11 +381,28 @@ body.jr-playing .dl-chat-fab { display: none; }
 .jr-badge strong { margin-top: .7rem; font: 800 1.5rem/1.2 var(--serif); text-transform: uppercase; }
 .jr-badge-new { display: inline-block; margin: .4rem 0; padding: .7rem 1.1rem; border: 1.5px solid var(--gold-2); border-radius: 8px; background: rgba(245, 184, 0, .16); }
 .jr-badge-new span { color: var(--gold-2); }
-.jr-board-form { display: grid; grid-template-columns: minmax(9rem, 14rem) minmax(6rem, 9rem) auto; gap: .6rem .8rem; align-items: end; justify-content: start; margin-bottom: 1rem; }
+/* Ô ghi họ tên, lớp, trường (điểm, huy hiệu, dấu ấn tự điền) và thẻ "đã ghi tên" */
+.jr-board-me { max-width: 56rem; margin-bottom: 1.2rem; }
+.jr-board-form { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, .6fr) minmax(0, 1.5fr); gap: .8rem; align-items: end; }
+.jr-board-form[hidden], .jr-board-joined[hidden] { display: none; }
 .jr-board-form label { display: block; margin-bottom: .25rem; font-size: .88rem; font-weight: 600; }
 .jr-board-form input { width: 100%; min-height: 44px; padding: .6rem .8rem; border: 1.5px solid rgba(255, 255, 255, .35); border-radius: 6px; background: rgba(255, 255, 255, .08); color: #fff; font: inherit; }
-.jr-board-form .jr-btn { justify-self: start; }
-.jr-board-form .jr-small { grid-column: 1 / -1; max-width: 46rem; margin: 0; }
+.jr-board-form input::placeholder { color: rgba(255, 255, 255, .5); }
+.jr-board-form input:focus-visible { border-color: var(--gold-2); outline: 2px solid var(--gold-2); outline-offset: 1px; }
+.jr-board-autobox, .jr-board-form .jr-actions, .jr-board-form .jr-small { grid-column: 1 / -1; }
+.jr-board-form .jr-actions { margin-top: 0; }
+.jr-board-form .jr-small { max-width: 50rem; margin: 0; }
+.jr-board-cap { margin: 0 0 .35rem; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--smoke); }
+.jr-board-auto { display: flex; flex-wrap: wrap; gap: .5rem 1.6rem; margin: 0; padding: .7rem 1rem; border: 1px solid rgba(245, 184, 0, .45); border-radius: 8px; background: rgba(245, 184, 0, .08); }
+.jr-board-auto dt { font-size: .74rem; letter-spacing: .06em; text-transform: uppercase; color: var(--smoke); }
+.jr-board-auto dd { margin: 0; font: 800 1.25rem/1.25 var(--serif); color: var(--gold-2); }
+.jr-board-joined { padding: 1.1rem 1.2rem; border: 1.5px solid var(--gold-2); border-radius: 10px; background: rgba(245, 184, 0, .1); }
+.jr-board-joined p { margin: 0 0 .6rem; }
+.jr-board-joined .jr-small { margin: .7rem 0 0; }
+.jr-board-joined .jr-actions { margin-top: .8rem; }
+.jr-board-who strong { display: block; font: 800 1.6rem/1.2 var(--serif); overflow-wrap: anywhere; }
+.jr-board-who span { color: var(--smoke); overflow-wrap: anywhere; }
+.jr-board-rank strong { color: var(--gold-2); font-size: 1.2rem; }
 .jr-board-msg { margin: 0 0 1rem; font-weight: 600; }
 .jr-board-msg:empty { margin: 0; }
 .jr-board-msg.is-ok { color: #8fe3b5; }
@@ -400,6 +418,9 @@ body.jr-playing .dl-chat-fab { display: none; }
 .jr-board tr > :first-child { width: 4.5rem; text-align: center; }
 .jr-board tr > :nth-child(2) { text-align: left; overflow-wrap: anywhere; }
 .jr-board tbody th { font-weight: 600; }
+.jr-board-sub { display: block; margin-top: .1rem; color: var(--smoke); font-size: .8rem; font-weight: 400; }
+.jr-board-students td:nth-child(3) { white-space: nowrap; }
+.jr-board-gap td { padding: .1rem; color: var(--smoke); text-align: center !important; }
 .jr-board em { margin-left: .3rem; padding: .1rem .5rem; border-radius: 999px; background: var(--gold-2); color: var(--night); font-size: .75rem; font-style: normal; font-weight: 700; }
 .jr-board strong { font: 800 1.35rem/1 var(--serif); color: var(--gold-2); }
 .jr-board .is-mine { background: rgba(245, 184, 0, .16); }
@@ -408,11 +429,9 @@ body.jr-playing .dl-chat-fab { display: none; }
 .jr-place.is-top1 { background: var(--gold-2); }
 .jr-place.is-top2 { background: #d5d5d5; }
 .jr-place.is-top3 { background: #d99a5b; }
-.jr-mine-settings form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6rem; max-width: 36rem; }
-.jr-mine-settings label { flex-basis: 100%; font-weight: 600; }
-.jr-mine-settings input, .jr-qr-tools input { flex: 1 1 16rem; min-height: 44px; padding: .6rem .8rem; border: 1px solid var(--line-strong); border-radius: 6px; background: #fff; font: inherit; }
-.jr-mine-settings h2 { font-size: 1.8rem; margin-top: 2rem; }
-.jr-mine-settings h2:first-child { margin-top: 0; }
+.jr-qr-tools input { flex: 1 1 16rem; min-height: 44px; padding: .6rem .8rem; border: 1px solid var(--line-strong); border-radius: 6px; background: #fff; font: inherit; }
+.jr-mine-settings h2 { margin-top: 0; font-size: 1.8rem; }
+.jr-mine-settings .jr-small { max-width: 50rem; }
 .jr-cert { max-width: 54rem; margin: 0 auto; padding: clamp(1.6rem, 5vw, 3.2rem) clamp(1.2rem, 5vw, 3rem); background: #fffaf0; border: 3px solid var(--gold-2); outline: 2px solid var(--red); outline-offset: -14px; border-radius: 4px; text-align: center; box-shadow: 0 24px 50px rgba(23, 16, 14, .15); }
 .jr-cert p { margin: .4rem 0; }
 .jr-cert-top { font-size: .8rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--red); }
@@ -420,6 +439,7 @@ body.jr-playing .dl-chat-fab { display: none; }
 .jr-cert h2 { margin: .3rem 0 1rem; font: 800 clamp(1.5rem, 4vw, 2.2rem)/1.2 var(--serif); text-transform: uppercase; }
 .jr-cert-to { color: var(--muted); }
 .jr-cert-name { display: inline-block; min-width: 60%; padding: 0 .5rem .2rem; border-bottom: 1px dashed var(--ink-soft); font: 700 clamp(1.8rem, 5vw, 2.6rem)/1.2 var(--serif) !important; overflow-wrap: anywhere; }
+.jr-cert-school { font-weight: 600; overflow-wrap: anywhere; }
 .jr-cert-meta { font-weight: 600; }
 .jr-cert-seals { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin: 1.2rem 0; }
 .jr-cert-note { color: var(--muted); font-size: .8rem; }
@@ -467,8 +487,14 @@ body.jr-playing .dl-chat-fab { display: none; }
   .jr-top-nav { gap: 0; }
   .jr-top-nav a { padding: .35rem .5rem; font-size: .8rem; }
   .jr-top-nav a[href="./#hanh-trinh"], .jr-top-nav .jr-hide-s { display: none; } /* tên trang ở góc trái đã dẫn về triển lãm */
-  .jr-board-form { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); justify-content: stretch; }
-  .jr-board-form .jr-btn { grid-column: 1 / -1; justify-self: stretch; }
+  .jr-board-form { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.8fr); }
+  .jr-board-form .jr-field-name { grid-column: 1 / -1; }
+  .jr-board-form .jr-actions .jr-btn, .jr-board-joined .jr-actions .jr-btn { flex: 1 1 100%; }
+  .jr-board-auto { gap: .4rem 1.1rem; padding: .6rem .8rem; }
+  .jr-board-auto dd { font-size: 1.1rem; }
+  .jr-board-tabs { display: flex; }
+  .jr-board-tabs button { flex: 1 1 0; padding: .3rem .5rem; }
+  .jr-board .jr-hide-s { display: none; }
   .jr-board th, .jr-board td { padding: .55rem .35rem; font-size: .92rem; }
   .jr-board thead th { font-size: .68rem; letter-spacing: 0; }
   .jr-board tr > :first-child { width: 2.8rem; }

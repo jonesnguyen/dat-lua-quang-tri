@@ -8,7 +8,7 @@ Trang triển lãm 7 di tích lịch sử kháng chiến tỉnh Quảng Trị, k
 - **Mã QR tại di tích** (`/ma-qr.html`): in mã đặt ở từng điểm; học sinh quét là mở đúng hành trình và được ghi nhận đã đến tận nơi.
 - **Chatbot AI "Hướng dẫn viên Đất lửa"**: học sinh hỏi đáp về sự kiện, di tích; AI chỉ trả lời dựa trên nội dung trang và luôn chỉ mục để đọc thêm.
 - **Bài kiểm tra từng di tích** (`/kiem-tra.html`): mỗi di tích có 30 câu trắc nghiệm, mỗi đề rút ngẫu nhiên 10 câu, gửi bài là máy chủ chấm ngay (đáp án không gửi xuống trình duyệt trước khi nộp). Không cần mã lớp hay số thứ tự.
-- **Trang giáo viên** (`/giao-vien.html`): xem kết quả làm bài theo di tích và tải CSV, sửa hoặc ẩn câu hỏi, duyệt câu trắc nghiệm do AI soạn nháp, tạo mã lớp cho Bảng vàng, xem câu hỏi học sinh gửi chatbot.
+- **Trang giáo viên** (`/giao-vien.html`): xem kết quả làm bài theo di tích và tải CSV, sửa hoặc ẩn câu hỏi, duyệt câu trắc nghiệm do AI soạn nháp, ẩn hoặc gỡ tên trên Bảng vàng và tải danh sách CSV, xem câu hỏi học sinh gửi chatbot.
 - **Cơ sở dữ liệu PostgreSQL** lưu câu hỏi, lớp, bài làm và nhật ký chatbot (ẩn danh).
 
 Mã nguồn Node.js nằm cùng thư mục với trang tĩnh (`index.html`, `assets/`).
@@ -72,17 +72,22 @@ Cách tính:
 - **Huy hiệu nhà sử học trẻ:** Người khám phá (từ 1 sao), Người am hiểu (từ 7 sao), Nhà sử học trẻ (từ 14 sao).
 - **Chứng nhận:** ghi đủ dấu ấn của một tuyến khám phá.
 
-Tiến trình chỉ lưu trong trình duyệt của máy đang dùng. Điểm chỉ lên máy chủ khi học sinh tự bấm ghi lên Bảng vàng.
+Tiến trình (và họ tên, lớp, trường nếu học sinh tự ghi) lưu trong trình duyệt của máy đang dùng. Chỉ gửi lên máy chủ sau khi học sinh tự bấm ghi tên lên Bảng vàng.
 
 ### Bảng vàng tuổi trẻ Quảng Trị
 
-1. Thầy cô vào trang giáo viên, mục **Lớp**, tạo lớp và phát mã lớp cho học sinh.
-2. Học sinh mở Bảng vàng, nhập mã lớp và số thứ tự rồi bấm "Ghi điểm lên Bảng vàng". Máy chủ nhận mã lớp, số thứ tự, điểm, số sao, số dấu ấn; không nhận họ tên. Bảng hiện tên lớp và số thứ tự, không hiện mã lớp.
-3. Bảng xếp theo cá nhân và theo tập thể lớp, mỗi bảng 20 hạng đầu. Gửi nhiều lần thì giữ mức cao nhất.
+Không cần tạo lớp hay phát mã lớp.
 
-Điểm được tính trên máy học sinh nên người rành máy tính có thể sửa. Chỉ dùng Bảng vàng để khích lệ, không dùng chấm điểm. Thấy điểm bất thường thì ẩn hoặc xóa trong trang giáo viên, mục **Bảng vàng**.
+1. Học sinh mở Bảng vàng, ghi **họ và tên, lớp, trường** một lần rồi bấm "Ghi tên lên Bảng vàng". Lần sau trang tự điền sẵn; chứng nhận cũng in họ tên, lớp, trường này. Ai chỉ muốn in chứng nhận thì bấm "Chỉ lưu trên máy này", không gửi đi đâu.
+2. Điểm, huy hiệu (tính từ số sao) và số dấu ấn tự điền, học sinh không phải gõ. Từ khi ghi tên, mỗi lần điểm tăng máy tự gửi lên (gom lại, nhiều nhất 20 giây một lần); mở trang Bảng vàng cũng gửi điểm mới nhất. Máy chủ giữ mức cao nhất.
+3. Bảng có ba thẻ: **Cá nhân**, **Lớp** (tính trong từng trường) và **Trường**, mỗi thẻ 20 hạng đầu; ai ngoài top 20 vẫn thấy hàng của mình. Cách viết khác nhau vẫn gom đúng: "10A1" và "lớp 10a1" là một lớp; "THPT Đông Hà", "Trường THPT Đông Hà" và "Trung học phổ thông Đông Hà" là một trường.
+4. Học sinh sửa họ tên, lớp, trường hoặc tự gỡ tên khỏi bảng bất cứ lúc nào. Mỗi máy giữ một chuỗi ngẫu nhiên, máy chủ chỉ lưu bản băm của chuỗi đó, nên chỉ máy ấy sửa hay gỡ được tên mình. Đổi máy thì là một dòng mới.
 
-Cơ sở dữ liệu tạo từ bản cũ chưa có bảng này: chạy lại `npm run db:init` (không mất dữ liệu).
+Họ tên, lớp, trường hiện **công khai** trên bảng; trang có ghi rõ điều này ngay dưới ô nhập. Thầy cô theo dõi ở trang giáo viên, mục **Bảng vàng**: **Ẩn** (không hiện, máy học sinh vẫn gửi điểm, bấm "Hiện lại" là hiện) hoặc **Gỡ** (xóa họ tên và điểm khỏi máy chủ; máy đó thôi tự gửi, học sinh muốn lên bảng lại phải tự ghi tên). Tên có vài từ tục rõ nghĩa tự bị ẩn chờ thầy cô xem; bộ lọc này thô, không thay được việc thầy cô kiểm tra bảng.
+
+Điểm được tính trên máy học sinh nên người rành máy tính có thể sửa. Chỉ dùng Bảng vàng để khích lệ, không dùng chấm điểm.
+
+Cơ sở dữ liệu tạo từ bản cũ chưa có bảng này: chạy lại `npm run db:init` rồi khởi động lại máy chủ (không mất dữ liệu; bảng xếp hạng cũ theo mã lớp được bỏ nếu chưa có ai ghi điểm, còn điểm thì giữ nguyên).
 
 ### Sửa nội dung, thêm video và ảnh
 
@@ -178,7 +183,7 @@ Ngoài ra: gom ghim bằng Leaflet.markercluster (khớp với mục v0.9 trong 
 
 - Khóa `ANTHROPIC_API_KEY` chỉ nằm trong biến môi trường của máy chủ, không có trong mã trang hay repo. File `.env` đã nằm trong `.gitignore`.
 - Chatbot giới hạn 20 câu hỏi / 10 phút / IP, câu hỏi tối đa 500 ký tự. Nên đặt thêm hạn mức chi tiêu hằng tháng trong Claude Console.
-- Không thu họ tên học sinh; bài kiểm tra không gắn với ai. Mã lớp và số thứ tự chỉ dùng khi học sinh tự ghi điểm lên Bảng vàng. Nhật ký chatbot dùng mã phiên ngẫu nhiên.
+- Bài kiểm tra không gắn với ai. Họ tên, lớp, trường chỉ gửi lên máy chủ khi học sinh tự bấm ghi tên lên Bảng vàng, và hiện công khai trên bảng; học sinh tự gỡ được, thầy cô ẩn hoặc gỡ được. Nhật ký chatbot dùng mã phiên ngẫu nhiên.
 - Đổi `CLAUDE_MODEL=claude-haiku-5-5` để giảm chi phí khoảng 6 lần nếu chất lượng đủ dùng.
 
 ## Kiểm thử
@@ -186,7 +191,7 @@ Ngoài ra: gom ghim bằng Leaflet.markercluster (khớp với mục v0.9 trong 
 `npm test` kiểm tra:
 
 - Hành trình khám phá lịch sử: dữ liệu bảy di tích đủ phần và đúng dạng, ảnh có thật, manh mối và tuyến trỏ đúng chỗ;
-- điểm, sao, dấu ấn, huy hiệu tính đúng; Bảng vàng xếp hạng, giữ mức cao nhất, ẩn và xóa được (chạy trên cơ sở dữ liệu tạm, không có PostgreSQL thì bỏ qua);
+- điểm, sao, dấu ấn, huy hiệu tính đúng; Bảng vàng nhận họ tên, lớp, trường, tự gửi điểm khi điểm tăng, gom đúng lớp và trường, giữ mức cao nhất, thầy cô ẩn và gỡ được, học sinh tự gỡ được (phần máy chủ chạy trên cơ sở dữ liệu tạm, không có PostgreSQL thì bỏ qua);
 - bài kiểm tra: mỗi di tích đủ 30 câu, đề rút ngẫu nhiên 10 câu, không lộ đáp án, chấm đúng điểm;
 - đọc 7 di tích và nguồn kiến thức từ `index.html`;
 - trang nhẹ, không còn ảnh base64, mọi ảnh và file trang cần đều có trong repo;

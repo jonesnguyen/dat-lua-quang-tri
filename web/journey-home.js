@@ -28,10 +28,11 @@
     if (!mineBox) return;
     const t = J.totals(index.sites.map((s) => s.id));
     const badge = J.badge(t.stars);
+    const rank = J.board && !J.board.hidden ? J.board.rank : null; // đã ghi tên lên Bảng vàng
     mineBox.innerHTML = `
       <span class="journey-mine-kicker">Dấu ấn lịch sử của bạn</span>
       <strong>${t.stamps}/${index.sites.length} dấu ấn · ${t.stars} sao</strong>
-      <span>${badge.index ? `Huy hiệu: ${esc(badge.name)}` : esc(badge.name)} · xem chi tiết →</span>`;
+      <span>${badge.index ? `Huy hiệu: ${esc(badge.name)}` : esc(badge.name)}${rank ? ` · Bảng vàng: hạng ${rank}` : ""} · xem chi tiết →</span>`;
   }
 
   function renderCtas() {

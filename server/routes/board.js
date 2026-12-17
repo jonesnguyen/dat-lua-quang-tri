@@ -1,49 +1,77 @@
+import crypto from "node:crypto";
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { query } from "../db.js";
 import { journeyLimits } from "../site.js";
+import { cleanText, groupKey, isRude } from "../board-text.js";
 
 // Bảng vàng tuổi trẻ Quảng Trị: xếp hạng điểm "Hành trình khám phá lịch sử".
-// - Học sinh tự bấm gửi; chỉ nhận mã lớp + số thứ tự, không nhận họ tên.
-// - Bảng công khai hiện TÊN lớp, không hiện mã lớp: mã lớp dùng để vào bài kiểm tra.
+// - Không cần lớp hay mã lớp do thầy cô tạo: học sinh tự ghi họ tên, lớp, trường một lần trên máy của mình.
+// - Điểm, số sao, số dấu ấn do máy học sinh tự gửi lên mỗi khi tăng; huy hiệu tính từ số sao.
+// - Mỗi máy giữ một chuỗi ngẫu nhiên. Máy chủ chỉ lưu bản băm của chuỗi đó, nên chỉ máy ấy sửa hay tự gỡ được tên mình.
+// - Bảng hiện công khai họ tên, lớp, trường. Thầy cô ẩn hoặc gỡ tên trong trang giáo viên.
 // - Điểm tính trên máy học sinh nên chỉ để khích lệ, không dùng chấm điểm.
 export const boardRouter = Router();
 
 const TOP = 20;
 const max = journeyLimits();
 
-// Cả trường thường ra mạng bằng chung một địa chỉ IP nên giới hạn để rộng.
+// Cả trường thường ra mạng bằng chung một địa chỉ IP, và máy học sinh tự gửi điểm trong lúc chơi, nên giới hạn để rộng.
 const limiter = rateLimit({
   windowMs: 10 * 60 * 1000,
-  limit: 200,
+  limit: 2000,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: { error: "Nhiều bạn đang ghi điểm cùng lúc. Em thử lại sau vài phút nhé." },
 });
 
+const hashToken = (token) => crypto.createHash("sha256").update(token).digest("hex");
+
+const text = (min, maxLen) => z.string().transform(cleanText).pipe(z.string().min(min).max(maxLen));
+const Token = z.string().regex(/^[0-9a-f]{32,64}$/);
 const Entry = z.object({
-  classCode: z.string().trim().min(1).max(20),
-  studentNo: z.coerce.number().int().min(1).max(99),
-  points: z.number().int().min(1).max(max.points),
+  token: Token,
+  name: text(2, 60).refine((s) => (s.match(/\p{L}/gu) || []).length >= 2),
+  className: text(1, 30),
+  school: text(2, 100).refine((s) => /\p{L}/u.test(s)),
+  points: z.number().int().min(0).max(max.points),
   stars: z.number().int().min(0).max(max.stars),
   stamps: z.number().int().min(0).max(max.stamps),
 });
+const FIELD_ERRORS = {
+  name: "Em ghi họ và tên (2–60 ký tự, có chữ cái).",
+  className: "Em ghi lớp, ví dụ 10A1 (tối đa 30 ký tự).",
+  school: "Em ghi tên trường, ví dụ THPT Đông Hà (tối đa 100 ký tự).",
+};
+const BAD_REQUEST = "Dữ liệu gửi lên chưa đúng. Em tải lại trang rồi thử lại nhé.";
+const REMOVED = "Thầy cô đã gỡ tên của máy này khỏi Bảng vàng. Muốn ghi lại, em kiểm tra họ tên, lớp, trường rồi bấm ghi tên.";
 
-const ORDER = "l.points DESC, l.stars DESC, l.updated_at, l.class_code, l.student_no";
+// Hiện trên bảng: không bị ẩn, không bị gỡ, đã có điểm. Bằng điểm và sao thì ai đạt trước xếp trên.
+const LIVE = "NOT hidden AND NOT removed AND points > 0";
+const ORDER = "points DESC, stars DESC, updated_at, id";
 
 async function readBoard() {
-  const [students, classes] = await Promise.all([
+  const [students, classes, schools] = await Promise.all([
     query(
-      `SELECT c.name AS "className", l.student_no AS "studentNo", l.points, l.stars, l.stamps
-         FROM leaderboard l JOIN classes c ON c.code = l.class_code
-        WHERE NOT l.hidden ORDER BY ${ORDER} LIMIT $1`, [TOP]),
+      `SELECT id, name, class_name AS "className", school, points, stars, stamps
+         FROM honor_board WHERE ${LIVE} ORDER BY ${ORDER} LIMIT $1`, [TOP]),
+    // Lớp tính trong từng trường. Tên lớp, tên trường hiện theo cách viết của bạn vừa lên điểm gần nhất.
     query(
-      `SELECT c.name AS "className", COUNT(*)::int AS students, SUM(l.points)::int AS points, SUM(l.stamps)::int AS stamps
-         FROM leaderboard l JOIN classes c ON c.code = l.class_code
-        WHERE NOT l.hidden GROUP BY c.code ORDER BY points DESC, MAX(l.updated_at) LIMIT $1`, [TOP]),
+      `SELECT school_key AS "schoolKey", class_key AS "classKey",
+              (array_agg(class_name ORDER BY updated_at DESC))[1] AS "className",
+              (array_agg(school ORDER BY updated_at DESC))[1] AS school,
+              COUNT(*)::int AS students, SUM(points)::int AS points, SUM(stamps)::int AS stamps
+         FROM honor_board WHERE ${LIVE} GROUP BY school_key, class_key
+        ORDER BY points DESC, students DESC, MIN(updated_at) LIMIT $1`, [TOP]),
+    query(
+      `SELECT school_key AS "schoolKey", (array_agg(school ORDER BY updated_at DESC))[1] AS school,
+              COUNT(DISTINCT class_key)::int AS classes, COUNT(*)::int AS students,
+              SUM(points)::int AS points, SUM(stamps)::int AS stamps
+         FROM honor_board WHERE ${LIVE} GROUP BY school_key
+        ORDER BY points DESC, students DESC, MIN(updated_at) LIMIT $1`, [TOP]),
   ]);
-  return { students: students.rows, classes: classes.rows };
+  return { students: students.rows, classes: classes.rows, schools: schools.rows };
 }
 
 /** Máy chủ nâng cấp từ bản cũ mà chưa tạo bảng mới: báo rõ việc cần làm thay vì "Máy chủ gặp lỗi". */
@@ -58,33 +86,54 @@ const wrap = (fn) => async (req, res) => {
 
 boardRouter.get("/bang-vang", wrap(async (_req, res) => res.json(await readBoard())));
 
+// Ghi tên lần đầu và mỗi lần máy học sinh tự gửi điểm mới. Họ tên, lớp, trường lấy theo lần gửi sau cùng.
 boardRouter.post("/bang-vang", limiter, wrap(async (req, res) => {
   const p = Entry.safeParse(req.body ?? {});
-  if (!p.success) return res.status(400).json({ error: "Em kiểm tra lại mã lớp và số thứ tự (1–99). Cần có điểm mới ghi được lên Bảng vàng." });
+  if (!p.success) return res.status(400).json({ error: FIELD_ERRORS[p.error.issues[0]?.path[0]] || BAD_REQUEST });
   const e = p.data;
-  const c = await query("SELECT code, name FROM classes WHERE lower(code) = lower($1) ORDER BY code = $1 DESC LIMIT 1", [e.classCode]);
-  if (!c.rowCount) return res.status(404).json({ error: "Không tìm thấy mã lớp. Em kiểm tra lại với thầy cô nhé." });
-  const { code, name } = c.rows[0];
+  const classKey = groupKey(e.className);
+  const schoolKey = groupKey(e.school);
+  if (!classKey) return res.status(400).json({ error: FIELD_ERRORS.className });
+  if (schoolKey.length < 2) return res.status(400).json({ error: FIELD_ERRORS.school });
 
-  // Giữ mức cao nhất từng đạt: chơi lại trên máy khác không làm tụt điểm.
+  // Giữ mức cao nhất từng đạt. Chữ tục thì ẩn chờ thầy cô xem; thầy cô đã cho hiện lại thì gửi lại y như cũ vẫn hiện.
   const saved = await query(
-    `INSERT INTO leaderboard AS l (class_code, student_no, points, stars, stamps) VALUES ($1,$2,$3,$4,$5)
-     ON CONFLICT (class_code, student_no) DO UPDATE SET
-       points = GREATEST(l.points, EXCLUDED.points),
-       stars = GREATEST(l.stars, EXCLUDED.stars),
-       stamps = GREATEST(l.stamps, EXCLUDED.stamps),
-       updated_at = CASE WHEN EXCLUDED.points > l.points THEN now() ELSE l.updated_at END
-     RETURNING points, stars, stamps, hidden`,
-    [code, e.studentNo, e.points, e.stars, e.stamps],
+    `INSERT INTO honor_board AS b (token_hash, name, class_name, school, class_key, school_key, points, stars, stamps, hidden)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+     ON CONFLICT (token_hash) DO UPDATE SET
+       name = EXCLUDED.name, class_name = EXCLUDED.class_name, school = EXCLUDED.school,
+       class_key = EXCLUDED.class_key, school_key = EXCLUDED.school_key,
+       points = GREATEST(b.points, EXCLUDED.points),
+       stars = GREATEST(b.stars, EXCLUDED.stars),
+       stamps = GREATEST(b.stamps, EXCLUDED.stamps),
+       hidden = b.hidden OR (EXCLUDED.hidden AND (b.name, b.class_name, b.school) IS DISTINCT FROM (EXCLUDED.name, EXCLUDED.class_name, EXCLUDED.school)),
+       updated_at = CASE WHEN EXCLUDED.points > b.points THEN now() ELSE b.updated_at END
+     WHERE NOT b.removed
+     RETURNING id, name, class_name, school, class_key, school_key, points, stars, stamps, hidden`,
+    [hashToken(e.token), e.name, e.className, e.school, classKey, schoolKey, e.points, e.stars, e.stamps, isRude(e.name, e.className, e.school)],
   );
-  const { hidden, ...best } = saved.rows[0];
+  if (!saved.rowCount) return res.status(410).json({ error: REMOVED });
+  const row = saved.rows[0];
   const place = await query(
     `SELECT rank, total FROM (
-       SELECT l.class_code, l.student_no, ROW_NUMBER() OVER (ORDER BY ${ORDER})::int AS rank, COUNT(*) OVER ()::int AS total
-         FROM leaderboard l WHERE NOT l.hidden) t
-      WHERE class_code = $1 AND student_no = $2`, [code, e.studentNo]);
+       SELECT id, ROW_NUMBER() OVER (ORDER BY ${ORDER})::int AS rank, COUNT(*) OVER ()::int AS total
+         FROM honor_board WHERE ${LIVE}) t
+      WHERE id = $1`, [row.id]);
   res.json({
-    me: { classCode: code, className: name, studentNo: e.studentNo, ...best, hidden, rank: place.rows[0]?.rank ?? null, total: place.rows[0]?.total ?? null },
+    me: {
+      id: row.id, name: row.name, className: row.class_name, school: row.school, classKey: row.class_key, schoolKey: row.school_key,
+      points: row.points, stars: row.stars, stamps: row.stamps, hidden: row.hidden,
+      rank: place.rows[0]?.rank ?? null, total: place.rows[0]?.total ?? null,
+    },
     ...(await readBoard()),
   });
+}));
+
+// Học sinh tự gỡ tên của mình: xóa hẳn khỏi máy chủ.
+boardRouter.delete("/bang-vang", limiter, wrap(async (req, res) => {
+  const p = z.object({ token: Token }).safeParse(req.body ?? {});
+  if (!p.success) return res.status(400).json({ error: BAD_REQUEST });
+  const r = await query("DELETE FROM honor_board WHERE token_hash = $1 AND NOT removed", [hashToken(p.data.token)]);
+  if (!r.rowCount) return res.status(404).json({ error: "Không tìm thấy tên của máy này trên Bảng vàng." });
+  res.json({ ok: true, ...(await readBoard()) });
 }));

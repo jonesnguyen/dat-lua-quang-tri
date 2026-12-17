@@ -39,21 +39,6 @@ teacherRouter.get("/overview", wrap(async (_req, res) => {
   res.json({ ...r.rows[0], model: ai.model, aiEnabled: ai.enabled, aiProvider: ai.provider, aiState: ai.state ?? null, aiDevice: ai.device ?? null });
 }));
 
-// ----- Lớp -----
-teacherRouter.get("/classes", wrap(async (_req, res) => {
-  const r = await query(`SELECT c.code, c.name, c.created_at, COUNT(l.*)::int AS students
-                           FROM classes c LEFT JOIN leaderboard l ON l.class_code = c.code GROUP BY c.code ORDER BY c.created_at DESC`);
-  res.json({ classes: r.rows });
-}));
-
-teacherRouter.post("/classes", wrap(async (req, res) => {
-  const p = z.object({ code: z.string().trim().regex(/^[A-Za-z0-9_-]{2,20}$/), name: z.string().trim().min(1).max(80) }).safeParse(req.body);
-  if (!p.success) return res.status(400).json({ error: "Mã lớp 2–20 ký tự (chữ, số, - hoặc _), tên lớp không được trống." });
-  const r = await query("INSERT INTO classes (code, name) VALUES ($1,$2) ON CONFLICT DO NOTHING RETURNING *", [p.data.code, p.data.name]);
-  if (!r.rowCount) return res.status(409).json({ error: "Mã lớp đã tồn tại." });
-  res.status(201).json(r.rows[0]);
-}));
-
 // ----- Kết quả làm bài -----
 teacherRouter.get("/attempts", wrap(async (req, res) => {
   const monument = typeof req.query.monument === "string" && req.query.monument ? req.query.monument : null;
@@ -160,27 +145,35 @@ teacherRouter.post("/questions/draft", wrap(async (req, res) => {
 }));
 
 // ----- Bảng vàng tuổi trẻ Quảng Trị -----
+// Học sinh tự ghi họ tên, lớp, trường; máy học sinh tự gửi điểm. Mục đã gỡ không hiện ở đây nữa.
 teacherRouter.get("/bang-vang", wrap(async (_req, res) => {
   const r = await query(
-    `SELECT l.class_code, c.name AS class_name, l.student_no, l.points, l.stars, l.stamps, l.hidden, l.updated_at
-       FROM leaderboard l JOIN classes c ON c.code = l.class_code
-      ORDER BY l.points DESC, l.stars DESC, l.updated_at LIMIT 500`);
+    `SELECT id, name, class_name, school, points, stars, stamps, hidden, created_at, updated_at
+       FROM honor_board WHERE NOT removed
+      ORDER BY points DESC, stars DESC, updated_at, id LIMIT 2000`);
   res.json({ entries: r.rows });
 }));
 
-// Ẩn: học sinh gửi lại vẫn không hiện. Xóa: bỏ điểm đang có, học sinh gửi lại được từ đầu (vd bị bạn khác gửi nhầm số).
-teacherRouter.patch("/bang-vang/:code/:no", wrap(async (req, res) => {
+const boardId = (req) => (/^\d{1,9}$/.test(req.params.id) ? Number(req.params.id) : 0);
+const NOT_FOUND = "Không tìm thấy mục này trên Bảng vàng.";
+
+// Ẩn: không hiện trên bảng, máy học sinh vẫn gửi điểm; bấm "Hiện lại" là hiện.
+teacherRouter.patch("/bang-vang/:id", wrap(async (req, res) => {
   const p = z.object({ hidden: z.boolean() }).safeParse(req.body);
   if (!p.success) return res.status(400).json({ error: "Yêu cầu không hợp lệ." });
-  const r = await query("UPDATE leaderboard SET hidden = $3 WHERE class_code = $1 AND student_no = $2 RETURNING hidden",
-    [req.params.code, Number(req.params.no) || 0, p.data.hidden]);
-  if (!r.rowCount) return res.status(404).json({ error: "Không tìm thấy mục này trên Bảng vàng." });
+  const r = await query("UPDATE honor_board SET hidden = $2 WHERE id = $1 AND NOT removed RETURNING hidden", [boardId(req), p.data.hidden]);
+  if (!r.rowCount) return res.status(404).json({ error: NOT_FOUND });
   res.json(r.rows[0]);
 }));
 
-teacherRouter.delete("/bang-vang/:code/:no", wrap(async (req, res) => {
-  const r = await query("DELETE FROM leaderboard WHERE class_code = $1 AND student_no = $2", [req.params.code, Number(req.params.no) || 0]);
-  if (!r.rowCount) return res.status(404).json({ error: "Không tìm thấy mục này trên Bảng vàng." });
+// Gỡ: xóa họ tên, lớp, trường và điểm. Giữ lại một dòng trống để máy đó không tự gửi điểm lên lại;
+// học sinh muốn lên bảng lần nữa thì phải tự bấm ghi tên.
+teacherRouter.delete("/bang-vang/:id", wrap(async (req, res) => {
+  const r = await query(
+    `UPDATE honor_board SET removed = true, hidden = true, name = '', class_name = '', school = '', class_key = '', school_key = '',
+            points = 0, stars = 0, stamps = 0
+      WHERE id = $1 AND NOT removed`, [boardId(req)]);
+  if (!r.rowCount) return res.status(404).json({ error: NOT_FOUND });
   res.json({ ok: true });
 }));
 

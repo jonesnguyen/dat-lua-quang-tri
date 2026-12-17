@@ -216,7 +216,7 @@
 
       <footer class="jr-foot"><div class="jr-wrap">
         <p>Nguồn nội dung: <em>${esc(data.source)}</em>, theo bài “${esc(data.name)}” trong triển lãm Đất lửa Quảng Trị. Ảnh là tư liệu đi kèm tài liệu; cảnh không có ảnh được dựng bằng chữ.</p>
-        <p>Câu hỏi trò chơi do nhóm biên soạn từ tài liệu, để ôn luyện. Tiến trình, điểm và dấu ấn chỉ lưu trên trình duyệt của máy này; điểm chỉ lên Bảng vàng khi bạn tự bấm gửi.</p>
+        <p>Câu hỏi trò chơi do nhóm biên soạn từ tài liệu, để ôn luyện. Tiến trình, điểm và dấu ấn lưu trên trình duyệt của máy này. Nếu bạn đã ghi tên lên Bảng vàng, điểm, huy hiệu và số dấu ấn tự cập nhật lên bảng.</p>
       </div></footer>`;
 
     // "Ngày ấy – Bây giờ": chỉ hiện khi dữ liệu có đủ cặp ảnh compare.then và compare.now.
@@ -813,7 +813,8 @@
             ${passed && n < 3 ? `<button type="button" class="jr-btn jr-btn-solid" data-replay="${n + 1}">Lên Cấp ${n + 1} →</button>` : ""}
             <button type="button" class="jr-btn jr-btn-line" data-replay="${n}">Chơi lại</button>
             <button type="button" class="jr-btn jr-btn-line" data-quit>Về danh sách cấp</button>
-            ${passed ? '<a class="jr-btn jr-btn-line" href="nha-su-hoc-tre.html#bang-vang">Ghi điểm lên Bảng vàng</a>' : ""}
+            ${!passed ? "" : J.board ? '<a class="jr-btn jr-btn-line" href="nha-su-hoc-tre.html#bang-vang">Xem Bảng vàng</a>'
+              : '<a class="jr-btn jr-btn-line" href="nha-su-hoc-tre.html#thong-tin">Ghi tên lên Bảng vàng</a>'}
           </div>
         </div>`;
       gameBox.onclick = (e) => {
@@ -877,6 +878,15 @@
     window.addEventListener("dlqt:progress", refresh);
     refresh();
     renderLevels();
+
+    // Máy tự gửi điểm lên Bảng vàng: báo khi lên hạng.
+    window.addEventListener("dlqt:board", (e) => {
+      const { me, before, removed, message } = e.detail || {};
+      if (removed) { toast(esc(message), "is-red"); return; }
+      if (!me?.rank || me.hidden) return;
+      if (!before?.rank) toast(`Tên bạn đã lên Bảng vàng: hạng <strong>${me.rank}</strong>`, "is-gold");
+      else if (me.rank < before.rank) toast(`Bảng vàng: bạn lên hạng <strong>${me.rank}</strong>`, "is-gold");
+    });
 
     // Chặng đang xem được tô trên thanh bốn chặng
     if ("IntersectionObserver" in window) {

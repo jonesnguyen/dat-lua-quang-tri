@@ -3,26 +3,41 @@
 import "dotenv/config";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 import pg from "pg";
 import { ROOT, readJourneySites, journeyLimits } from "../server/site.js";
+import { cleanText, groupKey, isRude } from "../server/board-text.js";
 
 const sites = readJourneySites();
 const max = journeyLimits(sites);
+const plain = (o) => JSON.parse(JSON.stringify(o)); // đối tượng tạo trong vm khác "realm", so sánh qua JSON
 
-/** Chạy web/journey-store.js như trong trình duyệt, với một localStorage giả. */
-function openStore(saved = {}) {
+/** Chạy web/journey-store.js như trong trình duyệt, với localStorage, đồng hồ hẹn giờ và máy chủ giả. */
+function openStore(saved = {}, api = null) {
   const storage = new Map(Object.entries(saved));
+  const timers = [];
+  const events = [];
+  const window = { addEventListener() {}, dispatchEvent: (e) => events.push(e) };
+  if (api) window.DLQT = { api };
   const context = {
-    window: { addEventListener() {}, dispatchEvent() {} },
+    window,
     localStorage: { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v) },
-    CustomEvent: class {},
+    CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init?.detail; } },
     fetch: () => Promise.reject(new Error("không gọi mạng")),
+    crypto: globalThis.crypto,
+    setTimeout: (fn, ms) => timers.push({ fn, ms }),
+    clearTimeout() {},
   };
   vm.runInNewContext(fs.readFileSync(path.join(ROOT, "web", "journey-store.js"), "utf8"), context);
-  return { J: context.window.DLQT_JOURNEY, storage };
+  /** Chạy hết các hẹn giờ đang chờ rồi đợi các lệnh gửi xong. */
+  const tick = async () => {
+    while (timers.length) timers.shift().fn();
+    await new Promise((r) => setImmediate(r));
+  };
+  return { J: context.window.DLQT_JOURNEY, storage, timers, events, tick };
 }
 
 test("chơi hoàn hảo cả bảy di tích được đúng mức điểm tối đa mà máy chủ cho phép", () => {
@@ -55,6 +70,89 @@ test("dấu ấn cần cả giải mã và Cấp 1; huy hiệu lên theo số sa
   assert.equal(openStore({ "dlqt-hanh-trinh-v1": "{hỏng" }).J.totals().points, 0, "dữ liệu hỏng thì bắt đầu lại, không lỗi");
 });
 
+test("họ tên, lớp, trường lưu trên máy và tự điền lại; bản cũ chuyển sang được; xóa tiến trình là xóa hết", () => {
+  const old = { v: 1, sites: {}, name: "Nhóm 3", relaxed: false, board: { classCode: "MA-10A1", className: "Lớp 10A1", studentNo: 5 } };
+  const { J, storage } = openStore({ "dlqt-hanh-trinh-v1": JSON.stringify(old) });
+  assert.deepEqual(plain(J.profile), { name: "Nhóm 3", className: "", school: "" }, "tên in chứng nhận của bản cũ vẫn giữ");
+  assert.equal(J.board, null, "mã lớp, số thứ tự của bản cũ bỏ đi");
+  J.setProfile({ name: "  Nguyễn   Văn An ", className: " 10A1", school: "THPT  Đông Hà " });
+  const me = { name: "Nguyễn Văn An", className: "10A1", school: "THPT Đông Hà" };
+  assert.deepEqual(plain(J.profile), me);
+  assert.equal(J.name, me.name);
+  assert.deepEqual(plain(openStore(Object.fromEntries(storage)).J.profile), me, "mở lại trang vẫn điền sẵn");
+  J.reset();
+  assert.deepEqual(plain(J.profile), { name: "", className: "", school: "" });
+});
+
+test("ghi tên lên Bảng vàng: điểm tăng là máy tự gửi; thầy cô gỡ tên thì thôi gửi; tự gỡ tên được", async () => {
+  const calls = [];
+  const ok = (body) => ({
+    me: { id: 7, rank: 2, total: 5, points: body.points, stars: body.stars, stamps: body.stamps, hidden: false, classKey: "10a1", schoolKey: "thptdongha" },
+    students: [], classes: [], schools: [],
+  });
+  let reply = (method, body) => ok(body);
+  const api = async (p, { method, body }) => {
+    calls.push({ p, method, body: plain(body) });
+    const r = reply(method, body);
+    if (r instanceof Error) throw r;
+    return r;
+  };
+  const { J, timers, events, tick } = openStore({}, api);
+  await tick();
+  J.findClue("thanh-co", "a");
+  await tick();
+  assert.equal(calls.length, 0, "chưa ghi tên thì không gửi gì");
+
+  J.setProfile({ name: "Nguyễn Văn An", className: "10A1", school: "THPT Đông Hà" });
+  await J.joinBoard();
+  const [first] = calls;
+  assert.deepEqual([first.p, first.method], ["/api/bang-vang", "POST"]);
+  assert.match(first.body.token, /^[0-9a-f]{64}$/);
+  assert.deepEqual({ ...first.body, token: "" },
+    { token: "", name: "Nguyễn Văn An", className: "10A1", school: "THPT Đông Hà", points: 10, stars: 0, stamps: 0 }, "điểm, sao, dấu ấn tự điền");
+  assert.equal(J.board.rank, 2);
+
+  // Điểm tăng: tự gửi, gom nhiều lần tăng vào một lần, cùng chuỗi ngẫu nhiên của máy
+  J.findClue("thanh-co", "b");
+  J.findClue("thanh-co", "c");
+  assert.equal(timers.length, 1);
+  assert.ok(timers[0].ms >= 3000);
+  await tick();
+  assert.equal(calls.length, 2);
+  assert.deepEqual([calls[1].body.token, calls[1].body.points], [first.body.token, 30]);
+  J.markSeen("thanh-co", "cau-chuyen");
+  await tick();
+  assert.equal(calls.length, 2, "điểm không tăng thì không gửi");
+
+  // Thầy cô đã gỡ tên: thôi tự gửi
+  reply = () => Object.assign(new Error("Thầy cô đã gỡ tên của máy này khỏi Bảng vàng."), { status: 410 });
+  J.findClue("thanh-co", "d");
+  await tick();
+  assert.equal(calls.length, 3);
+  assert.equal(J.board, null);
+  assert.ok(events.some((e) => e.type === "dlqt:board" && e.detail.removed));
+  J.findClue("thanh-co", "e");
+  await tick();
+  assert.equal(calls.length, 3);
+
+  // Ghi tên lại thì dùng chuỗi mới; tự gỡ tên
+  reply = (method, body) => (method === "DELETE" ? { ok: true, students: [], classes: [], schools: [] } : ok(body));
+  await J.joinBoard();
+  assert.notEqual(calls[3].body.token, first.body.token);
+  await J.leaveBoard();
+  assert.deepEqual([calls[4].method, calls[4].body], ["DELETE", { token: calls[3].body.token }]);
+  assert.equal(J.board, null);
+});
+
+test("Bảng vàng: chuẩn hóa chữ, gom lớp và trường viết khác nhau, lọc từ tục", () => {
+  assert.equal(cleanText("  Nguyễn​  Văn\tAn ‮"), "Nguyễn Văn An");
+  const same = [["Lớp 10A1", "10a1"], ["lớp 10 a1", "10a1"], ["LỚP10A1", "10a1"], ["Lớp", ""],
+    ["Trường THPT Đông Hà", "thptdongha"], ["THPT Đông Hà", "thptdongha"], ["Trung học phổ thông Đông Hà", "thptdongha"], ["trường thcs Đông Hà", "thcsdongha"]];
+  for (const [text, key] of same) assert.equal(groupKey(text), key, text);
+  for (const text of ["Nguyễn Văn Các", "Buổi sáng", "Đèo Ngang", "Đĩa", "xshitx"]) assert.equal(isRude(text), false, text);
+  for (const text of ["vcl", "Đéo", "SHIT"]) assert.equal(isRude(text), true, text);
+});
+
 // ---------- API, trên cơ sở dữ liệu tạm ----------
 const url = new URL(process.env.DATABASE_URL || "postgres://datlua:datlua@localhost:5432/datlua");
 const dbName = `datlua_test_${process.pid}`;
@@ -71,7 +169,7 @@ if (!["localhost", "127.0.0.1"].includes(url.hostname)) {
   }
 }
 
-test("Bảng vàng: ghi điểm, xếp hạng, giữ mức cao nhất, thầy cô ẩn và xóa", { skip }, async () => {
+test("Bảng vàng: tự ghi họ tên, lớp, trường; xếp hạng cá nhân, lớp, trường; thầy cô ẩn và gỡ; tự gỡ tên", { skip }, async () => {
   url.pathname = `/${dbName}`;
   Object.assign(process.env, { DATABASE_URL: url.href, DATABASE_SSL: "false", TEACHER_PASSWORD: "mat-khau-thu" });
   const { createApp } = await import("../server/index.js");
@@ -94,46 +192,102 @@ test("Bảng vàng: ghi điểm, xếp hạng, giữ mức cao nhất, thầy c�
     return { status: res.status, body: await res.json() };
   };
   const teacher = (method, p, body) => call(method, `/teacher${p}`, body, "mat-khau-thu");
-  const send = (classCode, studentNo, points, stars = 3, stamps = 1) => call("POST", "/bang-vang", { classCode, studentNo, points, stars, stamps });
+  const tok = (n) => crypto.createHash("sha256").update(`may-${n}`).digest("hex"); // chuỗi ngẫu nhiên của từng máy
+  const join = (n, name, className, school, points, stars = 3, stamps = 1) =>
+    call("POST", "/bang-vang", { token: tok(n), name, className, school, points, stars, stamps });
 
   const early = await call("GET", "/bang-vang");
   assert.equal(early.status, 503, "chưa tạo bảng thì báo rõ, không phải lỗi 500");
   assert.match(early.body.error, /db:init/);
 
-  await pool.query(fs.readFileSync(path.join(ROOT, "db", "schema.sql"), "utf8"));
-  assert.deepEqual((await call("GET", "/bang-vang")).body, { students: [], classes: [] });
-  assert.equal((await teacher("POST", "/classes", { code: "MA-10A1", name: "Lớp 10A1" })).status, 201);
-  assert.equal((await teacher("POST", "/classes", { code: "MA-10A2", name: "Lớp 10A2" })).status, 201);
+  // Tạo bảng; Bảng vàng bản cũ (mã lớp) còn điểm thì giữ, trống thì bỏ; chạy lại nhiều lần không lỗi
+  const schema = fs.readFileSync(path.join(ROOT, "db", "schema.sql"), "utf8");
+  const oldTable = async () => (await pool.query("SELECT to_regclass('leaderboard') AS t")).rows[0].t;
+  await pool.query(schema);
+  await pool.query("CREATE TABLE leaderboard (class_code TEXT, student_no INT, points INT)");
+  await pool.query("INSERT INTO leaderboard VALUES ('MA-10A1', 5, 200)");
+  await pool.query(schema);
+  assert.ok(await oldTable(), "bảng cũ còn điểm thì giữ");
+  await pool.query("DELETE FROM leaderboard");
+  await pool.query(schema);
+  assert.equal(await oldTable(), null, "bảng cũ trống thì bỏ");
+  assert.deepEqual((await call("GET", "/bang-vang")).body, { students: [], classes: [], schools: [] });
 
-  // Dữ liệu sai bị chặn
-  assert.equal((await send("KHONG-CO", 1, 100)).status, 404);
-  for (const [no, points, stars, stamps] of [[0, 100, 3, 1], [100, 100, 3, 1], [1, 0, 0, 0], [1, max.points + 1, 3, 1], [1, 100, max.stars + 1, 1], [1, 100, 3, max.stamps + 1], [1, 10.5, 3, 1]]) {
-    assert.equal((await send("MA-10A1", no, points, stars, stamps)).status, 400, JSON.stringify([no, points, stars, stamps]));
+  // Dữ liệu sai bị chặn, báo đúng ô cần sửa
+  const good = { token: tok(0), name: "Nguyễn Văn An", className: "10A1", school: "THPT Đông Hà", points: 10, stars: 0, stamps: 0 };
+  const bad = [[{ name: "A" }, /họ và tên/], [{ name: "12345" }, /họ và tên/], [{ name: undefined }, /họ và tên/],
+    [{ className: "" }, /lớp/], [{ className: "Lớp" }, /lớp/], [{ school: "X" }, /trường/], [{ token: "abc" }, /Dữ liệu/],
+    [{ points: max.points + 1 }, /Dữ liệu/], [{ points: 10.5 }, /Dữ liệu/], [{ stars: max.stars + 1 }, /Dữ liệu/], [{ stamps: -1 }, /Dữ liệu/]];
+  for (const [change, msg] of bad) {
+    const r = await call("POST", "/bang-vang", { ...good, ...change });
+    assert.equal(r.status, 400, JSON.stringify(change));
+    assert.match(r.body.error, msg, JSON.stringify(change));
   }
 
-  // Ghi điểm: không phân biệt hoa thường ở mã lớp, chỉ giữ mức cao nhất
-  let r = await send("ma-10a1", 5, 200);
-  assert.deepEqual(r.body.me, { classCode: "MA-10A1", className: "Lớp 10A1", studentNo: 5, points: 200, stars: 3, stamps: 1, hidden: false, rank: 1, total: 1 });
-  r = await send("MA-10A1", 5, 120, 2, 1);
+  // Ghi tên khi chưa có điểm: lưu, chưa hiện trên bảng
+  let r = await join(1, "  Nguyễn   Văn An ", "10A1", "THPT Đông Hà", 0, 0, 0);
+  assert.equal(r.status, 200);
+  assert.deepEqual([r.body.me.name, r.body.me.rank, r.body.students.length], ["Nguyễn Văn An", null, 0]);
+  const anId = r.body.me.id;
+
+  // Máy tự gửi điểm: cùng một dòng, giữ mức cao nhất; sửa họ tên thì bảng đổi theo
+  r = await join(1, "Nguyễn Văn Ân", "10A1", "THPT Đông Hà", 200);
+  assert.deepEqual(r.body.me, { id: anId, name: "Nguyễn Văn Ân", className: "10A1", school: "THPT Đông Hà", classKey: "10a1", schoolKey: "thptdongha",
+    points: 200, stars: 3, stamps: 1, hidden: false, rank: 1, total: 1 });
+  r = await join(1, "Nguyễn Văn Ân", "10A1", "THPT Đông Hà", 120, 2, 1);
   assert.equal(r.body.me.points, 200, "điểm thấp hơn không ghi đè");
 
-  // Xếp hạng: điểm cao đứng trên; bằng điểm và sao thì ai đạt trước đứng trên
-  await send("MA-10A2", 9, 900, 12, 4);
-  r = await send("MA-10A1", 7, 200);
-  assert.equal(r.body.me.rank, 3);
-  assert.deepEqual(r.body.students.map((s) => [s.className, s.studentNo, s.points]), [["Lớp 10A2", 9, 900], ["Lớp 10A1", 5, 200], ["Lớp 10A1", 7, 200]]);
-  assert.deepEqual(r.body.classes.map((c) => [c.className, c.students, c.points]), [["Lớp 10A2", 1, 900], ["Lớp 10A1", 2, 400]]);
-  assert.ok(!JSON.stringify((await call("GET", "/bang-vang")).body).includes("MA-10"), "bảng công khai không lộ mã lớp");
+  // Nhiều bạn, nhiều lớp, nhiều trường: viết khác nhau vẫn gom đúng lớp, đúng trường
+  await join(2, "Trần Thị Bình", "lớp 10a1", "Trường THPT Đông Hà", 900, 12, 4);
+  await join(3, "Lê Văn Cường", "11B2", "Trung học phổ thông Đông Hà", 200);
+  r = await join(4, "Phạm Thị Dung", "10A1", "THCS Đông Hà", 50, 1, 0);
+  assert.deepEqual(r.body.students.map((s) => [s.name, s.points]),
+    [["Trần Thị Bình", 900], ["Nguyễn Văn Ân", 200], ["Lê Văn Cường", 200], ["Phạm Thị Dung", 50]], "bằng điểm và sao thì ai đạt trước đứng trên");
+  assert.equal(r.body.me.rank, 4);
+  assert.deepEqual(r.body.classes.map((c) => [c.schoolKey, c.classKey, c.students, c.points]),
+    [["thptdongha", "10a1", 2, 1100], ["thptdongha", "11b2", 1, 200], ["thcsdongha", "10a1", 1, 50]]);
+  assert.deepEqual(r.body.schools.map((s) => [s.schoolKey, s.classes, s.students, s.points]), [["thptdongha", 2, 3, 1300], ["thcsdongha", 1, 1, 50]]);
+  const pub = JSON.stringify((await call("GET", "/bang-vang")).body);
+  assert.ok(!pub.includes(tok(1)) && !pub.includes(crypto.createHash("sha256").update(tok(1)).digest("hex")), "bảng công khai không lộ chuỗi của máy");
 
-  // Thầy cô: cần mật khẩu; ẩn thì gửi lại vẫn ẩn; xóa thì gửi lại được từ đầu
+  // Tên có từ tục: lưu nhưng ẩn
+  r = await join(5, "Đéo Ai Bằng", "10A1", "THPT Đông Hà", 300);
+  assert.deepEqual([r.body.me.hidden, r.body.me.rank], [true, null]);
+  const rudeId = r.body.me.id;
+
+  // Thầy cô: cần mật khẩu; ẩn thì máy học sinh gửi lại vẫn ẩn; cho hiện lại thì hiện
   assert.equal((await call("GET", "/teacher/bang-vang")).status, 401);
-  assert.equal((await teacher("GET", "/bang-vang")).body.entries.length, 3);
-  assert.equal((await teacher("PATCH", "/bang-vang/MA-10A2/9", { hidden: true })).status, 200);
-  r = await send("MA-10A2", 9, 1000, 12, 4);
-  assert.deepEqual([r.body.me.hidden, r.body.me.rank, r.body.students.length, r.body.classes.length], [true, null, 2, 1]);
-  await teacher("PATCH", "/bang-vang/MA-10A2/9", { hidden: false });
+  const list = (await teacher("GET", "/bang-vang")).body.entries;
+  assert.equal(list.length, 5);
+  assert.ok(list.every((e) => !("token_hash" in e)), "trang giáo viên cũng không thấy chuỗi của máy");
+  const idOf = (name) => list.find((e) => e.name === name).id;
+  assert.equal((await teacher("PATCH", `/bang-vang/${idOf("Trần Thị Bình")}`, { hidden: true })).status, 200);
+  r = await join(2, "Trần Thị Bình", "10A1", "THPT Đông Hà", 1000, 12, 4);
+  assert.deepEqual([r.body.me.hidden, r.body.me.rank, r.body.students.length], [true, null, 3]);
+  await teacher("PATCH", `/bang-vang/${idOf("Trần Thị Bình")}`, { hidden: false });
   assert.equal((await call("GET", "/bang-vang")).body.students[0].points, 1000);
-  assert.equal((await teacher("DELETE", "/bang-vang/MA-10A2/9")).status, 200);
-  assert.equal((await teacher("DELETE", "/bang-vang/MA-10A2/9")).status, 404);
-  assert.equal((await send("MA-10A2", 9, 50, 1, 0)).body.me.points, 50);
+  await teacher("PATCH", `/bang-vang/${rudeId}`, { hidden: false });
+  r = await join(5, "Đéo Ai Bằng", "10A1", "THPT Đông Hà", 320);
+  assert.equal(r.body.me.hidden, false, "thầy cô đã cho hiện thì gửi lại y như cũ vẫn hiện");
+
+  // Gỡ: xóa họ tên, lớp, trường, điểm; máy đó gửi lại thì bị từ chối
+  const dung = idOf("Phạm Thị Dung");
+  assert.equal((await teacher("DELETE", `/bang-vang/${dung}`)).status, 200);
+  assert.equal((await teacher("DELETE", `/bang-vang/${dung}`)).status, 404);
+  r = await join(4, "Phạm Thị Dung", "10A1", "THCS Đông Hà", 60, 1, 0);
+  assert.equal(r.status, 410);
+  assert.match(r.body.error, /gỡ tên/);
+  assert.deepEqual((await pool.query("SELECT name, class_name, school, points FROM honor_board WHERE id = $1", [dung])).rows[0],
+    { name: "", class_name: "", school: "", points: 0 });
+  assert.ok(!(await teacher("GET", "/bang-vang")).body.entries.some((e) => e.id === dung));
+  for (const p of ["/bang-vang/abc", "/bang-vang/99999999999", "/bang-vang/0"]) {
+    assert.equal((await teacher("PATCH", p, { hidden: true })).status, 404, p);
+  }
+
+  // Học sinh tự gỡ tên: xóa hẳn khỏi máy chủ
+  assert.equal((await call("DELETE", "/bang-vang", { token: tok(1) })).status, 200);
+  assert.equal((await call("DELETE", "/bang-vang", { token: tok(1) })).status, 404);
+  assert.equal((await call("DELETE", "/bang-vang", { token: tok(4) })).status, 404, "dòng thầy cô đã gỡ thì không tự xóa được");
+  assert.equal((await pool.query("SELECT count(*)::int AS n FROM honor_board WHERE id = $1", [anId])).rows[0].n, 0);
+  assert.ok(!(await call("GET", "/bang-vang")).body.students.some((s) => s.id === anId));
 });
