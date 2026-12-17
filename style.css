@@ -1814,7 +1814,6 @@ clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,
 .journey-site:hover .site-cover img{transform:scale(1.06)}
 @media (prefers-reduced-motion:reduce){.site-cover img{transition:none}.journey-site:hover .site-cover img{transform:none}}
 
-/* Chân trang: sứ mệnh và đơn vị thực hiện */
+/* Chân trang: đơn vị thực hiện */
 .legal p{margin:0;font-size:.82rem;line-height:1.6}
-.legal .legal-mission{margin:0 0 .35rem;font-size:.98rem;color:rgba(251,248,243,.88)}
 @media(max-width:640px){.colophon{padding-bottom:5.5rem}} /* chừa chỗ cho nút hướng dẫn viên AI */
