@@ -92,10 +92,11 @@ if (isMainModule(import.meta.url)) {
     }
     console.log(`Đất lửa Quảng Trị chạy tại http://localhost:${config.port}`);
     const ai = aiInfo();
-    console.log(`AI: ${ai.provider === "claude" ? `Claude (${ai.model})`
+    console.log(`AI: ${ai.provider === "claude" ? `Claude (${ai.model}), đang thử kết nối…`
       : ai.provider === "local" ? `chạy trên máy chủ này, mô hình ${ai.model} (đang nạp…)`
-        : ai.provider === "basic" ? "chưa có mô hình; chatbot dùng câu trả lời soạn sẵn và trích tài liệu (tải mô hình: npm run ai:model)"
+        : ai.provider === "basic" ? "chưa có; chatbot dùng câu trả lời soạn sẵn và trích tài liệu (điền ANTHROPIC_API_KEY trong .env để dùng Claude, hoặc tải mô hình chạy trên máy: npm run ai:model)"
           : "đã tắt (AI_PROVIDER=off)"}`);
+    if (config.claudeKeyUnused) console.log("Đã có khóa Claude API nhưng AI_PROVIDER trong .env chọn nguồn khác nên chưa dùng. Muốn dùng Claude: đặt AI_PROVIDER=claude rồi khởi động lại.");
     preloadAi();
   });
   // Tắt máy chủ: ngừng nhận kết nối mới, dừng tiến trình AI, đợi các yêu cầu dở tối đa 5 giây.

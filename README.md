@@ -6,7 +6,7 @@ Trang triển lãm 7 di tích lịch sử kháng chiến tỉnh Quảng Trị, k
 - **Hành trình khám phá lịch sử** (`/di-tich.html`): mỗi di tích là bốn chặng gồm câu chuyện có thuyết minh, dòng thời gian, giải mã bí ẩn từ ba manh mối và trò chơi ba cấp.
 - **Nhà sử học trẻ Quảng Trị** (`/nha-su-hoc-tre.html`): Dấu ấn lịch sử, Huy hiệu nhà sử học trẻ, Bảng vàng tuổi trẻ Quảng Trị, tuyến khám phá và chứng nhận in được.
 - **Mã QR tại di tích** (`/ma-qr.html`): in mã đặt ở từng điểm; học sinh quét là mở đúng hành trình và được ghi nhận đã đến tận nơi.
-- **Chatbot AI "Hướng dẫn viên Đất lửa"**: học sinh hỏi đáp về sự kiện, di tích; AI chỉ trả lời dựa trên nội dung trang và luôn chỉ mục để đọc thêm.
+- **Chatbot AI "Hướng dẫn viên Đất lửa"**: học sinh hỏi đáp về sự kiện, di tích; AI chỉ trả lời dựa trên nội dung trang và luôn chỉ mục để đọc thêm. Trả lời trực tuyến bằng Claude API, hoặc bằng mô hình chạy ngay trên máy chủ.
 - **Bài kiểm tra từng di tích** (`/kiem-tra.html`): mỗi di tích có 30 câu trắc nghiệm, mỗi đề rút ngẫu nhiên 10 câu, gửi bài là máy chủ chấm ngay (đáp án không gửi xuống trình duyệt trước khi nộp). Không cần mã lớp hay số thứ tự.
 - **Trang giáo viên** (`/giao-vien.html`): xem kết quả làm bài theo di tích và tải CSV, sửa hoặc ẩn câu hỏi, duyệt câu trắc nghiệm do AI soạn nháp, ẩn hoặc gỡ tên trên Bảng vàng và tải danh sách CSV, xem câu hỏi học sinh gửi chatbot.
 - **Cơ sở dữ liệu PostgreSQL** lưu câu hỏi, lớp, bài làm và nhật ký chatbot (ẩn danh).
@@ -34,7 +34,9 @@ web/                       Chatbot, trang kiểm tra, trang giáo viên
   nha-su-hoc-tre.js        Trang Nhà sử học trẻ Quảng Trị
   ma-qr.js                 Tạo mã QR ngay trên trang
 server/                    Máy chủ Express: API chat, bài kiểm tra, Bảng vàng, giáo viên
-  ai.js                    Lời nhắc cho chatbot và soạn câu trắc nghiệm; chọn Claude hoặc AI ngoại tuyến
+  ai.js                    Lời nhắc cho chatbot và soạn câu trắc nghiệm; ưu tiên Claude, lỗi thì chuyển sang guide.js
+  claude.js                Kết nối Claude API: khóa, thử kết nối, giới hạn câu mỗi ngày, giải thích lỗi
+  guide.js                 Trả lời bằng câu soạn sẵn, trích tài liệu hoặc AI ngoại tuyến
   local-llm.js             Chạy mô hình ngoại tuyến (node-llama-cpp), hàng chờ câu hỏi
   retrieval.js             Tìm đoạn tài liệu liên quan để đưa cho mô hình ngoại tuyến
   site.js                  Đọc index.html làm nguồn kiến thức, đọc dữ liệu hành trình và câu hỏi kiểm tra
@@ -126,13 +128,49 @@ Cần Node.js 20 trở lên và PostgreSQL 14 trở lên.
 
 1. Cài thư viện: `npm install`
 2. Tạo database. Có Docker thì mở Docker Desktop rồi chạy `docker compose up -d`. Không có Docker thì cài PostgreSQL, tạo user `datlua` mật khẩu `datlua` và database `datlua`.
-3. Sao chép `.env.example` thành `.env`, điền `TEACHER_PASSWORD`. Để bật AI, điền `ANTHROPIC_API_KEY` hoặc dùng AI ngoại tuyến (mục dưới).
+3. Sao chép `.env.example` thành `.env`, điền `TEACHER_PASSWORD`. Để bật AI, điền `ANTHROPIC_API_KEY` (mục "Hướng dẫn viên AI trực tuyến") hoặc dùng AI ngoại tuyến.
 4. Tạo bảng và nạp dữ liệu: `npm run db:init` rồi `npm run db:seed`
 5. Chạy: `npm start`, mở http://localhost:3000
 
-Chưa bật AI thì trang, bản đồ, bài kiểm tra vẫn chạy đầy đủ; chỉ chatbot báo "chưa bật".
+Chưa bật AI thì trang, bản đồ, bài kiểm tra vẫn chạy đầy đủ; chatbot chỉ trả lời bằng câu soạn sẵn và trích tài liệu.
 
 Nếu máy báo "Không mở được cổng 3000", đổi `PORT` trong `.env` (ví dụ `PORT=8080`). Trên Windows, một số dải cổng bị hệ thống giữ riêng.
+
+## Hướng dẫn viên AI trực tuyến (Claude API)
+
+Khung chat "Hỏi hướng dẫn viên AI" ở trang chủ và trang từng di tích tự trả lời học sinh. Máy chủ chỉ chuyển câu hỏi tới Claude rồi nhận câu trả lời về, không phải chạy mô hình nào, nên VPS yếu vẫn dùng được và cả lớp hỏi cùng lúc không phải xếp hàng.
+
+1. Đăng nhập Claude Console, [nạp tiền](https://platform.claude.com/settings/billing) rồi [tạo khóa API](https://platform.claude.com/keys/api-keys). Tiền nạp trước, dùng trong một năm, không hoàn lại, nên nạp ít một.
+2. Mở `.env` trên máy chủ, dán khóa vào `ANTHROPIC_API_KEY=` và đặt `AI_PROVIDER=claude`.
+3. Khởi động lại máy chủ. Nhật ký hiện "Claude: đã kết nối" là được. Trang giáo viên, thẻ Tổng quan, cũng báo tình trạng kết nối, lý do nếu lỗi và số câu đã trả lời trong ngày.
+
+VPS Windows cài bằng `scripts/cai-dat-vps.ps1` thì chép bản mới lên rồi chạy lệnh dưới đây. Lệnh hỏi khóa nếu `.env` chưa có, tự sửa `.env`, khởi động lại và báo đã kết nối được hay chưa:
+
+```
+powershell -ExecutionPolicy Bypass -File scripts\cai-dat-vps.ps1 -TenMien <tên miền> -MoHinh claude
+```
+
+| Thiết lập trong `.env` | Ý nghĩa |
+| --- | --- |
+| `AI_PROVIDER` | `auto`: có khóa thì dùng Claude, chưa có thì dùng mô hình trong `models/`. `claude`: chỉ dùng Claude, không bao giờ nạp mô hình vào máy chủ. `local`: chỉ dùng mô hình trên máy chủ, kể cả khi đã điền khóa |
+| `ANTHROPIC_API_KEY` | Khóa API, chỉ nằm trên máy chủ |
+| `CLAUDE_MODEL` | `claude-opus-5-5` (mặc định), `claude-sonnet-5-5` hoặc `claude-haiku-5-5` |
+| `CLAUDE_DAILY_LIMIT` | Số câu Claude trả lời tối đa mỗi ngày, mặc định 500; 0 là không giới hạn |
+| `CLAUDE_TIMEOUT_SECONDS` | Claude chưa viết được chữ nào sau chừng này giây thì trả lời bằng tài liệu, mặc định 25 |
+
+**Khi Claude không trả lời được** (khóa sai, hết tiền, mất mạng, quá tải, quá lâu, hết lượt trong ngày), học sinh vẫn có câu trả lời: câu soạn sẵn trong `knowledge/tra-loi-san.md`, không có thì trích đoạn tài liệu liên quan.
+
+**Chi phí ước tính** theo bảng giá tháng 12/2026, với tài liệu khoảng 15.000 token và câu trả lời khoảng 600 token. Đây là số tính, chưa đo thật; xem số thật trong Claude Console.
+
+| Mô hình | Một câu, lúc nhiều bạn hỏi liên tục | Một câu hỏi lẻ | Dùng hết 500 câu trong một ngày |
+| --- | --- | --- | --- |
+| `claude-opus-5-5` | 0,015 USD | 0,09 USD | 8–30 USD |
+| `claude-sonnet-5-5` | 0,008 USD | 0,045 USD | 4–15 USD |
+| `claude-haiku-5-5` | 0,0005 USD | 0,002 USD | dưới 1 USD |
+
+Câu hỏi lẻ đắt hơn vì phải gửi lại cả tài liệu; các câu cách nhau dưới 5 phút dùng chung phần tài liệu đã gửi. Câu mở đầu mà bạn khác đã hỏi thì dùng lại câu trả lời cũ, không tốn tiền.
+
+**Riêng tư:** câu hỏi và vài lượt hỏi đáp ngay trước đó được gửi tới Anthropic, không kèm họ tên, lớp, trường hay mã phiên. Khung chat ghi rõ điều này và nhắc học sinh không nhập thông tin cá nhân. Anthropic có [yêu cầu riêng với đơn vị phục vụ người dưới 18 tuổi](https://support.claude.com/en/articles/9307344-responsible-use-of-anthropic-s-models-guidelines-for-organizations-serving-minors): báo rõ đây là AI, có biện pháp bảo vệ trẻ em, và ghi trên trang việc tuân thủ quy định về trẻ em và dữ liệu cá nhân. Trang đã có hai điều đầu; phần tuyên bố tuân thủ do nhà trường soạn.
 
 ## AI ngoại tuyến (không cần khóa API)
 
@@ -191,9 +229,9 @@ Ngoài ra: gom những ghim đè lên nhau bằng Leaflet.markercluster (khớp 
 ## An toàn và chi phí
 
 - Khóa `ANTHROPIC_API_KEY` chỉ nằm trong biến môi trường của máy chủ, không có trong mã trang hay repo. File `.env` đã nằm trong `.gitignore`.
-- Chatbot giới hạn 20 câu hỏi / 10 phút / IP, câu hỏi tối đa 500 ký tự. Nên đặt thêm hạn mức chi tiêu hằng tháng trong Claude Console.
+- Chatbot giới hạn mỗi học sinh (mỗi trình duyệt) 20 câu hỏi / 10 phút và mỗi địa chỉ mạng 600 câu / 10 phút, câu hỏi tối đa 500 ký tự. Claude trả lời tối đa `CLAUDE_DAILY_LIMIT` câu mỗi ngày. Nên đặt thêm [hạn mức chi tiêu hằng tháng](https://platform.claude.com/spending/spend-limits) trong Claude Console.
 - Bài kiểm tra không gắn với ai. Họ tên, lớp, trường chỉ gửi lên máy chủ khi học sinh tự bấm ghi tên lên Bảng vàng, và hiện công khai trên bảng; học sinh tự gỡ được, thầy cô ẩn hoặc gỡ được. Nhật ký chatbot dùng mã phiên ngẫu nhiên.
-- Đổi `CLAUDE_MODEL=claude-haiku-5-5` để giảm chi phí khoảng 6 lần nếu chất lượng đủ dùng.
+- Đổi `CLAUDE_MODEL=claude-haiku-5-5` nếu chất lượng đủ dùng: giá niêm yết chỉ bằng 1/40 Opus 5.5.
 
 ## Kiểm thử
 
@@ -206,4 +244,5 @@ Ngoài ra: gom những ghim đè lên nhau bằng Leaflet.markercluster (khớp 
 - trang nhẹ, không còn ảnh base64, mọi ảnh và file trang cần đều có trong repo;
 - mỗi di tích có nút "Xem trên bản đồ" và tọa độ trong `map.js`, ranh giới tỉnh hợp lệ và bao trọn các ghim;
 - máy chủ phục vụ trang, nén gzip, và không lộ `.env`, `server/`, `db/`, `models/`;
+- hướng dẫn viên dùng Claude: ưu tiên Claude khi có khóa, dùng lại câu trả lời cũ, giới hạn mỗi ngày, và khi Claude lỗi thì học sinh vẫn có câu trả lời (dùng Claude API giả trên máy, không cần khóa, không tốn tiền);
 - AI ngoại tuyến: tìm đúng đoạn tài liệu (kể cả gõ không dấu), hàng chờ, hủy câu hỏi, soạn câu trắc nghiệm (dùng bộ máy giả, không cần tải mô hình).

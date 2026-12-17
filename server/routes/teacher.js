@@ -5,6 +5,7 @@ import { z } from "zod";
 import { config } from "../config.js";
 import { query } from "../db.js";
 import { draftMcqs, reloadKnowledge, aiInfo, AiUnavailableError } from "../ai.js";
+import { claudeToday } from "../claude.js";
 import { loadResult } from "./quiz.js";
 import { seed } from "../../db/seed.js";
 import { forgetCertImages } from "./certificate.js";
@@ -38,7 +39,11 @@ teacherRouter.get("/overview", wrap(async (_req, res) => {
       (SELECT COUNT(*) FROM chat_logs)::int AS chats,
       (SELECT COUNT(DISTINCT session_id) FROM chat_logs)::int AS chat_sessions`);
   const ai = aiInfo();
-  res.json({ ...r.rows[0], model: ai.model, aiEnabled: ai.enabled, aiProvider: ai.provider, aiState: ai.state ?? null, aiDevice: ai.device ?? null });
+  const claude = ai.provider === "claude" ? { problem: ai.problem, today: await claudeToday(), dailyLimit: config.claudeDailyLimit } : null;
+  res.json({
+    ...r.rows[0], model: ai.model, aiEnabled: ai.enabled, aiProvider: ai.provider, aiState: ai.state ?? null, aiDevice: ai.device ?? null,
+    claude, claudeKeyUnused: config.claudeKeyUnused,
+  });
 }));
 
 // ----- Kết quả làm bài -----

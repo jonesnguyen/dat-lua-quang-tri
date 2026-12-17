@@ -1,6 +1,6 @@
 // Khung chat "Hỏi hướng dẫn viên AI" gắn vào trang triển lãm. Cần web/config.js và web/common.js trước.
 (function () {
-  const { md, esc, base } = window.DLQT;
+  const { api, md, esc, base } = window.DLQT;
   const SESSION_KEY = "dlqt-chat-session";
   const HISTORY_KEY = "dlqt-chat-history";
 
@@ -79,6 +79,17 @@
   function renderSuggestions() {
     const list = context ? (context.suggestions?.length ? context.suggestions : ABOUT(context.name)) : GENERAL;
     sugg.innerHTML = list.map((q) => `<button type="button">${esc(q)}</button>`).join("");
+    sugg.hidden = false; // đã hỏi thì ẩn đi cho rộng chỗ đọc (xem ask); đổi di tích hay bắt đầu lại thì hiện gợi ý mới
+  }
+  // Claude trả lời qua Internet: báo đang trực tuyến và nói rõ câu hỏi được gửi đi đâu. Không hỏi được máy chủ thì giữ dòng chữ chung.
+  let statusAsked = false;
+  async function showStatus() {
+    if (statusAsked) return;
+    statusAsked = true;
+    const s = await api("/api/health").catch(() => null);
+    if (s?.provider !== "claude") return;
+    if (s.aiState !== "error") box.querySelector(".dl-chat-head small").innerHTML = '<span class="dl-online">Trực tuyến</span> · trả lời theo tài liệu triển lãm';
+    box.querySelector(".dl-chat-note").textContent = "Câu hỏi được gửi tới AI Claude của Anthropic để soạn câu trả lời, có thể chưa chính xác. Hãy bấm “Đọc thêm” để đối chiếu với tài liệu. Không nhập thông tin cá nhân.";
   }
   function setContext(m) {
     if ((m?.id ?? null) !== (context?.id ?? null)) talkFrom = history.length;
@@ -91,6 +102,7 @@
     if (m !== undefined) setContext(m);
     box.hidden = false;
     fab.hidden = true;
+    showStatus();
     if (!log.children.length) {
       addMsg("bot", "Chào em! Mình là hướng dẫn viên của triển lãm. Em có thể hỏi về bảy di tích, các mốc trong Niên biểu, hoặc nhờ gợi ý cách trả lời câu hỏi ôn tập.");
       for (const h of history) addMsg(h.role === "user" ? "user" : "bot", h.role === "user" ? esc(h.content) : md(h.content, { linkBase }));
@@ -104,7 +116,7 @@
     const act = e.target.closest("[data-act]")?.dataset.act;
     if (act === "close") close();
     if (act === "noctx") setContext(null);
-    if (act === "clear") { history = []; talkFrom = 0; saveHistory(); log.innerHTML = ""; open(); }
+    if (act === "clear") { history = []; talkFrom = 0; saveHistory(); log.innerHTML = ""; renderSuggestions(); open(); }
     const s = e.target.closest(".dl-sugg button");
     if (s) ask(s.textContent);
     const a = e.target.closest(".dl-msg a[href*='#']");
@@ -136,9 +148,17 @@
   async function ask(text) {
     const message = String(text || "").trim().slice(0, 500);
     if (!message || busy) return;
-    busy = true; sendBtn.disabled = true; input.value = ""; input.style.height = "auto";
-    addMsg("user", esc(message));
+    busy = true; sendBtn.disabled = true; input.value = ""; input.style.height = "auto"; sugg.hidden = true;
+    const asked = addMsg("user", esc(message));
     const out = addMsg("bot dl-typing", "");
+    // Cuộn theo chữ đang hiện cho tới khi câu hỏi lên sát mép trên rồi thôi, để em đọc câu trả lời từ đầu và tự cuộn tiếp.
+    let settled = false;
+    const follow = () => {
+      if (settled) return;
+      const top = asked.offsetTop - log.offsetTop - 14;
+      log.scrollTop = top;
+      settled = log.scrollTop >= top - 1;
+    };
     let answer = "";
     let src = null; // đoạn tài liệu máy chủ tìm được: hiện ngay trong lúc chờ AI, sau đó gập lại dưới câu trả lời
     let wait = 0;
@@ -147,11 +167,12 @@
       if (answer) {
         out.innerHTML = md(answer, { linkBase }) + (src ? `<details class="dl-srcbox"><summary>Đoạn tài liệu đã dùng</summary>${quote()}</details>` : "");
       } else {
-        const status = wait ? `Đang chờ lượt (${wait} câu hỏi trước em)…` : src ? "Mình đang soạn câu trả lời…" : "";
-        out.innerHTML = (src ? `<small>Trong tài liệu, mục ${esc(src.title)}:</small>${quote()}` : "") + (status ? `<span class="dl-wait">${status}</span>` : "");
+        const status = wait ? `Đang chờ lượt (${wait} câu hỏi trước em)…` : src ? "Mình đang soạn câu trả lời…" : "Mình đang xem tài liệu…";
+        out.innerHTML = (src ? `<small>Trong tài liệu, mục ${esc(src.title)}:</small>${quote()}` : "") + `<span class="dl-wait">${status}</span>`;
       }
-      log.scrollTop = log.scrollHeight;
+      follow();
     };
+    render();
     try {
       const res = await fetch(`${base()}/api/chat`, {
         method: "POST",

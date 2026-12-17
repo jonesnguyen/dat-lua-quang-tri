@@ -46,6 +46,22 @@
   }
 
   // ---------- Tổng quan ----------
+  /** Nguồn AI đang dùng và tình trạng của nó. */
+  function aiLine(o) {
+    if (o.aiProvider === "claude") {
+      const { problem, today, dailyLimit } = o.claude;
+      const link = { ready: "đã kết nối", error: `đang lỗi: ${problem}. Chatbot tạm trả lời bằng câu soạn sẵn và trích tài liệu` }[o.aiState] || "đang thử kết nối";
+      return esc(`Claude (${o.model}) · ${link} · hôm nay đã trả lời ${today}${dailyLimit > 0 ? `/${dailyLimit}` : ""} câu`);
+    }
+    if (o.aiProvider === "local") {
+      const state = { ready: o.aiDevice, loading: "đang nạp mô hình", error: "lỗi nạp mô hình, xem nhật ký máy chủ", idle: "chưa nạp" }[o.aiState] || o.aiState;
+      return esc(`${o.model} · chạy trên máy chủ này, không gọi API bên ngoài (${state})`);
+    }
+    return o.aiProvider === "basic"
+      ? "chưa có: chatbot chỉ dùng câu trả lời soạn sẵn và trích tài liệu. Điền ANTHROPIC_API_KEY trong .env để dùng Claude, hoặc tải mô hình chạy trên máy chủ: npm run ai:model"
+      : "đã tắt";
+  }
+
   async function overview() {
     const o = await api("/overview");
     tab.innerHTML = `
@@ -54,10 +70,8 @@
         <div class="card"><div class="muted">Lượt làm bài</div><div class="score"><span class="big" style="font-size:44px">${o.attempts}</span></div></div>
         <div class="card"><div class="muted">Câu hỏi chatbot</div><div class="score"><span class="big" style="font-size:44px">${o.chats}</span></div><div class="muted">${o.chat_sessions} phiên</div></div>
       </div>
-      <div class="card">AI: <strong>${o.aiProvider === "local" ? `${esc(o.model)} · chạy trên máy chủ này, không gọi API bên ngoài (${esc(o.aiState === "ready" ? o.aiDevice : { loading: "đang nạp mô hình", error: "lỗi nạp mô hình, xem nhật ký máy chủ", idle: "chưa nạp" }[o.aiState] || o.aiState)})`
-        : o.aiProvider === "claude" ? `${esc(o.model)} · Claude`
-          : o.aiProvider === "basic" ? "chưa có mô hình: chatbot chỉ dùng câu trả lời soạn sẵn và trích tài liệu (tải mô hình: npm run ai:model)"
-            : "đã tắt"}</strong>
+      <div class="card">AI: <strong>${aiLine(o)}</strong>
+        ${o.claudeKeyUnused ? "<p>Đã có khóa Claude API nhưng AI_PROVIDER trong .env chọn nguồn khác nên chưa dùng. Muốn dùng Claude: đặt AI_PROVIDER=claude rồi khởi động lại máy chủ.</p>" : ""}
         <p class="muted">Sau khi sửa nội dung index.html, thêm tài liệu vào thư mục knowledge/ hoặc thêm câu vào db/cau-hoi-kiem-tra/, bấm nút dưới để chatbot và bài kiểm tra dùng nội dung mới.</p>
         <button class="btn small ghost" id="reload">Nạp lại nội dung trang</button> <span id="reload-msg" class="muted"></span></div>`;
     $("#reload").onclick = async () => {
@@ -232,7 +246,7 @@
   async function chats() {
     const { logs } = await api("/chat-logs?limit=200");
     // Câu trả lời đến từ đâu: câu hay được hỏi mà AI phải soạn hoặc chỉ trích được tài liệu thì nên thêm vào knowledge/tra-loi-san.md.
-    const source = (m) => ({ "soan-san": "soạn sẵn", "dung-lai": "dùng lại", "trich-tai-lieu": "trích tài liệu" })[m] || (m ? "AI" : "");
+    const source = (m) => ({ "soan-san": "soạn sẵn", "dung-lai": "dùng lại", "trich-tai-lieu": "trích tài liệu" })[m] || (m?.startsWith("claude") ? "Claude" : m ? "AI" : "");
     tab.innerHTML = `<p class="muted">200 câu hỏi gần nhất (ẩn danh). Dùng để xem học sinh thắc mắc gì và kiểm tra câu trả lời của AI.
       Câu nào hay được hỏi mà cột "Nguồn" là AI hoặc trích tài liệu, thầy cô nên soạn sẵn câu trả lời trong <code>knowledge/tra-loi-san.md</code>.</p>
       <table class="list"><thead><tr><th>Thời gian</th><th>Di tích</th><th>Câu hỏi</th><th>Nguồn</th><th>Trả lời</th></tr></thead><tbody>

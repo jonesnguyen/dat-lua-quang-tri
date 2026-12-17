@@ -1,20 +1,23 @@
 ﻿<#
-Cài "Đất lửa Quảng Trị" lên VPS Windows Server: web, PostgreSQL và AI chạy ngay trên máy chủ (không gọi API bên ngoài).
+Cài "Đất lửa Quảng Trị" lên VPS Windows Server: web, PostgreSQL và hướng dẫn viên AI
+(Claude API qua Internet, hoặc mô hình chạy ngay trên máy chủ).
 
 Mở PowerShell bằng "Run as Administrator", vào thư mục dự án (vd C:\DatLuaQuangTri) rồi chạy:
   powershell -ExecutionPolicy Bypass -File scripts\cai-dat-vps.ps1 -TenMien datlua.ten-mien-cua-ban.vn
 
 Tùy chọn:
-  -MoHinh vps    Qwen3.5 2B, 1,2 GB (mặc định, hợp VPS 4 GB RAM, 2 vCPU)
-  -MoHinh nhe    Qwen3.5 0,8B, 0,5 GB (khi VPS thiếu RAM; nhanh hơn nhưng hay sai hơn)
-  -MoHinh khong  không dùng mô hình AI: chatbot chỉ trả lời bằng câu soạn sẵn và trích tài liệu
-  -Cong 3000     cổng nội bộ của máy chủ Node (nginx/Apache chuyển tiếp vào đây)
+  -MoHinh claude  dùng Claude API, không nạp mô hình nào vào máy chủ: hợp VPS yếu, tốn phí theo câu hỏi.
+                  Chưa có khóa thì lệnh này hỏi rồi lưu vào .env. Khi .env đã có ANTHROPIC_API_KEY thì tự chọn mức này.
+  -MoHinh vps     Qwen3.5 2B, 1,2 GB, chạy trên máy chủ (mặc định khi chưa có khóa Claude, hợp VPS 4 GB RAM, 2 vCPU)
+  -MoHinh nhe     Qwen3.5 0,8B, 0,5 GB (khi VPS thiếu RAM; nhanh hơn nhưng hay sai hơn)
+  -MoHinh khong   không dùng AI: chatbot chỉ trả lời bằng câu soạn sẵn và trích tài liệu
+  -Cong 3000      cổng nội bộ của máy chủ Node (nginx/Apache chuyển tiếp vào đây)
 
 Chép bản mới lên rồi chạy lại đúng lệnh này để cập nhật: giữ nguyên .env, dữ liệu và mô hình đã tải.
 #>
 param(
   [Parameter(Mandatory = $true)][string]$TenMien,
-  [ValidateSet("vps", "nhe", "khong")][string]$MoHinh = "vps",
+  [ValidateSet("claude", "vps", "nhe", "khong")][string]$MoHinh = "vps",
   [int]$Cong = 3000
 )
 $ErrorActionPreference = "Stop"
@@ -51,6 +54,10 @@ function New-Secret([int]$Length) {
   return -join ($bytes | ForEach-Object { $chars[$_ % $chars.Length] })
 }
 
+# Không ghi -MoHinh mà .env đã có khóa Claude API thì ưu tiên Claude.
+if (-not $PSBoundParameters.ContainsKey("MoHinh") -and (Get-EnvValue "ANTHROPIC_API_KEY")) { $MoHinh = "claude" }
+$runsModel = $MoHinh -in @("vps", "nhe")   # có mô hình AI chạy ngay trên máy chủ này
+
 # ---------- Dừng bản đang chạy (khi cập nhật) ----------
 function Stop-App {
   if (Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue) { Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue }
@@ -71,7 +78,7 @@ if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw "Chưa có No
 $nodeVersion = (& node --version).TrimStart("v")
 if ([int]($nodeVersion.Split(".")[0]) -lt 20) { throw "Node.js $nodeVersion quá cũ, cần 20 trở lên." }
 Write-Host "Node.js $nodeVersion"
-if ($MoHinh -ne "khong" -and -not (Test-Path "$env:WINDIR\System32\vcruntime140_1.dll")) {
+if ($runsModel -and -not (Test-Path "$env:WINDIR\System32\vcruntime140_1.dll")) {
   throw "Thiếu Microsoft Visual C++ Redistributable (x64), thư viện chạy AI cần nó. Tải và cài từ https://aka.ms/vs/17/release/vc_redist.x64.exe rồi chạy lại."
 }
 $os = Get-CimInstance Win32_OperatingSystem
@@ -91,7 +98,16 @@ Set-EnvValue "PORT" "$Cong"
 Set-EnvValue "TRUST_PROXY" "true"        # lấy IP thật của học sinh từ nginx/Apache để giới hạn tần suất đúng
 Set-EnvValue "ALLOWED_ORIGINS" "https://$TenMien"
 $models = @{ vps = "models/Qwen3.5-2B-Q4_0.gguf"; nhe = "models/Qwen3.5-0.8B-Q4_0.gguf" }
-if ($MoHinh -eq "khong") {
+if ($MoHinh -eq "claude") {
+  Set-EnvValue "AI_PROVIDER" "claude"
+  if (-not (Get-EnvValue "ANTHROPIC_API_KEY")) {
+    Write-Host "Tạo khóa Claude API ở https://platform.claude.com/keys/api-keys rồi dán vào đây (chữ dán vào không hiện ra)."
+    $secure = Read-Host "Khóa Claude API (bỏ trống nếu muốn tự điền sau vào .env, dòng ANTHROPIC_API_KEY)" -AsSecureString
+    $key = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
+    if ("$key".Trim()) { Set-EnvValue "ANTHROPIC_API_KEY" $key.Trim() }
+  }
+  if (-not (Get-EnvValue "CLAUDE_DAILY_LIMIT")) { Set-EnvValue "CLAUDE_DAILY_LIMIT" "500" }   # số câu Claude trả lời tối đa mỗi ngày
+} elseif ($MoHinh -eq "khong") {
   Set-EnvValue "AI_PROVIDER" "basic"
 } else {
   Set-EnvValue "AI_PROVIDER" "local"
@@ -138,7 +154,7 @@ Invoke-Npm @("run", "db:init")
 Invoke-Npm @("run", "db:seed")
 
 # ---------- 4. Mô hình AI ----------
-if ($MoHinh -ne "khong") {
+if ($runsModel) {
   Write-Step "Tải mô hình AI (chỉ tải lần đầu, tải dở thì chạy lại để tải tiếp)"
   Invoke-Npm @("run", "ai:model", "--", $MoHinh)
 }
@@ -154,13 +170,29 @@ Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Pr
 Start-ScheduledTask -TaskName $TaskName
 
 Write-Step "Chờ máy chủ chạy"
+# Mô hình trên máy chủ cần thời gian nạp; Claude cần vài giây thử kết nối.
+function Test-Settled($h) {
+  if (-not $h) { return $false }
+  if ($h.provider -eq "local") { return ($h.aiState -eq "ready") }
+  if ($h.provider -eq "claude") { return ($h.aiState -in @("ready", "error")) }
+  return $true
+}
 $health = $null
-for ($i = 0; $i -lt 90 -and -not ($health -and ($health.aiState -eq "ready" -or $health.provider -ne "local")); $i++) {
+for ($i = 0; $i -lt 90 -and -not (Test-Settled $health); $i++) {
   Start-Sleep -Seconds 2
   try { $health = Invoke-RestMethod "http://127.0.0.1:$Cong/api/health" -TimeoutSec 5 } catch { $health = $null }
 }
 if (-not $health) { throw "Máy chủ chưa chạy. Xem nhật ký: $Root\logs\may-chu.log" }
 Write-Host ("Máy chủ chạy: database={0}, chatbot={1}, AI={2} {3} {4}" -f $health.db, $health.chat, $health.provider, $health.model, $health.aiDevice)
+if ($MoHinh -eq "claude") {
+  if ($health.provider -ne "claude") {
+    Write-Warning "Chưa có khóa Claude API nên chatbot chỉ trả lời bằng câu soạn sẵn. Điền khóa vào dòng ANTHROPIC_API_KEY trong $Root\.env rồi chạy lại lệnh này."
+  } elseif ($health.aiState -ne "ready") {
+    Write-Warning "Chưa dùng được Claude API, chatbot tạm trả lời bằng câu soạn sẵn. Lý do ghi ở $Root\logs\may-chu.log và ở trang giáo viên, thẻ Tổng quan."
+  } else {
+    Write-Host "Claude API: đã kết nối." -ForegroundColor Green
+  }
+}
 
 # ---------- 6. Cấu hình nginx/Apache cho tên miền ----------
 $outDir = Join-Path $Root "deploy\da-dien"

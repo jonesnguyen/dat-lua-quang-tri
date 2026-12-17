@@ -1,7 +1,6 @@
 import { Router } from "express";
 import { rateLimit, ipKeyGenerator } from "express-rate-limit";
 import { z } from "zod";
-import Anthropic from "@anthropic-ai/sdk";
 import { config } from "../config.js";
 import { query } from "../db.js";
 import { chatStream, aiInfo, AiUnavailableError, AiBusyError } from "../ai.js";
@@ -25,24 +24,29 @@ const limiters = [
   }),
 ];
 
+// Bỏ ký tự mà PostgreSQL hoặc Claude API không nhận (ký tự rỗng, nửa biểu tượng cảm xúc): một câu như thế mà không ghi được
+// nhật ký thì cũng không tính vào CLAUDE_DAILY_LIMIT.
+const tidy = (s) => s.toWellFormed().replaceAll("\0", "").trim();
+
 const ChatBody = z.object({
-  message: z.string().trim().min(1).max(500),
+  message: z.string().transform(tidy).pipe(z.string().min(1).max(500)),
   sessionId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
   monumentId: z.string().max(40).optional().nullable(),
   history: z.array(z.object({
     role: z.enum(["user", "assistant"]),
-    content: z.string().max(4000),
+    content: z.string().max(16000),
   })).max(12).default([]),
 });
 
 function cleanHistory(history) {
-  // Bắt đầu bằng user, xen kẽ user/assistant, tối đa 6 lượt gần nhất.
+  // Bắt đầu bằng user, xen kẽ user/assistant, tối đa 6 lượt gần nhất. Cắt bớt câu quá dài: Claude tính tiền theo độ dài gửi đi.
   const out = [];
   for (const h of history.slice(-12)) {
-    if (!h.content.trim()) continue;
+    const content = tidy(h.content.slice(0, h.role === "user" ? 500 : 2000));
+    if (!content) continue;
     if (out.length === 0 && h.role !== "user") continue;
     if (out.length && out.at(-1).role === h.role) out.pop();
-    out.push({ role: h.role, content: h.content });
+    out.push({ role: h.role, content });
   }
   if (out.length && out.at(-1).role === "user") out.pop();
   return out;
@@ -103,9 +107,7 @@ chatRouter.post("/chat", limiters, async (req, res) => {
         ? "Chatbot chưa được bật trên máy chủ."
         : err instanceof AiBusyError
           ? err.message
-          : err instanceof Anthropic.RateLimitError
-            ? "Chatbot đang quá tải, em thử lại sau ít phút nhé."
-            : "Chatbot đang gặp lỗi, em thử lại sau nhé.";
+          : "Chatbot đang gặp lỗi, em thử lại sau nhé.";
       if (err instanceof AiUnavailableError) console.error("chat:", err.message);
       else if (!(err instanceof AiBusyError)) console.error("chat error:", err.status ?? "", err.message);
       send({ error: msg });

@@ -1,4 +1,5 @@
-// "Hướng dẫn viên Đất lửa" khi chạy trên máy chủ của mình, không gọi API bên ngoài. Thứ tự trả lời:
+// "Hướng dẫn viên Đất lửa" khi chạy trên máy chủ của mình, không gọi API bên ngoài; cũng là chỗ dựa khi dùng Claude mà
+// Claude lỗi hoặc hết lượt trong ngày (xem chatStream trong ai.js). Thứ tự trả lời:
 // 1. Câu đã soạn sẵn (knowledge/tra-loi-san.md): trả lời ngay.
 // 2. Câu đã có bạn hỏi và AI đã trả lời: dùng lại.
 // 3. Câu mới: mô hình AI trên máy chủ trả lời dựa trên vài câu văn liên quan nhất; học sinh thấy đoạn tài liệu đó trong lúc chờ.
@@ -25,10 +26,21 @@ export const SYSTEM = `Bạn là hướng dẫn viên của triển lãm "Đất
 const links = (ids) => ids.map((id) => [id, sectionTitle(id)]).filter(([, t]) => t).map(([id, t]) => `[${t}](#${id})`).join(", ");
 const readMore = (ids) => (links(ids) ? `\n\nĐọc thêm: ${links(ids)}` : "");
 
-/** Câu trả lời đã có, giữ trong bộ nhớ. Cả lớp hay hỏi cùng một câu nên lần sau khỏi phải chờ AI. */
+/** Câu trả lời đã có, giữ trong bộ nhớ. Cả lớp hay hỏi cùng một câu nên lần sau khỏi phải chờ AI (và khỏi trả tiền lần nữa). */
 const cache = new Map();
 const CACHE_MAX = 400;
 onReload(() => cache.clear());
+const cacheKey = (message, focus) => {
+  const words = fold(message).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  return words && `${focus ?? ""}|${words}`; // câu chỉ có dấu hay biểu tượng thì không nhớ
+};
+export const recall = (message, focus) => cache.get(cacheKey(message, focus));
+export function remember(message, focus, text) {
+  const key = cacheKey(message, focus);
+  if (!key) return;
+  cache.set(key, text);
+  if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
+}
 
 /**
  * Di tích mà câu hỏi nói tới: tên có trong câu hỏi; câu nối tiếp ("ai chỉ huy đào?") thì theo câu học sinh vừa hỏi;
@@ -88,8 +100,9 @@ function sourceIds(message, picked) {
 /**
  * Trả lời một câu hỏi. on: { text(t), source({id,title,text}), reset(), wait(n) } — phát dần cho trình duyệt.
  * Trả về { text, model, usage } để ghi nhật ký; model là "soan-san", "dung-lai", "trich-tai-lieu" hoặc tên mô hình AI.
+ * why: vì sao phải trích tài liệu khi không có mô hình trên máy chủ (xem quoteAnswer).
  */
-export async function guideChat({ history = [], message, monumentId = null }, on, signal) {
+export async function guideChat({ history = [], message, monumentId = null, why = "basic" }, on, signal) {
   const finish = (text, model, usage = null) => {
     on.text(text);
     return { text, refused: false, model, usage };
@@ -101,14 +114,14 @@ export async function guideChat({ history = [], message, monumentId = null }, on
 
   // Câu tự nó đủ nghĩa thì mới dùng lại câu trả lời cũ; câu nối tiếp còn phụ thuộc cuộc trò chuyện.
   const standalone = !history.length || mentioned(message).size > 0;
-  const key = standalone ? `${focus ?? ""}|${fold(message).replace(/[^a-z0-9]+/g, " ").trim()}` : null;
-  if (key && cache.has(key)) return finish(cache.get(key), "dung-lai");
+  const old = standalone && recall(message, focus);
+  if (old) return finish(old, "dung-lai");
 
   const title = focus ? sectionTitle(focus) : null;
   const previous = history.slice(-2);
   // Không thêm tên di tích vào câu tìm: tên dài sẽ kéo về những câu chỉ nhắc tên. Di tích đang hỏi đã được ưu tiên qua monumentId.
   const picked = pickSentences(getIndex(), message, { context: previous[0]?.content ?? "", monumentId: focus });
-  if (config.aiProvider !== "local") return finish(quoteAnswer(picked, "basic"), "trich-tai-lieu");
+  if (config.aiProvider !== "local") return finish(quoteAnswer(picked, why), "trich-tai-lieu");
   if (chatLoad() > config.localMaxQueue) return finish(quoteAnswer(picked, "busy"), "trich-tai-lieu");
 
   if (picked.best && picked.bestScore >= RELEVANT) {
@@ -150,9 +163,6 @@ export async function guideChat({ history = [], message, monumentId = null }, on
   const tail = unknown ? ASK_ELSEWHERE : readMore(sourceIds(message, picked));
   on.text(tail);
   const text = r.text.trimEnd() + tail;
-  if (key) {
-    cache.set(key, text);
-    if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
-  }
+  if (standalone) remember(message, focus, text);
   return { text, refused: false, model: localStatus().model, usage: r.usage };
 }

@@ -23,11 +23,11 @@ export function findLocalModel(env = process.env, dir = path.join(ROOT, "models"
 
 /**
  * Chọn nguồn AI theo AI_PROVIDER:
- * - claude: Claude qua Internet (cần ANTHROPIC_API_KEY);
+ * - auto (mặc định): ưu tiên Claude, có khóa API là dùng; không có thì local nếu có tệp mô hình, còn lại basic;
+ * - claude: chỉ Claude qua Internet (cần ANTHROPIC_API_KEY), không bao giờ nạp mô hình vào máy chủ: hợp VPS yếu;
  * - local: mô hình chạy ngay trên máy chủ này, không gọi API bên ngoài (cần tệp .gguf);
- * - basic: không dùng mô hình AI, chatbot chỉ dùng câu trả lời soạn sẵn và trích tài liệu (hợp máy chủ yếu);
- * - off: tắt hẳn chatbot;
- * - auto (mặc định): có khóa API thì Claude, không có thì local nếu có tệp mô hình, còn lại basic.
+ * - basic: không dùng mô hình AI, chatbot chỉ dùng câu trả lời soạn sẵn và trích tài liệu;
+ * - off: tắt hẳn chatbot.
  */
 export function resolveAiProvider({ provider, hasKey, localModelPath }) {
   const p = String(provider || "auto").trim().toLowerCase();
@@ -57,10 +57,19 @@ export const config = {
   databaseSsl: process.env.DATABASE_SSL === "true",
   anthropicKeySet,
   model: process.env.CLAUDE_MODEL || "claude-opus-5-5",
+  // Mỗi ngày Claude trả lời tối đa chừng này câu của học sinh (0 = không giới hạn); hết lượt thì chatbot dùng câu soạn sẵn
+  // và trích tài liệu, không tốn thêm tiền.
+  claudeDailyLimit: int("CLAUDE_DAILY_LIMIT", 500),
+  // Claude chưa viết được chữ nào sau chừng này giây thì cũng trả lời bằng câu soạn sẵn, không bắt học sinh chờ.
+  claudeTimeoutMs: int("CLAUDE_TIMEOUT_SECONDS", 25) * 1000,
   aiProvider: resolveAiProvider({ provider: process.env.AI_PROVIDER, hasKey: anthropicKeySet, localModelPath }),
   /** Có mô hình AI để chấm bài, soạn câu hỏi. */
   get aiEnabled() {
     return this.aiProvider === "claude" || this.aiProvider === "local";
+  },
+  /** Đã điền khóa Claude nhưng AI_PROVIDER chọn nguồn khác: nhắc người quản trị, kẻo tưởng Claude đang chạy. */
+  get claudeKeyUnused() {
+    return this.anthropicKeySet && this.aiProvider !== "claude";
   },
   /** Chatbot hoạt động (kể cả khi chỉ có câu trả lời soạn sẵn và trích tài liệu). */
   get chatEnabled() {
