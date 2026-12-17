@@ -10,7 +10,7 @@ Kế hoạch gồm 4 giai đoạn trong 6 tuần, từ 21/12/2026 đến 31/01/2
 
 - **Bản đồ trước**, vì đề tài là “ứng dụng bản đồ số” và trang hiện nặng 1,6 MB chỉ riêng file HTML. Chatbot và bài kiểm tra sẽ thêm mã, nên phải dọn nền trước.
 - **Chatbot** trả lời chỉ dựa trên nội dung trang và báo cáo của nhóm, kèm chỉ dẫn “đọc thêm ở mục nào”, để học sinh tự tra chứ không chép đáp án.
-- **Bài kiểm tra** dùng ngân hàng câu hỏi trắc nghiệm do giáo viên duyệt (chấm ngay trên trình duyệt, không tốn phí AI) và câu tự luận do AI chấm theo thang 0–8 mà báo cáo đã đề xuất.
+- **Bài kiểm tra** chỉ có trắc nghiệm, lấy từ ngân hàng câu hỏi do giáo viên duyệt, chấm ngay, không tốn phí AI.
 - **Khóa API không bao giờ nằm trong mã trang.** Một máy chủ trung gian nhỏ (Cloudflare Worker, miễn phí đến 100.000 lượt/ngày) giữ khóa và gọi AI thay cho trình duyệt.
 
 Mình hiểu “sơ đồ” là phần **bản đồ di tích** (8 bản đồ Leaflet). Nếu Mai muốn nói phần Niên biểu hay sơ đồ khác, chỉ cần ghi chú lại.
@@ -49,10 +49,11 @@ Trang vẫn là site tĩnh trên GitHub Pages; chỉ thêm một Cloudflare Work
 
 ### Bài kiểm tra tự chấm
 
+**Cập nhật 17/12/2026:** bỏ câu tự luận do AI chấm, bài kiểm tra chỉ có trắc nghiệm.
+
 - **Ngân hàng câu hỏi:** dùng AI soạn nháp từ 70 câu ôn tập hiện có (7 di tích × 10 câu) thành khoảng 140 câu trắc nghiệm 4 lựa chọn, kèm giải thích và liên kết nguồn. Giáo viên duyệt từng câu trước khi đưa lên. Lưu thành file `quiz.json` trong repo.
 - **Đề ngẫu nhiên:** mỗi lượt lấy 10 câu, trộn thứ tự đáp án; chọn theo di tích hoặc tổng hợp; có giới hạn thời gian tùy chọn.
 - **Chấm trắc nghiệm ngay trên trình duyệt:** không cần AI, không tốn phí. Hiện điểm, câu sai, giải thích và liên kết “đọc lại mục này”.
-- **Câu tự luận do AI chấm:** 1–2 câu mỗi đề, Worker gửi bài làm kèm đáp án mẫu và thang 4 tiêu chí × 0–2 điểm (tổng 0–8) đã có trong báo cáo. AI trả điểm từng tiêu chí và nhận xét ngắn. Ghi rõ đây là điểm tham khảo, giáo viên có quyền sửa.
 - **Lưu kết quả:** mặc định lưu trên máy học sinh (localStorage), không thu thông tin cá nhân. Nếu giáo viên cần bảng điểm cả lớp: học sinh nhập mã lớp và số thứ tự, kết quả ghi vào Google Sheet qua Apps Script hoặc Cloudflare D1. Phần này là tùy chọn.
 
 ### Bảo vệ khóa và ngân sách
@@ -98,9 +99,9 @@ Mỗi giai đoạn kết thúc bằng một pull request để Mai duyệt rồi
 - AI soạn nháp khoảng 140 câu trắc nghiệm, giáo viên duyệt, lưu `quiz.json`.
 - Trang làm bài: đề 10 câu ngẫu nhiên, chấm ngay, giải thích và liên kết đọc lại.
 
-**Tuần 5 (18–24/01): GĐ3b, chấm tự luận bằng AI**
+**Tuần 5 (18–24/01): GĐ3b, hoàn thiện bài kiểm tra**
 
-- Chấm theo thang 4 tiêu chí × 0–2 điểm, hiện điểm từng tiêu chí và nhận xét.
+- Giáo viên đọc duyệt hết ngân hàng câu hỏi, sửa câu chưa chuẩn.
 - Bảng điểm cả lớp nếu Mai chọn làm.
 
 **Tuần 6 (25–31/01): GĐ4, thử với lớp và cập nhật báo cáo**
@@ -127,7 +128,7 @@ Chi phí AI cho một đợt thử nghiệm 280 học sinh, mỗi em hỏi 10 c�
 
 ### Mai cần quyết
 
-- [ ] Dùng Opus 5.5 (chất lượng cao hơn) hay Haiku 5.5 (rẻ hơn khoảng 6 lần) cho chatbot và chấm tự luận.
+- [ ] Dùng Opus 5.5 (chất lượng cao hơn) hay Haiku 5.5 (rẻ hơn khoảng 6 lần) cho chatbot.
 - [ ] Ai đứng tên tài khoản Claude API và Cloudflare, và trả phí.
 - [ ] Có cần bảng điểm cả lớp cho giáo viên không, hay chỉ cần học sinh tự xem điểm.
 - [ ] “Sơ đồ” có đúng là phần bản đồ di tích không.
