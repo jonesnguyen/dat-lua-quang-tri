@@ -66,6 +66,7 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const hasStamp = (id) => Boolean(window.DLQT_JOURNEY?.hasStamp(id));
   const $ = (selector) => host.querySelector(selector);
+  const svg = (cls, d) => `<svg class="${cls}" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 
   // ---------- Thanh "Xem trên bản đồ" ở từng di tích ----------
   document.querySelectorAll(".map-jump[data-place]").forEach((bar) => {
@@ -152,6 +153,9 @@
   let driveLayer = null;
   let timer = null;
   let mapInView = false;
+  let full = false; // đang xem toàn màn hình
+  let pageY = null; // chỗ đang đọc trên trang, để thu nhỏ xong thì về đúng đó
+  let settleTimer = null;
   const markers = {};
 
   const visible = (s) => (state.region === "all" || s.region === state.region) && (!state.top || s.rank.includes("đặc biệt"));
@@ -298,7 +302,7 @@
     render();
     focusPin(byId[id]);
     centerEvent();
-    if (reveal && narrow()) $(".bm-mapbox").scrollIntoView({ block: "nearest", behavior: motion });
+    if (reveal && narrow() && !full) $(".bm-mapbox").scrollIntoView({ block: "nearest", behavior: motion });
   }
   function close() {
     clearDrive();
@@ -394,6 +398,59 @@
     step(true);
   }
 
+  // ---------- Toàn màn hình ----------
+  // Đang nhìn bao quát cả tỉnh, cả tuyến hay cả lộ trình thì căn lại cho vừa khung mới; đang xem gần thì giữ nguyên.
+  function overview() {
+    const target = driveLayer ? driveLayer.getBounds() : state.selected ? null : tourLine ? tourLine.getBounds() : home;
+    return target && map.getBounds().contains(target) ? target : null;
+  }
+  function fitOverview(target) {
+    if (target === home) goHome(false);
+    else if (driveLayer) map.fitBounds(target, { ...pads(), animate: false });
+    else map.fitBounds(target.pad(0.2), { ...pads(), maxZoom: 11, animate: false });
+  }
+  function applyFull(on) {
+    if (full === on) return;
+    const target = overview(); // đo trước khi khung đổi cỡ
+    full = on;
+    host.classList.toggle("is-full", on);
+    document.documentElement.classList.toggle("bm-lock", on);
+    const button = $("[data-full]");
+    button.setAttribute("aria-pressed", String(on));
+    button.title = on ? "Thu nhỏ bản đồ (Esc)" : "Xem bản đồ toàn màn hình";
+    button.querySelector("span").textContent = on ? "Thu nhỏ" : "Toàn màn hình";
+    // Toàn màn hình thì không còn trang để cuộn: lăn chuột phóng được ngay.
+    if (on) map.scrollWheelZoom.enable();
+    else map.scrollWheelZoom.disable();
+    const settle = () => {
+      map.invalidateSize();
+      if (target) fitOverview(target);
+      if (!full && pageY !== null) window.scrollTo({ top: pageY, behavior: "instant" });
+    };
+    settle();
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(settle, 250); // có máy đổi cỡ cửa sổ chậm hơn một nhịp
+  }
+  async function exitFull() {
+    if (document.fullscreenElement === host) await document.exitFullscreen().catch(() => {});
+    applyFull(false);
+  }
+  async function toggleFull() {
+    if (full) { await exitFull(); return; }
+    pageY = window.scrollY;
+    // iPhone không cho một khung của trang chiếm cả màn hình: khi đó chỉ phủ kín cửa sổ bằng CSS.
+    if (document.fullscreenEnabled && host.requestFullscreen) await host.requestFullscreen().catch(() => {});
+    applyFull(true);
+  }
+  // Đi tới một mục trên trang thì phải thu nhỏ bản đồ mới thấy được mục đó.
+  function leaveFor(hash) {
+    pageY = null;
+    exitFull().then(() => {
+      if (location.hash === hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+      else location.hash = hash;
+    });
+  }
+
   function setBase(name) {
     for (const [key, layer] of Object.entries(bases)) {
       if (key === name) layer.addTo(map).bringToBack();
@@ -405,8 +462,15 @@
   }
 
   function onClick(event) {
+    const link = event.target.closest('.bm-card a[href^="#"]');
+    if (link && full) {
+      event.preventDefault();
+      leaveFor(link.getAttribute("href"));
+      return;
+    }
     const b = event.target.closest("button");
     if (!b || b.closest(".leaflet-container")) return;
+    if (b.dataset.full !== undefined) { toggleFull(); return; } // không ngắt phần đang kể
     if (b.classList.contains("bm-play")) { play(); return; }
     stop();
     const d = b.dataset;
@@ -450,6 +514,7 @@
             <button type="button" data-base="street" aria-pressed="false">Đường phố</button>
             <button type="button" data-home>Toàn tỉnh</button>
           </div>
+          <button type="button" class="bm-full" data-full aria-pressed="false" title="Xem bản đồ toàn màn hình">${svg("bm-expand", "M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5")}${svg("bm-shrink", "M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5")}<span>Toàn màn hình</span></button>
           ${geo ? "" : '<p class="bm-alert">Chưa tải được ranh giới tỉnh; các ghim di tích vẫn dùng được.</p>'}
           <article class="bm-card" hidden></article>
         </div>
@@ -515,18 +580,21 @@
 
     // Cuộn trang không bị bản đồ "bắt"; bấm vào bản đồ mới cho lăn chuột để phóng.
     canvas.addEventListener("click", () => map.scrollWheelZoom.enable());
-    canvas.addEventListener("mouseleave", () => map.scrollWheelZoom.disable());
+    canvas.addEventListener("mouseleave", () => { if (!full) map.scrollWheelZoom.disable(); });
     map.on("dragstart", stop);
     // Leaflet cần biết kích thước khung; theo dõi bằng ResizeObserver thay cho các hẹn giờ.
     if ("ResizeObserver" in window) new ResizeObserver(() => map.invalidateSize()).observe(canvas);
     else window.addEventListener("resize", () => map.invalidateSize());
 
     host.addEventListener("click", onClick);
+    // Esc: đóng thẻ di tích trước, rồi mới thu nhỏ bản đồ (khi trình duyệt không tự thoát toàn màn hình).
     document.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape" || !state.selected || document.querySelector("dialog[open]")) return;
-      stop();
-      close();
+      if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
+      if (state.selected) { stop(); close(); }
+      else if (full) exitFull();
     });
+    // Thoát toàn màn hình bằng Esc hay nút quay lại của máy: trả khung về như cũ.
+    document.addEventListener("fullscreenchange", () => applyFull(document.fullscreenElement === host));
     window.addEventListener("dlqt:progress", render);
     // Rời khỏi mục bản đồ thì ngừng kể.
     if ("IntersectionObserver" in window) {

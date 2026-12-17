@@ -958,6 +958,14 @@ a:hover {
 .bm-tools{position:absolute;z-index:1000;top:10px;left:10px;display:flex;gap:6px}
 .bm .bm-tools button{border:0;border-radius:999px;background:#fff;padding:5px 12px;font-weight:600;font-size:.8rem;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 .bm .bm-tools button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.bm .bm-full{position:absolute;z-index:1000;right:10px;bottom:24px;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;background:#fff;padding:6px 13px;font-weight:600;font-size:.8rem;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.bm .bm-full[aria-pressed="true"]{background:var(--ink);color:#fff}
+.bm-mapbox:has(.bm-card:not([hidden])) .bm-full{right:338px} /* né thẻ di tích */
+.bm-full .bm-shrink,.bm-full[aria-pressed="true"] .bm-expand{display:none}
+.bm-full[aria-pressed="true"] .bm-shrink{display:block}
+.sitemap.is-full{position:fixed;inset:0;z-index:3000;width:100%;max-width:none;height:100%;height:100dvh;min-height:0;margin:0;border:0;border-radius:0;box-shadow:none}
+.sitemap.is-full .bm{height:100%}
+html.bm-lock{overflow:hidden}
 .bm-alert{position:absolute;z-index:1000;left:56px;bottom:10px;margin:0;padding:4px 10px;border-radius:8px;background:#fff;font-size:.78rem}
 .bm-pinwrap{background:none;border:0}
 .bm-pin{display:grid;place-items:center;width:30px;height:30px;transform:rotate(-45deg);border:2px solid #fff;border-radius:50% 50% 50% 4px;background:var(--red);box-shadow:0 3px 9px rgba(0,0,0,.35);transition:scale .2s}
@@ -1026,6 +1034,12 @@ a:hover {
 .bm-card{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:64%}
 .bm-card figure img,.bm-noimg{height:110px}
 body.bm-focus .dl-chat-fab,body.bm-focus .dl-scroll{display:none}
+/* điện thoại: nút toàn màn hình chỉ còn hình; toàn màn hình thì dành hết chỗ cho bản đồ và dòng thời gian */
+.bm .bm-full{top:10px;bottom:auto} /* thẻ di tích trượt từ dưới lên nên nút ở góc trên */
+.bm-mapbox:has(.bm-card:not([hidden])) .bm-full{right:10px}
+.bm-full span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sitemap.is-full .bm-mapbox{flex:1;height:auto;min-height:0}
+.sitemap.is-full .bm-side{display:none}
 .bm-place.bm-sea{font-size:.85rem;letter-spacing:.06em}
 .bm-tag.r.edge{left:-16px;top:33px} /* sát mép phải: nhãn xuống dưới ghim */
 }

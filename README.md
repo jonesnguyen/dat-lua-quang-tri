@@ -182,7 +182,7 @@ Số Lighthouse đo trên máy, chạy 3 lần mỗi bản. Máy đo có phần 
 
 ### Giao diện bản đồ
 
-Mục `#ban-do` lấy bản đồ làm trung tâm: cột trái là 7 di tích (lọc Bắc/Nam, quốc gia đặc biệt) và các tuyến khám phá; bấm ghim mở thẻ di tích có ảnh, số liệu, mốc lịch sử; dải dưới lọc sự kiện theo giai đoạn và nút "Kể theo thời gian" đi qua từng sự kiện. Mốc lịch sử, ảnh và tuyến lấy từ `assets/data/hanh-trinh/`, sửa ở đó là bản đồ đổi theo; giai đoạn khai báo ở `PERIODS` đầu `map.js`. Nền bản đồ lấy từ máy chủ Esri nên cần có mạng.
+Mục `#ban-do` lấy bản đồ làm trung tâm: cột trái là 7 di tích (lọc Bắc/Nam, quốc gia đặc biệt) và các tuyến khám phá; bấm ghim mở thẻ di tích có ảnh, số liệu, mốc lịch sử; dải dưới lọc sự kiện theo giai đoạn và nút "Kể theo thời gian" đi qua từng sự kiện. Nút "Toàn màn hình" phóng cả khung bản đồ ra hết màn hình (tiện khi trình chiếu), bấm "Thu nhỏ" hoặc Esc để về như cũ; iPhone không cho chiếm cả màn hình nên khung chỉ phủ kín cửa sổ trình duyệt, và trên điện thoại bản toàn màn hình ẩn danh sách di tích. Mốc lịch sử, ảnh và tuyến lấy từ `assets/data/hanh-trinh/`, sửa ở đó là bản đồ đổi theo; giai đoạn khai báo ở `PERIODS` đầu `map.js`. Nền bản đồ lấy từ máy chủ Esri nên cần có mạng.
 
 Ảnh Bến phà Gianh (`assets/images/ben-pha-gianh.webp`) lấy từ Báo Thanh Niên, có ghi nguồn; cần xin phép hoặc thay bằng ảnh tự chụp.
 
