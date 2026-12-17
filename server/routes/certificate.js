@@ -61,6 +61,12 @@ export function originOf(req) {
 const newSlug = () => crypto.randomBytes(8).toString("base64url").replace(/[-_]/g, "").slice(0, 10).padEnd(10, "x");
 const SLUG = /^[A-Za-z0-9]{10}$/;
 
+/** Địa chỉ ghi trong liên kết chứng nhận: trang biết trước Facebook có đọc được liên kết không (PUBLIC_URL hay localhost). */
+certApiRouter.get("/chung-nhan/dia-chi", (req, res) => {
+  const origin = originOf(req);
+  res.set("Cache-Control", "no-store").json({ origin, local: isLocalUrl(origin) });
+});
+
 certApiRouter.post("/chung-nhan", limiter, async (req, res) => {
   const p = Cert.safeParse(req.body ?? {});
   if (!p.success) return res.status(400).json({ error: FIELD_ERRORS[p.error.issues[0]?.path[0]] || BAD_REQUEST });

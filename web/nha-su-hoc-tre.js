@@ -18,6 +18,7 @@
     render();
     openFromHash();
     loadBoard();
+    loadShareOrigin();
     window.addEventListener("dlqt:progress", render);
     window.addEventListener("dlqt:board", onBoard);
     window.addEventListener("hashchange", openFromHash);
@@ -529,16 +530,30 @@
       return false;
     }
   };
+  // Địa chỉ máy chủ ghi trong liên kết chứng nhận (PUBLIC_URL nếu thầy cô đặt). Hỏi trước để biết Facebook có đọc được
+  // liên kết không, kể cả khi trang đang mở bằng localhost hay địa chỉ mạng trường mà máy chủ đã có địa chỉ trên mạng.
+  let shareOrigin = null; // { origin, local }
+  async function loadShareOrigin() {
+    if (!window.DLQT?.api) return;
+    try {
+      const before = serverIsLocal();
+      shareOrigin = await window.DLQT.api("/api/chung-nhan/dia-chi");
+      if (cert && serverIsLocal() !== before) render(); // cập nhật dòng hướng dẫn dưới chứng nhận đang mở
+    } catch {
+      // máy chủ chưa có đường này: đoán theo địa chỉ trang
+    }
+  }
   /** Máy chủ tạo trang chứng nhận (cùng địa chỉ trang, hoặc DLQT_API_BASE khi trang tĩnh để nơi khác). */
   const serverUrl = () => {
     try {
-      return new URL(window.DLQT?.base?.() || location.href, location.href);
+      return new URL(shareOrigin?.origin || window.DLQT?.base?.() || location.href, location.href);
     } catch {
       return null;
     }
   };
   const serverHost = () => serverUrl()?.host || location.host;
   const serverIsLocal = () => {
+    if (typeof shareOrigin?.local === "boolean") return shareOrigin.local;
     const u = serverUrl();
     return !u || isLocalHost(u.hostname);
   };

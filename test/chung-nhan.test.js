@@ -157,6 +157,8 @@ test("chia sẻ lên Facebook: tạo trang có ảnh, tiêu đề mang họ tên
   assert.match(html, /<title>Chứng nhận: Nguyễn Thị Thu Hà/);
   assert.match(html, /facebook\.com\/sharer\/sharer\.php\?u=https%3A%2F%2Fvidu\.edu\.vn%2Fchung-nhan%2F/);
   assert.ok(!html.includes('class="note warn"'), "địa chỉ trên mạng: không cảnh báo");
+  // Trang hỏi trước địa chỉ ghi trong liên kết (PUBLIC_URL), dù đang mở bằng 127.0.0.1
+  assert.deepEqual((await call("GET", "/api/chung-nhan/dia-chi")).body, { origin: "https://vidu.edu.vn", local: false });
 
   // Chưa đặt PUBLIC_URL, trang mở ở 127.0.0.1: Facebook không đọc được nên ẩn nút chia sẻ và báo rõ
   const { config } = await import("../server/config.js");
@@ -167,6 +169,7 @@ test("chia sẻ lên Facebook: tạo trang có ảnh, tiêu đề mang họ tên
     assert.match(local, /<p class="note warn">Trang đang chạy ở địa chỉ “127\.0\.0\.1:\d+”.*Facebook chưa đọc được liên kết này/s);
     assert.ok(!local.includes("sharer.php"), "không có nút chia sẻ Facebook");
     assert.match(local, /download="[^"]+\.png">Tải ảnh chứng nhận<\/a>/, "vẫn còn nút tải ảnh");
+    assert.deepEqual((await call("GET", "/api/chung-nhan/dia-chi")).body, { origin: root, local: true });
   } finally {
     config.publicUrl = savedUrl;
   }
