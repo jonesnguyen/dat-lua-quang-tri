@@ -5,7 +5,7 @@ import { z } from "zod";
 import { config } from "../config.js";
 import { query } from "../db.js";
 import { cleanText, isRude } from "../board-text.js";
-import { BADGE_NAMES, CERT_KINDS, CERT_SIZE, SHARE_SIZE, badgeForStars, certContent, certTargetExists, readJourneyIndex, renderCertPng } from "../cert-image.js";
+import { BADGE_NAMES, CERT_KINDS, CERT_SIZE, SHARE_SIZE, badgeForStars, certContent, certTargetExists, isLocalUrl, readJourneyIndex, renderCertPng } from "../cert-image.js";
 
 // Chứng nhận chia sẻ lên Facebook.
 // - Học sinh bấm "Chia sẻ lên Facebook": máy gửi họ tên, lớp, trường, chứng nhận nào, huy hiệu, ngày hoàn thành.
@@ -167,6 +167,7 @@ ${head}
   .btn-gold { background: #f5b800; border-color: #f5b800; color: #1b1512; }
   .btn:focus-visible { outline: 3px solid #1b1512; outline-offset: 2px; }
   .note { color: #6b5d55; font-size: .9rem; }
+  .note.warn { color: #8f1219; background: #fff3e6; border-left: 4px solid #c8202b; padding: 10px 14px; border-radius: 4px; }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -238,8 +239,10 @@ certPageRouter.get("/chung-nhan/:file", async (req, res, next) => {
       <h1>Chứng nhận: ${esc(row.name)}</h1>
       <p class="lead">Em <strong>${esc(row.name)}</strong>${c.who ? ` (${esc(c.who)})` : ""} ${esc(c.sentence)}</p>
       <img src="/chung-nhan/${slug}.png" width="${CERT_SIZE.width}" height="${CERT_SIZE.height}" alt="${esc(alt)}">
+      ${isLocalUrl(origin) ? `<p class="note warn">Trang đang chạy ở địa chỉ “${esc(new URL(origin).host)}”, chỉ máy này hoặc mạng nội bộ mở được, nên Facebook chưa đọc được liên kết này.
+        Tải ảnh chứng nhận rồi đăng ảnh lên Facebook; khi trang có địa chỉ trên mạng (https, đặt PUBLIC_URL), bài chia sẻ sẽ kèm ảnh và tiêu đề.</p>` : ""}
       <p class="actions">
-        <a class="btn btn-fb" href="${esc(share)}" target="_blank" rel="noopener">Chia sẻ lên Facebook</a>
+        ${isLocalUrl(origin) ? "" : `<a class="btn btn-fb" href="${esc(share)}" target="_blank" rel="noopener">Chia sẻ lên Facebook</a>`}
         <a class="btn" href="/chung-nhan/${slug}.png" download="${esc(fileName)}">Tải ảnh chứng nhận</a>
         <a class="btn btn-gold" href="/nha-su-hoc-tre.html">Em cũng muốn nhận chứng nhận</a>
       </p>

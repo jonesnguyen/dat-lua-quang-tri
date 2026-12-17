@@ -421,7 +421,6 @@
     let sites;
     let title;
     let sentence;
-    let pts;
     let badgeName = badge.index > 0 ? badge.name : "";
     const many = ["stamps", "badge", "board"].includes(c.kind);
     if (many) {
@@ -429,7 +428,6 @@
       if (!sites.length) return null;
       const n = sites.length;
       const where = n === index.sites.length ? `cả ${n} di tích của Đất lửa Quảng Trị` : `${n} di tích`;
-      pts = totals().points;
       if (c.kind === "stamps") {
         title = "Dấu ấn lịch sử";
         sentence = n === index.sites.length
@@ -453,7 +451,6 @@
       sites = [s];
       title = `Hoàn thành hành trình ${s.name}`;
       sentence = `đã hoàn thành hành trình khám phá di tích ${s.name}: giải mã bí mật, vượt thử thách và ghi Dấu ấn lịch sử.`;
-      pts = J.points(s.id);
     } else {
       const route = index.routes.find((r) => r.id === c.id);
       if (!route) return null;
@@ -463,20 +460,19 @@
       sentence = all
         ? `đã hoàn thành “${route.name}”, ghi Dấu ấn lịch sử tại cả ${sites.length} di tích của Đất lửa Quảng Trị.`
         : `đã hoàn thành tìm hiểu tuyến “${route.name}”, ghi Dấu ấn lịch sử tại ${sites.length} di tích: ${sites.map((s) => s.name).join(", ")}.`;
-      pts = route.stops.reduce((sum, sid) => sum + J.points(sid), 0);
     }
     const p = J.profile;
     // Dấu ấn, Huy hiệu, Bảng vàng: ghi ngày nhận chứng nhận (hôm nay); di tích, tuyến: ngày ghi dấu ấn cuối.
     const doneAt = many ? Date.now() : Math.max(...sites.map((s) => J.peek(s.id)?.stampAt || 0));
-    const where = c.kind === "site" ? ` · ${J.starText(J.stars(c.id))}` : c.kind === "route" ? " trên tuyến" : "";
     const day = new Date(doneAt || Date.now());
+    // Chứng nhận (trên trang, bản in, ảnh chia sẻ) không ghi điểm số: chỉ huy hiệu và ngày.
+    const meta = [badgeName && `Huy hiệu: ${badgeName}`, `Ngày ${J.date(doneAt)}`].filter(Boolean).join(" · ");
     return {
       ...c, sites, title, sentence, name: p.name, className: p.className, school: p.school, who: whoLine(p, true),
       badge: badgeName,
       date: `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`,
-      meta: `Huy hiệu: ${badgeName || badge.name} · ${num(pts)} điểm${where} · Ngày ${J.date(doneAt)}`,
-      // Ảnh chia sẻ không ghi điểm số (giống ảnh máy chủ vẽ cho Facebook)
-      imgMeta: [badgeName && `Huy hiệu: ${badgeName}`, `Ngày ${J.date(doneAt)}`].filter(Boolean).join(" · "),
+      meta,
+      imgMeta: meta,
     };
   }
 
@@ -503,7 +499,9 @@
         <button type="button" class="jr-btn jr-btn-line" data-cert-close>Đóng</button>
       </div>
       <p class="jr-cert-imgnote jr-no-print" data-cert-img-msg role="status">${d.name && d.className && d.school
-        ? "“Chia sẻ lên Facebook” tạo một trang chứng nhận công khai mang họ tên, lớp, trường của em: bài đăng hiện ảnh chứng nhận và tiêu đề có tên em. “Tải ảnh” thì ảnh tạo ngay trên máy này, không gửi đi đâu."
+        ? serverIsLocal()
+          ? `Trang đang chạy ở địa chỉ “${esc(serverHost())}”, chỉ máy này hoặc mạng trường mở được, nên Facebook chưa đọc được liên kết chứng nhận. Bấm “Chia sẻ lên Facebook” lúc này sẽ tải ảnh chứng nhận về để em đăng ảnh lên Facebook.`
+          : "“Chia sẻ lên Facebook” tạo một trang chứng nhận công khai mang họ tên, lớp, trường của em: bài đăng hiện ảnh chứng nhận và tiêu đề có tên em. “Tải ảnh” thì ảnh tạo ngay trên máy này, không gửi đi đâu."
         : d.name ? "Ghi thêm lớp, trường để chia sẻ chứng nhận lên Facebook. Ảnh chứng nhận vẫn tải về được."
           : "Ghi họ tên, lớp, trường để có ảnh chứng nhận chia sẻ lên Facebook."}</p>
       <p class="jr-cert-link jr-no-print" data-cert-link hidden></p>
@@ -521,9 +519,34 @@
   })();
   const img = { key: "", blob: null, url: "", job: null };
 
+  // Địa chỉ chỉ máy này hoặc mạng trường mở được (localhost, 127.0.0.1, 192.168…, 10…, tên máy không có dấu chấm):
+  // Facebook không vào được nên không lấy được ảnh, tiêu đề của trang chứng nhận.
+  const isLocalHost = (h) => /^(localhost|127\.|0\.0\.0\.0|\[::1\]|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h) || h.endsWith(".local") || !h.includes(".");
+  const isPublicLink = (url) => {
+    try {
+      const u = new URL(url);
+      return /^https?:$/.test(u.protocol) && !isLocalHost(u.hostname);
+    } catch {
+      return false;
+    }
+  };
+  /** Máy chủ tạo trang chứng nhận (cùng địa chỉ trang, hoặc DLQT_API_BASE khi trang tĩnh để nơi khác). */
+  const serverUrl = () => {
+    try {
+      return new URL(window.DLQT?.base?.() || location.href, location.href);
+    } catch {
+      return null;
+    }
+  };
+  const serverHost = () => serverUrl()?.host || location.host;
+  const serverIsLocal = () => {
+    const u = serverUrl();
+    return !u || isLocalHost(u.hostname);
+  };
+
   function footerText() {
     const host = location.hostname;
-    const local = location.protocol === "file:" || /^(localhost|127\.|0\.0\.0\.0|\[::1\]|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
+    const local = location.protocol === "file:" || isLocalHost(host);
     const addr = `${location.host}${location.pathname.replace(/[^/]*$/, "")}`.replace(/\/$/, "");
     return `Triển lãm số Đất lửa Quảng Trị${local ? "" : ` · ${addr}`}`;
   }
@@ -590,6 +613,7 @@
     a.click();
     a.remove();
     msg().textContent = `Đã tải ảnh “${name}”. Mở Facebook, tạo bài viết, bấm “Ảnh/video” rồi chọn ảnh này.`;
+    return name;
   }
   // ---------- Chia sẻ lên Facebook bằng liên kết ----------
   // Máy chủ tạo trang /chung-nhan/<mã> có thẻ Open Graph (ảnh, tiêu đề mang họ tên), rồi mở hộp chia sẻ của Facebook.
@@ -603,8 +627,9 @@
     if (["stamps", "badge", "board"].includes(d.kind)) body.sites = d.sites.map((s) => s.id);
     if (d.kind === "board") body.token = J.board.token;
     const key = JSON.stringify({ ...body, rank: J.board?.rank, total: J.board?.total });
-    // Mở sẵn cửa sổ ngay trong cú bấm, kẻo trình duyệt chặn cửa sổ bật lên khi chờ máy chủ trả lời.
-    const win = window.open("", "_blank");
+    // Trang ở địa chỉ trên mạng: mở sẵn cửa sổ ngay trong cú bấm, kẻo trình duyệt chặn cửa sổ bật lên khi chờ máy chủ.
+    // Trang ở máy này hoặc mạng trường: không mở Facebook (bài viết sẽ trống vì Facebook không đọc được liên kết).
+    const win = serverIsLocal() ? null : window.open("", "_blank");
     if (win) {
       win.opener = null;
       win.document.write('<p style="font:16px system-ui;padding:24px">Đang tạo chứng nhận để chia sẻ…</p>');
@@ -619,12 +644,28 @@
         shared.set(key, url);
       }
       const fb = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
-      if (win) win.location.href = fb; else window.location.href = fb;
-      msg.textContent = "Đã mở Facebook. Viết vài dòng rồi bấm Đăng: bài viết hiện ảnh chứng nhận và tên em.";
+      const pub = isPublicLink(url);
       const box = $("[data-cert-link]");
       box.innerHTML = `Liên kết chứng nhận: <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>
-        <button type="button" class="jr-btn jr-btn-line jr-btn-sm" data-cert-copy="${esc(url)}">Sao chép liên kết</button>`;
+        <button type="button" class="jr-btn jr-btn-line jr-btn-sm" data-cert-copy="${esc(url)}">Sao chép liên kết</button>
+        ${pub && !win ? `<a class="jr-btn jr-btn-fb jr-btn-sm" href="${esc(fb)}" target="_blank" rel="noopener">Mở Facebook để đăng</a>` : ""}`;
       box.hidden = false;
+      if (!pub) {
+        if (win) win.close();
+        const file = await useImage("download");
+        const why = `Trang đang chạy ở địa chỉ “${new URL(url).host}”, chỉ máy này hoặc mạng trường mở được, nên Facebook không đọc được liên kết (bài viết sẽ trống, không có ảnh và tiêu đề). `;
+        msg.textContent = file
+          ? `${why}Ảnh chứng nhận “${file}” đã tải về máy: mở Facebook, tạo bài viết, bấm “Ảnh/video” rồi chọn ảnh này. `
+            + "Khi trang có địa chỉ trên mạng (https), nút này sẽ đăng kèm ảnh và tiêu đề mang họ tên em."
+          : why + msg.textContent; // chưa tạo được ảnh: giữ lời báo lỗi của phần tạo ảnh
+        return;
+      }
+      if (win) {
+        win.location.href = fb;
+        msg.textContent = "Đã mở Facebook trong thẻ mới: bài viết kèm ảnh chứng nhận và tiêu đề có tên em. Viết vài dòng rồi bấm Đăng.";
+      } else {
+        msg.textContent = "Liên kết chứng nhận đã sẵn sàng. Bấm “Mở Facebook để đăng”.";
+      }
     } catch (err) {
       if (win) win.close();
       msg.textContent = err.status

@@ -121,14 +121,22 @@ export function certContent(c, idx = readJourneyIndex()) {
   };
 }
 
-/** Dòng cuối ảnh: tên triển lãm, kèm địa chỉ trang khi chạy trên mạng thật. */
-export function footerFor(origin) {
+/**
+ * Địa chỉ chỉ máy này hoặc mạng nội bộ mở được (localhost, 127.0.0.1, 192.168…, 10…, tên máy không có dấu chấm).
+ * Facebook không vào được những địa chỉ này nên không lấy được ảnh, tiêu đề của trang chứng nhận.
+ * Giống isLocalHost() trong web/nha-su-hoc-tre.js.
+ */
+export function isLocalUrl(origin) {
   let host = "";
   try {
-    host = new URL(origin).host;
+    host = new URL(origin).hostname;
   } catch { /* không có địa chỉ */ }
-  const local = !host || /^(localhost|127\.|0\.0\.0\.0|\[::1\]|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
-  return `Triển lãm số Đất lửa Quảng Trị${local ? "" : ` · ${host}`}`;
+  return !host || /^(localhost|127\.|0\.0\.0\.0|\[::1\]|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host) || host.endsWith(".local") || !host.includes(".");
+}
+
+/** Dòng cuối ảnh: tên triển lãm, kèm địa chỉ trang khi chạy trên mạng thật. */
+export function footerFor(origin) {
+  return `Triển lãm số Đất lửa Quảng Trị${isLocalUrl(origin) ? "" : ` · ${new URL(origin).host}`}`;
 }
 
 export const CERT_SIZE = { width: 1600, height: 1000 };

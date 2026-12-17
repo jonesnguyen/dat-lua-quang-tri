@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import pg from "pg";
 import { ROOT } from "../server/site.js";
-import { certContent, footerFor, readJourneyIndex, renderCertPng } from "../server/cert-image.js";
+import { certContent, footerFor, isLocalUrl, readJourneyIndex, renderCertPng } from "../server/cert-image.js";
 
 const idx = readJourneyIndex();
 const pngSize = (buf) => ({ png: buf.subarray(1, 4).toString() === "PNG", width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) });
@@ -46,6 +46,11 @@ test("câu chữ chứng nhận: di tích, tuyến, cả hành trình; ảnh kh�
   }
   assert.equal(footerFor("http://localhost:8080"), "Triển lãm số Đất lửa Quảng Trị");
   assert.equal(footerFor("https://vidu.edu.vn"), "Triển lãm số Đất lửa Quảng Trị · vidu.edu.vn");
+  // Địa chỉ Facebook không vào được: chỉ máy này hoặc mạng nội bộ
+  for (const u of ["http://localhost:8080", "http://127.0.0.1:8080", "http://192.168.1.20:8080", "http://10.0.0.5", "http://172.20.1.1", "http://may-chu:8080", "http://datlua.local", ""]) {
+    assert.equal(isLocalUrl(u), true, u);
+  }
+  for (const u of ["https://vidu.edu.vn", "http://datluaquangtri.vn:8080", "https://abc.trycloudflare.com", "http://172.32.0.1"]) assert.equal(isLocalUrl(u), false, u);
 });
 
 test("máy chủ vẽ ảnh chứng nhận 1600×1000 và ảnh Facebook 1910×1000", () => {
@@ -141,6 +146,20 @@ test("chia sẻ lên Facebook: tạo trang có ảnh, tiêu đề mang họ tên
   assert.equal(meta("robots"), "noindex, follow", "không đưa họ tên học sinh lên máy tìm kiếm");
   assert.match(html, /<title>Chứng nhận: Nguyễn Thị Thu Hà/);
   assert.match(html, /facebook\.com\/sharer\/sharer\.php\?u=https%3A%2F%2Fvidu\.edu\.vn%2Fchung-nhan%2F/);
+  assert.ok(!html.includes('class="note warn"'), "địa chỉ trên mạng: không cảnh báo");
+
+  // Chưa đặt PUBLIC_URL, trang mở ở 127.0.0.1: Facebook không đọc được nên ẩn nút chia sẻ và báo rõ
+  const { config } = await import("../server/config.js");
+  const savedUrl = config.publicUrl;
+  config.publicUrl = "";
+  try {
+    const local = (await get(`/chung-nhan/${first.body.slug}`)).buf.toString();
+    assert.match(local, /<p class="note warn">Trang đang chạy ở địa chỉ “127\.0\.0\.1:\d+”.*Facebook chưa đọc được liên kết này/s);
+    assert.ok(!local.includes("sharer.php"), "không có nút chia sẻ Facebook");
+    assert.match(local, /download="[^"]+\.png">Tải ảnh chứng nhận<\/a>/, "vẫn còn nút tải ảnh");
+  } finally {
+    config.publicUrl = savedUrl;
+  }
 
   const xss = (await get(`/chung-nhan/${other.body.slug}`)).buf.toString();
   assert.ok(!xss.includes("<b>Lê"), "họ tên hiện dưới dạng chữ");
