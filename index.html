@@ -31,10 +31,14 @@
     </button>
     <nav class="nav" id="site-nav" aria-label="Mục lục triển lãm">
       <a href="#hanh-trinh">Hành trình</a>
-      <a href="#dan-nhap">Dẫn nhập</a>
       <a href="#nien-bieu">Niên biểu</a>
-      <a href="#quang-binh">Di tích phía Bắc</a>
-      <a href="#quang-tri">Di tích phía Nam</a>
+      <div class="nav-group">
+        <button class="nav-group-btn" type="button" aria-expanded="false" aria-controls="nav-di-tich">Di tích</button>
+        <div class="nav-sub" id="nav-di-tich">
+          <a href="#quang-binh">Di tích phía Bắc</a>
+          <a href="#quang-tri">Di tích phía Nam</a>
+        </div>
+      </div>
       <a href="#phong-tranh">Phòng tranh</a>
       <a href="#ban-do">Bản đồ</a>
       <a href="#danh-muc">Danh mục</a>

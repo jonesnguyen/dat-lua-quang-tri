@@ -7,7 +7,9 @@
   const toggle = document.querySelector(".nav-toggle");
   const nav = document.querySelector(".nav");
   const links = [...document.querySelectorAll('.nav a[href^="#"]')];
-  const sections = links.map((link) => document.querySelector(link.getAttribute("href"))).filter(Boolean);
+  const groups = [...document.querySelectorAll(".nav-group")]; // mục có mục con: "Di tích"
+  // Mọi phần lớn của trang, kể cả phần không có trong mục lục (Khai mạc, Dẫn nhập), để tô đúng mục đang đọc
+  const sections = [...document.querySelectorAll("main > [id]")];
 
   function onScroll() {
     header.classList.toggle("is-stuck", window.scrollY > 8);
@@ -24,6 +26,7 @@
       if (current && link.getAttribute("href") === `#${current.id}`) link.setAttribute("aria-current", "true");
       else link.removeAttribute("aria-current");
     });
+    for (const g of groups) g.classList.toggle("is-current", Boolean(g.querySelector('a[aria-current="true"]')));
   }
   let ticking = false;
   window.addEventListener("scroll", () => {
@@ -38,9 +41,28 @@
     nav.classList.toggle("is-open", open);
     toggle.setAttribute("aria-expanded", String(open));
     toggleLabel.textContent = open ? "Đóng mục lục" : "Mở mục lục";
+    if (!open) groups.forEach((g) => setGroup(g, false));
   }
   toggle.addEventListener("click", () => setNav(!nav.classList.contains("is-open")));
   nav.addEventListener("click", (event) => { if (event.target.closest("a")) setNav(false); });
+
+  // "Di tích": bấm để mở, đóng Di tích phía Bắc, Di tích phía Nam; máy có chuột thì rê chuột vào cũng mở (style.css).
+  // Bấm ra ngoài, bấm Esc hoặc dùng phím Tab đi khỏi mục thì đóng.
+  function setGroup(g, open) {
+    g.classList.toggle("is-open", open);
+    g.querySelector(".nav-group-btn").setAttribute("aria-expanded", String(open));
+  }
+  for (const g of groups) {
+    const btn = g.querySelector(".nav-group-btn");
+    btn.addEventListener("click", () => setGroup(g, !g.classList.contains("is-open")));
+    g.addEventListener("focusout", (event) => { if (!g.contains(event.relatedTarget)) setGroup(g, false); });
+    g.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !g.classList.contains("is-open")) return;
+      setGroup(g, false);
+      btn.focus();
+    });
+  }
+  document.addEventListener("click", (event) => groups.forEach((g) => { if (!g.contains(event.target)) setGroup(g, false); }));
 
   // ---------- Danh mục tra cứu ----------
   const search = document.querySelector("#q");

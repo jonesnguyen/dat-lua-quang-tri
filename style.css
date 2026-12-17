@@ -1718,10 +1718,29 @@ clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,
 .journey-cta::after{content:"→";order:2}
 .journey-cta:hover{background:#e02a36;color:#fff;transform:translateY(-2px)}
 .journey-cta-state{order:3;padding:.15rem .55rem;border-radius:999px;background:rgba(255,255,255,.18);color:var(--gold-2);font-size:.78rem;letter-spacing:.05em}
-/* Mục lục có 10 mục: từ 1250px trở xuống gom vào nút "Mục lục" để thanh trên cùng không xuống hai hàng */
-@media(max-width:1250px){.nav{display:none;background:var(--night)}.nav-toggle{display:inline-flex}
+/* Mục "Di tích" gộp Di tích phía Bắc, Di tích phía Nam: bấm thì mở (main.js); máy có chuột rê chuột vào cũng mở */
+.nav-group{position:relative}
+.nav-group-btn{display:inline-flex;align-items:center;gap:.45rem;margin:0;padding:.4rem .65rem;border:0;border-radius:999px;background:none;color:#e9ddd5;font:inherit;font-size:.84rem;font-weight:500;cursor:pointer;transition:background .15s,color .15s}
+.nav-group-btn::after{content:"";width:.4em;height:.4em;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-.15em) rotate(45deg);transition:transform .2s}
+.nav-group.is-open .nav-group-btn::after{transform:translateY(.12em) rotate(-135deg)}
+.nav-group-btn:hover,.nav-group.is-open .nav-group-btn{background:rgba(255,255,255,.1);color:#fff}
+.nav-sub{display:none;position:absolute;top:calc(100% + .45rem);left:0;z-index:60;min-width:12.5rem;flex-direction:column;gap:.15rem;padding:.4rem;background:var(--night);border:1px solid rgba(245,184,0,.35);border-radius:var(--radius);box-shadow:var(--shadow-lg)}
+.nav-sub::before{content:"";position:absolute;left:0;right:0;top:-.55rem;height:.55rem} /* cầu nối: rê chuột từ "Di tích" xuống không bị đóng */
+.nav .nav-sub a{padding:.55rem .75rem;border-radius:var(--radius-sm);white-space:nowrap}
+.nav-group.is-open .nav-sub{display:flex}
+@media(min-width:1001px) and (hover:hover){.nav-group:hover .nav-sub{display:flex}.nav-group:hover .nav-group-btn{background:rgba(255,255,255,.1);color:#fff}}
+.nav-group.is-current .nav-group-btn{background:var(--red);color:#fff}
+@media(prefers-reduced-motion:reduce){.nav-group-btn::after{transition:none}}
+
+/* Mục lục có 8 mục (cần khoảng 920px): từ 1000px trở xuống gom vào nút "Mục lục" để thanh trên cùng không xuống hai hàng */
+@media(max-width:1000px){.nav{display:none;background:var(--night)}.nav-toggle{display:inline-flex}
 .nav.is-open{display:flex;position:absolute;top:calc(100% + .2rem);right:.8rem;left:auto;width:min(20rem,calc(100% - 1.6rem));flex-direction:column;align-items:stretch;padding:.6rem;background:var(--night);border:1px solid rgba(245,184,0,.35);border-radius:var(--radius);box-shadow:var(--shadow-lg)}
-.nav.is-open a{padding:.65rem .9rem;font-size:.95rem}}
+.nav.is-open a{padding:.65rem .9rem;font-size:.95rem}
+/* trong khung "Mục lục": "Di tích" mở xuống ngay bên dưới, hai mục con thụt vào */
+.nav.is-open .nav-group-btn{width:100%;justify-content:space-between;padding:.65rem .9rem;font-size:.95rem;border-radius:var(--radius-sm)}
+.nav.is-open .nav-sub{position:static;min-width:0;margin:.15rem 0 .3rem .9rem;padding:0 0 0 .5rem;background:none;border:0;border-left:2px solid rgba(245,184,0,.35);border-radius:0;box-shadow:none}
+.nav.is-open .nav-sub::before{display:none}
+.nav.is-open .nav-sub a{padding:.55rem .9rem;font-size:.92rem}}
 
 /* Ảnh di tích làm nền ô chọn di tích (web/journey-store.js: coverHTML) */
 .site-cover{position:absolute;inset:0;z-index:-1;display:block;overflow:hidden;background:var(--night)}
