@@ -63,7 +63,9 @@
     });
 
   // ---------- Không có mã di tích: danh sách để chọn ----------
+  let coverMap = null; // ảnh nền từng ô, có sau khi tải xong dữ liệu các di tích
   function renderPicker(index) {
+    if (!coverMap) J.covers().then((m) => { coverMap = m; renderPicker(index); });
     document.title = "Chọn di tích — Hành trình khám phá lịch sử Quảng Trị";
     const t = J.totals(index.sites.map((s) => s.id));
     app.innerHTML = `
@@ -74,6 +76,7 @@
         <p class="jr-pick-me">Bạn đã ghi <strong>${t.stamps}/${index.sites.length}</strong> dấu ấn · ${t.stars} sao · <a href="nha-su-hoc-tre.html">Xem Dấu ấn lịch sử</a></p>
         <ol class="jr-pick-grid">${index.sites.map((s, i) => `
           <li><a class="jr-pick-card${J.hasStamp(s.id) ? " is-stamped" : ""}" href="di-tich.html?id=${esc(s.id)}">
+            ${J.coverHTML(coverMap?.get(s.id))}
             <span class="jr-pick-no">${pad(i + 1)}</span>
             <strong>${esc(s.name)}</strong>
             <small>${esc(s.tagline)}</small>

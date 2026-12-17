@@ -10,6 +10,7 @@
   const ctas = [...document.querySelectorAll(".journey-cta[data-journey]")];
   let index = null;
   let activeRoute = null;
+  let coverMap = new Map(); // ảnh nền từng ô di tích, có sau khi tải xong dữ liệu các di tích
 
   const shortName = (sid) => index.sites.find((s) => s.id === sid)?.short || sid;
 
@@ -17,6 +18,7 @@
     if (!sitesBox) return;
     sitesBox.innerHTML = index.sites.map((s, i) => `
       <li><a class="journey-site${J.hasStamp(s.id) ? " is-stamped" : ""}" href="di-tich.html?id=${esc(s.id)}">
+        ${J.coverHTML(coverMap.get(s.id))}
         <span class="journey-site-no">${String(i + 1).padStart(2, "0")}</span>
         <strong>${esc(s.name)}</strong>
         <small>${esc(s.tagline)}</small>
@@ -97,6 +99,7 @@
     index = idx;
     renderAll();
     window.addEventListener("dlqt:progress", renderAll);
+    J.covers().then((m) => { coverMap = m; renderSites(); });
   }).catch((err) => console.warn("Không tải được dữ liệu hành trình:", err)).then(() => {
     // Từ trang hành trình: ?tuyen=<mã tuyến> vẽ tuyến, ?bay=<mã di tích> bay tới ghim.
     // Làm sau khi các thẻ tuyến đã hiện, nếu không chúng đẩy bản đồ ra khỏi màn hình.

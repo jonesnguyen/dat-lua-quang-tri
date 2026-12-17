@@ -249,6 +249,21 @@
   const index = () => getJSON("index.json");
   const site = (id) => (/^[a-z0-9-]{2,60}$/.test(id) ? getJSON(`${id}.json`) : Promise.reject(new Error("Mã di tích không hợp lệ.")));
 
+  // Ảnh nền ô chọn di tích: lấy ảnh đầu trang (hero) trong tệp dữ liệu của từng di tích, tệp nào lỗi thì ô đó để nền tối.
+  let coversPromise = null;
+  function covers() {
+    coversPromise ??= index()
+      .then((idx) => Promise.all(idx.sites.map((s) => site(s.id).then((d) => [s.id, d.hero || {}], () => [s.id, {}]))))
+      .then((list) => new Map(list), () => new Map());
+    return coversPromise;
+  }
+  /** Nền của ô: ảnh di tích; di tích chưa có ảnh thì con số tiêu biểu (như Bến phà Gianh). Kiểu ở .site-cover. */
+  function coverHTML(hero) {
+    if (hero?.image) return `<span class="site-cover" aria-hidden="true"><img src="${esc(hero.image)}" alt="" loading="lazy" decoding="async"></span>`;
+    if (hero?.figure) return `<span class="site-cover is-plate" aria-hidden="true"><b>${esc(hero.figure)}</b></span>`;
+    return "";
+  }
+
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const date = (ts) => (ts ? new Date(ts).toLocaleDateString("vi-VN") : "");
   const starText = (n, max = 3) => "★".repeat(n) + "☆".repeat(Math.max(0, max - n));
@@ -262,6 +277,6 @@
     peek, markSeen, isSeen, findClue, hasClue, answerMystery, recordLevel, levelState, levelUnlocked,
     stars, checkStamp, hasStamp, checkin, points, totals, badge, routeProgress, setProfile, setRelaxed, reset,
     joinBoard, syncBoard, leaveBoard,
-    index, site, esc, date, starText,
+    index, site, covers, coverHTML, esc, date, starText,
   };
 })();
