@@ -70,7 +70,7 @@ Cách tính:
 - **Sao:** vượt mỗi cấp được một sao, tối đa 21 sao.
 - **Dấu ấn lịch sử:** giải mã bí ẩn và vượt Cấp 1 của di tích. Đã quét mã QR tại di tích thì dấu ấn có viền vàng.
 - **Huy hiệu nhà sử học trẻ:** Người khám phá (từ 1 sao), Người am hiểu (từ 7 sao), Nhà sử học trẻ (từ 14 sao).
-- **Chứng nhận:** ghi đủ dấu ấn của một tuyến khám phá.
+- **Chứng nhận:** có cho từng di tích (khi đã ghi Dấu ấn), từng tuyến khám phá và cả hành trình 7 di tích. Mỗi chứng nhận in được và tạo được ảnh PNG 1600 × 1000 ghi "Trao cho em" họ tên, lớp, trường, hành trình đã hoàn thành. Ảnh vẽ ngay trong trình duyệt (`web/anh-chung-nhan.js`), không gửi lên máy chủ. Có nút tải ảnh và, trên điện thoại hỗ trợ, nút "Chia sẻ ảnh" để đăng thẳng lên Facebook. Mở thẳng chứng nhận một di tích bằng `nha-su-hoc-tre.html#chung-nhan-<mã di tích>`.
 
 Tiến trình (và họ tên, lớp, trường nếu học sinh tự ghi) lưu trong trình duyệt của máy đang dùng. Chỉ gửi lên máy chủ sau khi học sinh tự bấm ghi tên lên Bảng vàng.
 

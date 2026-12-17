@@ -1,0 +1,179 @@
+// Ảnh chứng nhận để chia sẻ lên Facebook, Zalo…: vẽ bằng canvas ngay trên máy người học, không gửi gì lên máy chủ.
+// Dùng ở trang Nhà sử học trẻ Quảng Trị (web/nha-su-hoc-tre.js): window.DLQT_CERT_IMAGE.make(dữ liệu) → Promise<Blob PNG>.
+// Khổ 1600×1000: Facebook hiện trọn ảnh ngang này trên bảng tin, không cắt.
+(function () {
+  const W = 1600;
+  const H = 1000;
+  const C = { paper: "#fffaf0", ink: "#1b1512", muted: "#6b5d55", red: "#c8202b", redDeep: "#8f1219", gold: "#f5b800", seal: "#fff8ee" };
+  const SERIF = '"Barlow Condensed", "Arial Narrow", Impact, sans-serif';
+  const SANS = '"Be Vietnam Pro", "Segoe UI", system-ui, sans-serif';
+
+  /** Chờ phông chữ của trang (có dấu tiếng Việt). Mất mạng thì dùng phông của máy, không chờ quá 3 giây. */
+  function loadFonts(text) {
+    if (!document.fonts?.load) return Promise.resolve();
+    const jobs = [
+      ...["800", "700"].map((w) => document.fonts.load(`${w} 60px "Barlow Condensed"`, text)),
+      ...["400", "600", "700"].map((w) => document.fonts.load(`${w} 30px "Be Vietnam Pro"`, text)),
+    ];
+    return Promise.race([Promise.all(jobs).catch(() => {}), new Promise((r) => setTimeout(r, 3000))]);
+  }
+
+  const setFont = (ctx, weight, size, family) => { ctx.font = `${weight} ${size}px ${family}`; };
+  const spacing = (ctx, px) => { if ("letterSpacing" in ctx) ctx.letterSpacing = `${px}px`; };
+
+  /** Thu nhỏ chữ cho vừa bề ngang (họ tên dài). */
+  function fit(ctx, text, weight, size, family, maxW, min = 26) {
+    let s = size;
+    setFont(ctx, weight, s, family);
+    while (s > min && ctx.measureText(text).width > maxW) setFont(ctx, weight, (s -= 2), family);
+    return s;
+  }
+
+  function wrap(ctx, text, maxW) {
+    const lines = [];
+    let line = "";
+    for (const word of text.split(" ")) {
+      const next = line ? `${line} ${word}` : word;
+      if (line && ctx.measureText(next).width > maxW) { lines.push(line); line = word; } else line = next;
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function star(ctx, cx, cy, r, color) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      const rr = i % 2 ? r * 0.42 : r;
+      ctx.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a));
+    }
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  /** Con dấu tròn đỏ, nghiêng nhẹ như dấu đóng tay, giống dấu ấn trên trang. */
+  function seal(ctx, cx, cy, r, label) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-0.14);
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = C.seal;
+    ctx.fill();
+    ctx.strokeStyle = C.red;
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, r - 10, 0, Math.PI * 2);
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = C.red;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    let size = Math.round(r * 0.42);
+    let lines;
+    do {
+      setFont(ctx, 800, size, SERIF);
+      lines = wrap(ctx, label.toUpperCase(), r * 1.5);
+      size -= 2;
+    } while ((lines.length > 3 || lines.some((l) => ctx.measureText(l).width > r * 1.55)) && size > 12);
+    const lh = size * 1.1;
+    lines.forEach((l, i) => ctx.fillText(l, 0, (i - (lines.length - 1) / 2) * lh));
+    ctx.restore();
+  }
+
+  /**
+   * d: { kicker, title, name, who, sentence, seals: [tên ngắn], meta, footer }
+   */
+  async function make(d) {
+    await loadFonts([d.kicker, d.title, d.name, d.who, d.sentence, d.meta, d.footer, ...d.seals].join(" "));
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+    const cx = W / 2;
+    const maxW = 1240;
+
+    // Giấy, quầng vàng nhạt ở giữa, viền vàng và chỉ đỏ như chứng nhận trên trang
+    ctx.fillStyle = C.paper;
+    ctx.fillRect(0, 0, W, H);
+    const glow = ctx.createRadialGradient(cx, H * 0.45, 50, cx, H * 0.45, W * 0.6);
+    glow.addColorStop(0, "rgba(245, 184, 0, .10)");
+    glow.addColorStop(1, "rgba(245, 184, 0, 0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = C.gold;
+    ctx.lineWidth = 18;
+    ctx.strokeRect(22, 22, W - 44, H - 44);
+    ctx.strokeStyle = C.red;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(50, 50, W - 100, H - 100);
+    for (const [x, y] of [[92, 92], [W - 92, 92], [92, H - 92], [W - 92, H - 92]]) star(ctx, x, y, 22, C.gold);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+
+    ctx.fillStyle = C.red;
+    setFont(ctx, 700, 26, SANS);
+    spacing(ctx, 7);
+    ctx.fillText(d.kicker.toUpperCase(), cx, 125);
+
+    setFont(ctx, 800, 108, SERIF);
+    spacing(ctx, 14);
+    ctx.fillText("CHỨNG NHẬN", cx, 230);
+    spacing(ctx, 1);
+
+    ctx.fillStyle = C.ink;
+    fit(ctx, d.title.toUpperCase(), 800, 50, SERIF, maxW);
+    ctx.fillText(d.title.toUpperCase(), cx, 320);
+
+    ctx.fillStyle = C.muted;
+    setFont(ctx, 400, 30, SANS);
+    spacing(ctx, 0);
+    ctx.fillText("Trao cho em", cx, 378);
+
+    ctx.fillStyle = C.ink;
+    fit(ctx, d.name, 800, 104, SERIF, maxW, 40);
+    ctx.fillText(d.name, cx, 474);
+    ctx.strokeStyle = "rgba(70, 58, 52, .55)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 8]);
+    ctx.beginPath();
+    ctx.moveTo(cx - 460, 498);
+    ctx.lineTo(cx + 460, 498);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    let y = 498;
+    if (d.who) {
+      fit(ctx, d.who, 600, 36, SANS, maxW);
+      ctx.fillText(d.who, cx, (y += 54));
+    }
+    setFont(ctx, 400, 32, SANS);
+    const lines = wrap(ctx, d.sentence, maxW).slice(0, 3);
+    y += 12;
+    for (const l of lines) ctx.fillText(l, cx, (y += 46));
+
+    // Hàng con dấu các di tích: nằm gọn giữa câu chữ và dòng huy hiệu (câu dài thì dấu nhỏ lại)
+    const metaY = H - 110;
+    const n = d.seals.length;
+    const top = y + 30;
+    const bottom = metaY - 48;
+    const r = Math.max(40, Math.min(n === 1 ? 74 : n <= 4 ? 66 : 60, (bottom - top) / 2));
+    const gap = r * 2 + 34;
+    const sy = Math.min(Math.max(top + r, 760), bottom - r);
+    d.seals.forEach((label, i) => seal(ctx, cx + (i - (n - 1) / 2) * gap, sy, r, label));
+
+    ctx.fillStyle = C.ink;
+    fit(ctx, d.meta, 600, 28, SANS, maxW);
+    ctx.fillText(d.meta, cx, metaY);
+    ctx.fillStyle = C.muted;
+    fit(ctx, d.footer, 400, 22, SANS, maxW);
+    ctx.fillText(d.footer, cx, H - 64);
+
+    return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Trình duyệt không tạo được ảnh."))), "image/png"));
+  }
+
+  window.DLQT_CERT_IMAGE = { make, width: W, height: H };
+})();

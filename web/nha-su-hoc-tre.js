@@ -1,5 +1,5 @@
 // Trang "Nhà sử học trẻ Quảng Trị" (nha-su-hoc-tre.html): Dấu ấn lịch sử, Huy hiệu nhà sử học trẻ,
-// Bảng vàng tuổi trẻ Quảng Trị, tuyến khám phá và chứng nhận in được.
+// Bảng vàng tuổi trẻ Quảng Trị, tuyến khám phá, chứng nhận in được và ảnh chứng nhận để chia sẻ (web/anh-chung-nhan.js).
 // Tiến trình, họ tên, lớp, trường đọc từ web/journey-store.js (lưu trên máy này). Bảng vàng không cần mã lớp:
 // học sinh ghi họ tên, lớp, trường một lần; từ đó điểm, huy hiệu, số dấu ấn tự gửi lên mỗi khi tăng.
 (function () {
@@ -9,7 +9,7 @@
   const $ = (sel) => app.querySelector(sel);
   const num = (n) => Number(n).toLocaleString("vi-VN");
   let index = null;
-  let certRoute = null;
+  let cert = null; // chứng nhận đang mở: { kind: "route" | "site", id }
 
   J.index().then((idx) => {
     index = idx;
@@ -33,12 +33,20 @@
   const schoolLabel = (s) => (/^trường(\s|$)/iu.test(s) ? s : `Trường ${s}`);
   const whoLine = (p, full) => [p.className && classLabel(p.className), p.school && (full ? schoolLabel(p.school) : p.school)].filter(Boolean).join(" · ");
 
-  /** #tuyen-<mã>: tuyến đã xong thì mở chứng nhận, chưa xong thì cuộn tới thẻ tuyến. Mốc khác (#bang-vang, #thong-tin…) thì cuộn tới mục đó. */
+  /**
+   * #tuyen-<mã tuyến>: tuyến đã xong thì mở chứng nhận, chưa xong thì cuộn tới thẻ tuyến.
+   * #chung-nhan-<mã di tích>: di tích đã ghi dấu ấn thì mở chứng nhận di tích đó, chưa thì cuộn tới mục Dấu ấn.
+   * Mốc khác (#bang-vang, #thong-tin…) thì cuộn tới mục đó.
+   */
   function openFromHash() {
-    const route = index.routes.find((r) => location.hash === `#tuyen-${r.id}`);
-    const done = route && J.routeProgress(route).complete;
-    if (done) { certRoute = route.id; render(); }
-    const target = done ? "chung-nhan" : location.hash.slice(1);
+    const h = location.hash;
+    const route = index.routes.find((r) => h === `#tuyen-${r.id}`);
+    const sid = h.startsWith("#chung-nhan-") ? h.slice("#chung-nhan-".length) : null;
+    let open = null;
+    if (route && J.routeProgress(route).complete) open = { kind: "route", id: route.id };
+    if (sid && site(sid) && J.hasStamp(sid)) open = { kind: "site", id: sid };
+    if (open) { cert = open; render(); }
+    const target = open ? "chung-nhan" : sid ? "dau-an" : h.slice(1);
     if (target) document.getElementById(target)?.scrollIntoView();
   }
 
@@ -128,14 +136,14 @@
         <ol class="jr-badges">${J.BADGES.slice(1).map((b, i) => badgeHtml(b, i + 1, t.stars)).join("")}</ol>
       </div></section>`;
 
-    const cert = certRoute && index.routes.find((r) => r.id === certRoute);
+    const c = cert && certData(cert, badge);
     $("[data-more]").innerHTML = `
       <section class="jr-sec jr-sec-alt" id="tuyen"><div class="jr-wrap">
         <div class="jr-sec-head"><p class="jr-no">Tuyến khám phá</p><h2>Hoàn thành tuyến, nhận chứng nhận</h2>
           <p>Ghi dấu ấn ở mọi điểm của một tuyến là nhận được chứng nhận tuyến đó.</p></div>
         <div class="jr-routes">${index.routes.map(routeHtml).join("")}</div>
       </div></section>
-      ${cert ? `<section class="jr-sec" id="chung-nhan">${certHtml(cert, badge)}</section>` : ""}
+      ${c ? `<section class="jr-sec" id="chung-nhan">${certHtml(c)}</section>` : ""}
       <section class="jr-sec"><div class="jr-wrap jr-mine-settings">
         <h2>Tiến trình trên máy này</h2>
         <p class="jr-small">Điểm, sao, dấu ấn và họ tên, lớp, trường lưu trong trình duyệt của máy này. Đổi máy, dùng chế độ ẩn danh hoặc xóa dữ liệu trình duyệt sẽ mất tiến trình.
@@ -143,6 +151,7 @@
         <button type="button" class="jr-btn jr-btn-line" data-reset>Xóa toàn bộ tiến trình trên máy này</button>
       </div></section>`;
     renderMe();
+    if (c) prepareImage(c);
   }
 
   // ---------- Dấu ấn, huy hiệu ----------
@@ -155,7 +164,7 @@
       <strong>${esc(s.name)}</strong>
       <span class="jr-stamp-stars" aria-label="${J.stars(s.id)} trên 3 sao">${J.starText(J.stars(s.id))}</span>
       <span class="jr-small">${status}${r?.checkinAt ? " · Đã đến tận nơi" : ""}</span>
-    </a></li>`;
+    </a>${on ? `<button type="button" class="jr-stamp-cert" data-cert-site="${esc(s.id)}">Nhận chứng nhận</button>` : ""}</li>`;
   }
 
   function badgeHtml(b, level, stars) {
@@ -358,50 +367,164 @@
       <ol class="jr-route-stops">${route.stops.map((sid) => `<li class="${J.hasStamp(sid) ? "is-done" : ""}"><a href="di-tich.html?id=${esc(sid)}">${esc(site(sid)?.short || sid)}</a></li>`).join("")}</ol>
       <div class="jr-actions">
         ${p.complete
-          ? `<button type="button" class="jr-btn jr-btn-gold jr-btn-sm" data-cert="${esc(route.id)}">Xem và in chứng nhận</button>`
+          ? `<button type="button" class="jr-btn jr-btn-gold jr-btn-sm" data-cert="${esc(route.id)}">Chứng nhận, ảnh chia sẻ</button>`
           : `<span class="jr-small">Còn ${p.total - p.done} di tích nữa</span>`}
         <a class="jr-link" href="./?tuyen=${esc(route.id)}#ban-do">Xem trên bản đồ</a>
       </div>
     </article>`;
   }
 
-  function certHtml(route, badge) {
-    const sites = route.stops.map(site).filter(Boolean);
-    const doneAt = Math.max(...route.stops.map((sid) => J.peek(sid)?.stampAt || 0));
-    const pts = route.stops.reduce((sum, sid) => sum + J.points(sid), 0);
-    const title = route.stops.length === index.sites.length ? "Hoàn thành Hành trình khám phá lịch sử" : `Hoàn thành tuyến “${route.name}”`;
+  /** Nội dung chứng nhận, dùng chung cho bản in và ảnh chia sẻ. c: { kind: "route" | "site", id } */
+  function certData(c, badge) {
+    let sites;
+    let title;
+    let sentence;
+    let pts;
+    if (c.kind === "site") {
+      const s = site(c.id);
+      if (!s) return null;
+      sites = [s];
+      title = `Hoàn thành hành trình ${s.name}`;
+      sentence = `đã hoàn thành hành trình khám phá di tích ${s.name}: giải mã bí mật, vượt thử thách và ghi Dấu ấn lịch sử.`;
+      pts = J.points(s.id);
+    } else {
+      const route = index.routes.find((r) => r.id === c.id);
+      if (!route) return null;
+      sites = route.stops.map(site).filter(Boolean);
+      const all = sites.length === index.sites.length;
+      title = all ? "Hoàn thành Hành trình khám phá lịch sử" : `Hoàn thành tuyến “${route.name}”`;
+      sentence = all
+        ? `đã hoàn thành “${route.name}”, ghi Dấu ấn lịch sử tại cả ${sites.length} di tích của Đất lửa Quảng Trị.`
+        : `đã hoàn thành tìm hiểu tuyến “${route.name}”, ghi Dấu ấn lịch sử tại ${sites.length} di tích: ${sites.map((s) => s.name).join(", ")}.`;
+      pts = route.stops.reduce((sum, sid) => sum + J.points(sid), 0);
+    }
     const p = J.profile;
-    const who = whoLine(p, true);
+    const doneAt = Math.max(...sites.map((s) => J.peek(s.id)?.stampAt || 0));
+    const where = c.kind === "site" ? ` · ${J.starText(J.stars(c.id))}` : " trên tuyến";
+    return {
+      ...c, sites, title, sentence, name: p.name, who: whoLine(p, true),
+      meta: `Huy hiệu: ${badge.name} · ${num(pts)} điểm${where} · Ngày ${J.date(doneAt)}`,
+    };
+  }
+
+  function certHtml(d) {
     return `<div class="jr-wrap">
       <div class="jr-cert" aria-label="Chứng nhận">
         <p class="jr-cert-top">Nhà sử học trẻ Quảng Trị</p>
         <p class="jr-cert-kicker">Chứng nhận</p>
-        <h2>${esc(title)}</h2>
-        <p class="jr-cert-to">Trao cho</p>
-        <p class="jr-cert-name">${p.name ? esc(p.name) : "&nbsp;"}</p>
-        ${who ? `<p class="jr-cert-school">${esc(who)}</p>` : ""}
-        <p>đã ghi Dấu ấn lịch sử tại ${sites.length} di tích: ${sites.map((s) => esc(s.name)).join(" · ")}.</p>
-        <div class="jr-cert-seals">${sites.map((s) => `<span class="jr-seal is-sm"><span>${esc(s.short)}</span></span>`).join("")}</div>
-        <p class="jr-cert-meta">Huy hiệu: ${esc(badge.name)} · ${num(pts)} điểm trên tuyến · Ngày ${J.date(doneAt)}</p>
+        <h2>${esc(d.title)}</h2>
+        <p class="jr-cert-to">Trao cho em</p>
+        <p class="jr-cert-name">${d.name ? esc(d.name) : "&nbsp;"}</p>
+        ${d.who ? `<p class="jr-cert-school">${esc(d.who)}</p>` : ""}
+        <p>${esc(d.sentence)}</p>
+        <div class="jr-cert-seals">${d.sites.map((s) => `<span class="jr-seal is-sm"><span>${esc(s.short)}</span></span>`).join("")}</div>
+        <p class="jr-cert-meta">${esc(d.meta)}</p>
         <p class="jr-cert-note">Chứng nhận học tập của triển lãm số Đất lửa Quảng Trị, tạo từ tiến trình trên máy của người học.</p>
       </div>
       <div class="jr-actions jr-no-print" style="justify-content:center">
-        <button type="button" class="jr-btn jr-btn-solid" data-print>In chứng nhận</button>
-        <button type="button" class="jr-btn jr-btn-line" data-edit-profile>${p.name ? "Sửa họ tên, lớp, trường" : "Ghi họ tên, lớp, trường"}</button>
+        <button type="button" class="jr-btn jr-btn-gold" data-cert-img="download"${d.name ? "" : " disabled"}>Tải ảnh chứng nhận</button>
+        ${canShareFiles ? `<button type="button" class="jr-btn jr-btn-solid" data-cert-img="share"${d.name ? "" : " disabled"}>Chia sẻ ảnh</button>` : ""}
+        <button type="button" class="jr-btn jr-btn-line" data-print>In chứng nhận</button>
+        <button type="button" class="jr-btn jr-btn-line" data-edit-profile>${d.name ? "Sửa họ tên, lớp, trường" : "Ghi họ tên, lớp, trường"}</button>
         <button type="button" class="jr-btn jr-btn-line" data-cert-close>Đóng</button>
       </div>
+      <p class="jr-cert-imgnote jr-no-print" data-cert-img-msg role="status">${d.name
+        ? "Ảnh chứng nhận tạo ngay trên máy này, không gửi lên máy chủ. Tải ảnh về rồi đăng lên Facebook như một ảnh bình thường."
+        : "Ghi họ tên, lớp, trường để có ảnh chứng nhận chia sẻ lên Facebook."}</p>
+      <figure class="jr-cert-img jr-no-print" data-cert-img-box hidden>
+        <img alt="Ảnh chứng nhận để chia sẻ: ${esc(d.title)}, trao cho em ${esc(d.name)}" width="1600" height="1000">
+        <figcaption>Ảnh chứng nhận để chia sẻ (1600 × 1000)</figcaption>
+      </figure>
     </div>`;
   }
 
+  // ---------- Ảnh chứng nhận để chia sẻ lên Facebook ----------
+  // Điện thoại có nút "Chia sẻ ảnh" (mở bảng chia sẻ: Facebook, Zalo, Messenger…); máy tính thì tải ảnh về rồi đăng.
+  const canShareFiles = (() => {
+    try { return Boolean(navigator.canShare?.({ files: [new File([new Uint8Array(1)], "thu.png", { type: "image/png" })] })); } catch { return false; }
+  })();
+  const img = { key: "", blob: null, url: "", job: null };
+
+  function footerText() {
+    const host = location.hostname;
+    const local = location.protocol === "file:" || /^(localhost|127\.|0\.0\.0\.0|\[::1\]|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
+    const addr = `${location.host}${location.pathname.replace(/[^/]*$/, "")}`.replace(/\/$/, "");
+    return `Triển lãm số Đất lửa Quảng Trị${local ? "" : ` · ${addr}`}`;
+  }
+
+  /** Vẽ sẵn ảnh ngay khi mở chứng nhận, để bấm "Chia sẻ ảnh" là mở được ngay (điện thoại chỉ cho chia sẻ liền sau cú bấm). */
+  function prepareImage(d) {
+    if (!d.name || !window.DLQT_CERT_IMAGE) return;
+    const data = { kicker: "Nhà sử học trẻ Quảng Trị", title: d.title, name: d.name, who: d.who, sentence: d.sentence,
+      seals: d.sites.map((s) => s.short), meta: d.meta, footer: footerText() };
+    const key = JSON.stringify(data);
+    if (img.key !== key) {
+      img.key = key;
+      img.blob = null;
+      img.job = window.DLQT_CERT_IMAGE.make(data).then((blob) => {
+        if (img.key !== key) return null;
+        if (img.url) URL.revokeObjectURL(img.url);
+        img.blob = blob;
+        img.url = URL.createObjectURL(blob);
+        return blob;
+      });
+    }
+    img.job.then(() => {
+      const box = $("[data-cert-img-box]");
+      if (!box || !img.url) return;
+      box.querySelector("img").src = img.url;
+      box.hidden = false;
+    }).catch((err) => { const msg = $("[data-cert-img-msg]"); if (msg) msg.textContent = err.message; });
+  }
+
+  const slug = (s) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+  async function useImage(how) {
+    const d = cert && certData(cert, J.badge(totals().stars));
+    if (!d?.name) return;
+    const msg = () => $("[data-cert-img-msg]");
+    prepareImage(d);
+    let blob;
+    try {
+      blob = img.blob || (await img.job);
+    } catch (err) {
+      msg().textContent = err.message;
+      return;
+    }
+    const name = `chung-nhan-${d.id}-${slug(d.name) || "nha-su-hoc-tre"}.png`;
+    if (how === "share") {
+      try {
+        await navigator.share({
+          files: [new File([blob], name, { type: "image/png" })],
+          title: "Chứng nhận Nhà sử học trẻ Quảng Trị",
+          text: `Em ${d.name}${d.who ? ` (${d.who})` : ""} ${d.sentence}`,
+        });
+        msg().textContent = "Đã mở bảng chia sẻ. Chọn Facebook (hoặc Zalo, Messenger) để đăng ảnh.";
+        return;
+      } catch (err) {
+        if (err.name === "AbortError") return; // người học tự đóng bảng chia sẻ
+        // trình duyệt không cho chia sẻ: tải ảnh về thay thế
+      }
+    }
+    const a = document.createElement("a");
+    a.href = img.url;
+    a.download = name;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    msg().textContent = `Đã tải ảnh “${name}”. Mở Facebook, tạo bài viết, bấm “Ảnh/video” rồi chọn ảnh này.`;
+  }
   app.addEventListener("click", (e) => {
-    const c = e.target.closest("[data-cert]");
+    const c = e.target.closest("[data-cert], [data-cert-site]");
     if (c) {
-      certRoute = c.dataset.cert;
+      cert = c.dataset.cert ? { kind: "route", id: c.dataset.cert } : { kind: "site", id: c.dataset.certSite };
       render();
       document.getElementById("chung-nhan")?.scrollIntoView();
       return;
     }
-    if (e.target.closest("[data-cert-close]")) { certRoute = null; render(); return; }
+    const im = e.target.closest("[data-cert-img]");
+    if (im) { useImage(im.dataset.certImg); return; }
+    if (e.target.closest("[data-cert-close]")) { cert = null; render(); return; }
     if (e.target.closest("[data-print]")) {
       document.body.classList.add("jr-print-cert");
       window.print();
@@ -440,7 +563,7 @@
     if (e.target.closest("[data-reset]")) {
       const keep = J.board ? "\nTên đã ghi trên Bảng vàng vẫn giữ; muốn gỡ thì bấm “Gỡ tên khỏi Bảng vàng” trước." : "";
       if (!window.confirm(`Xóa toàn bộ điểm, sao, dấu ấn và họ tên, lớp, trường trên máy này? Không khôi phục được.${keep}`)) return;
-      certRoute = null;
+      cert = null;
       editing = false;
       J.reset();
       fillForm();

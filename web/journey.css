@@ -440,6 +440,14 @@ body.jr-playing .dl-chat-fab { display: none; }
 .jr-cert-to { color: var(--muted); }
 .jr-cert-name { display: inline-block; min-width: 60%; padding: 0 .5rem .2rem; border-bottom: 1px dashed var(--ink-soft); font: 700 clamp(1.8rem, 5vw, 2.6rem)/1.2 var(--serif) !important; overflow-wrap: anywhere; }
 .jr-cert-school { font-weight: 600; overflow-wrap: anywhere; }
+.jr-cert-imgnote { max-width: 40rem; margin: .8rem auto 0; color: var(--muted); font-size: .88rem; text-align: center; }
+.jr-cert-img { max-width: 40rem; margin: 1rem auto 0; }
+.jr-cert-img img { display: block; width: 100%; height: auto; border-radius: 6px; box-shadow: 0 14px 34px rgba(23, 16, 14, .18); }
+.jr-cert-img figcaption { margin-top: .4rem; color: var(--muted); font-size: .8rem; text-align: center; }
+.jr-stamps > li { display: flex; flex-direction: column; gap: .45rem; }
+.jr-stamps > li > .jr-stamp { flex: 1; height: auto; }
+.jr-stamp-cert { min-height: 40px; padding: .35rem .6rem; border: 1.5px solid var(--red); border-radius: 6px; background: #fff; color: var(--red); font: 600 .85rem/1.2 var(--sans); cursor: pointer; }
+.jr-stamp-cert:hover { background: var(--red); color: #fff; }
 .jr-cert-meta { font-weight: 600; }
 .jr-cert-seals { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin: 1.2rem 0; }
 .jr-cert-note { color: var(--muted); font-size: .8rem; }

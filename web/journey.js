@@ -807,7 +807,8 @@
           <p>${esc(line)} · <strong>${score} điểm</strong>${res.isRecord ? " · kỷ lục mới!" : ` · kỷ lục ${st.best} điểm`}</p>
           ${badge.index > before ? `<p class="jr-badge-new"><span aria-hidden="true">${"★".repeat(badge.index)}</span> Huy hiệu mới: <strong>${esc(badge.name)}</strong></p>` : ""}
           ${stamped ? `<div class="jr-stamp-new"><div class="jr-seal"><span>${esc(data.short)}</span><small>${J.date(Date.now())}</small></div>
-              <p><strong>Đã ghi dấu ấn ${esc(data.short)}!</strong></p></div>` : ""}
+              <p><strong>Đã ghi dấu ấn ${esc(data.short)}!</strong></p>
+              <p><a class="jr-btn jr-btn-gold jr-btn-sm" href="nha-su-hoc-tre.html#chung-nhan-${esc(id)}">Nhận chứng nhận, ảnh chia sẻ Facebook</a></p></div>` : ""}
           ${needMystery ? `<p class="jr-note">Giải mã bí mật ở <a href="#giai-ma">chặng 03</a> để ghi dấu ấn ${esc(data.short)}.</p>` : ""}
           <div class="jr-actions">
             ${passed && n < 3 ? `<button type="button" class="jr-btn jr-btn-solid" data-replay="${n + 1}">Lên Cấp ${n + 1} →</button>` : ""}
@@ -853,7 +854,7 @@
       const r = J.peek(id);
       const s = J.stars(id);
       const parts = [`<span class="jr-me-stars" aria-label="${s} trên 3 sao">${J.starText(s)}</span>`, `${J.points(id)} điểm`];
-      parts.push(J.hasStamp(id) ? `Đã ghi dấu ấn (${J.date(r.stampAt)})` : "Chưa ghi dấu ấn");
+      parts.push(J.hasStamp(id) ? `Đã ghi dấu ấn (${J.date(r.stampAt)}) · <a href="nha-su-hoc-tre.html#chung-nhan-${esc(id)}">Nhận chứng nhận</a>` : "Chưa ghi dấu ấn");
       if (r?.checkinAt) parts.push("Đã đến tận nơi");
       $("[data-me]").innerHTML = parts.join(" · ");
     }
