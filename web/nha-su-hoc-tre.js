@@ -437,11 +437,12 @@
         badgeName = b.name;
         title = b.name;
       } else {
-        // Dấu ấn lịch sử và Bảng vàng: hành trình khám phá đã hoàn thành, khớp các Dấu ấn trên chứng nhận.
+        // Dấu ấn lịch sử và Bảng vàng: hành trình khám phá đã hoàn thành, khớp các Dấu ấn trên chứng nhận;
+        // mới có một di tích thì ghi thẳng tên di tích.
         // Chứng nhận Bảng vàng không ghi chữ Bảng vàng và hạng, nhưng vẫn phải có tên trên bảng mới nhận được.
         if (c.kind === "board" && (!J.board?.rank || J.board.hidden)) return null;
-        title = `Hoàn thành hành trình khám phá ${all ? `cả ${n}` : n} di tích`;
-        if (!all) list = sites.map((s) => s.name).join(", ");
+        title = n === 1 ? `Hoàn thành hành trình khám phá ${sites[0].name}` : `Hoàn thành hành trình khám phá ${all ? `cả ${n}` : n} di tích`;
+        if (n > 1 && !all) list = sites.map((s) => s.name).join(", ");
       }
     } else if (c.kind === "site") {
       const s = site(c.id);
@@ -474,6 +475,16 @@
     return `${label.charAt(0).toLowerCase()}${label.slice(1)} ${named}${list ? `: ${list}` : ""}.`;
   }
 
+  /**
+   * Danh hiệu trên trang: tên di tích, tên tuyến nằm trong khối riêng (giống splitTitle() khi vẽ ảnh), từ ghép và dấu gạch ngang đi liền nhau,
+   * để trên điện thoại xuống dòng không cắt đôi chữ.
+   */
+  function titleHtml(title) {
+    const keep = (s) => esc(s).replace(/hoàn thành|hành trình|khám phá|lịch sử|di tích| –/gi, (m) => m.replace(" ", "&nbsp;"));
+    const [head, name] = window.DLQT_CERT_IMAGE?.splitTitle?.(title) || [title];
+    return name ? `${keep(head)} <span>${keep(name)}</span>` : keep(head);
+  }
+
   function certHtml(d) {
     return `<div class="jr-wrap">
       <div class="jr-cert" aria-label="Chứng nhận">
@@ -482,7 +493,7 @@
         <p class="jr-cert-name">${d.name ? esc(d.name) : "&nbsp;"}</p>
         ${d.who ? `<p class="jr-cert-school">${esc(d.who)}</p>` : ""}
         <p class="jr-cert-to">${esc(d.label)}</p>
-        <h2>${esc(d.title)}</h2>
+        <h2>${titleHtml(d.title)}</h2>
         <div class="jr-cert-seals">${d.sites.map((s) => `<span class="jr-seal is-sm"><span>${esc(s.short)}</span></span>`).join("")}</div>
         <p class="jr-cert-meta">${esc(d.meta)}</p>
       </div>

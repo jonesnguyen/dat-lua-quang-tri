@@ -44,6 +44,15 @@
     return lines;
   }
 
+  /**
+   * Danh hiệu dài thì ngắt dòng ngay trước tên di tích hoặc tên tuyến (từ viết hoa đầu tiên sau chữ đầu câu), không cắt đôi tên:
+   * "HOÀN THÀNH HÀNH TRÌNH KHÁM PHÁ" / "THÀNH CỔ QUẢNG TRỊ". Không có tên riêng thì trả về cả câu.
+   */
+  function splitTitle(title) {
+    const m = /^(\S+(?: \S+)*?) ([“"]?\p{Lu}.*)$/u.exec(title);
+    return m ? [m[1], m[2]] : [title];
+  }
+
   function star(ctx, cx, cy, r, color) {
     ctx.beginPath();
     for (let i = 0; i < 10; i++) {
@@ -148,12 +157,14 @@
     ctx.fillStyle = C.muted;
     setFont(ctx, 400, 30, SANS);
     ctx.fillText(d.label || "Đã đạt danh hiệu", cx, (y += 68));
-    const title = d.title.toUpperCase();
+    const parts = splitTitle(d.title).map((s) => s.toUpperCase());
+    const title = parts.join(" ");
+    const fits = (s) => ctx.measureText(s).width <= maxW;
     let size = 62;
     let lines;
     for (;;) {
       setFont(ctx, 800, size, SERIF);
-      lines = wrap(ctx, title, maxW);
+      lines = fits(title) ? [title] : parts.length === 2 && parts.every(fits) ? parts : wrap(ctx, title, maxW);
       if (lines.length <= 2 || size <= 36) break;
       size -= 2;
     }
@@ -191,5 +202,5 @@
     return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Trình duyệt không tạo được ảnh."))), "image/png"));
   }
 
-  window.DLQT_CERT_IMAGE = Object.assign(api, { make, draw, width: W, height: H });
+  window.DLQT_CERT_IMAGE = Object.assign(api, { make, draw, splitTitle, width: W, height: H });
 })();

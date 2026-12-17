@@ -88,6 +88,7 @@ certApiRouter.post("/chung-nhan", limiter, async (req, res) => {
       if (!row) return res.status(400).json({ error: "Tên của em chưa hiện trên Bảng vàng (chưa có điểm, đang ẩn hoặc đã gỡ), nên chưa nhận được chứng nhận Bảng vàng." });
       Object.assign(c, { name: row.name, className: row.class_name, school: row.school,
         badge: badgeForStars(row.stars) || c.badge, sites: c.sites.slice(0, row.stamps) });
+      if (!c.sites.length) return res.status(400).json({ error: "Bảng vàng chưa có Dấu ấn lịch sử nào của em. Em ghi ít nhất một Dấu ấn, đợi máy gửi lên Bảng vàng rồi thử lại nhé." });
     }
     if (isRude(c.name, c.className, c.school)) {
       return res.status(400).json({ error: "Họ tên, lớp hoặc trường có từ chưa phù hợp. Em sửa lại rồi chia sẻ nhé." });

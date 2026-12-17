@@ -98,10 +98,11 @@ export function certContent(c, idx = readJourneyIndex()) {
       title = c.badge;
       doing = `đạt Huy hiệu nhà sử học trẻ “${c.badge}”`;
     } else {
-      // Dấu ấn lịch sử và Bảng vàng: hành trình khám phá đã hoàn thành, khớp các Dấu ấn trên chứng nhận; Bảng vàng không ghi hạng.
-      title = `Hoàn thành hành trình khám phá ${all ? `cả ${n}` : n} di tích`;
-      if (!all) list = sites.map((s) => s.name).join(", ");
-      const where = all ? `cả ${n} di tích của Đất lửa Quảng Trị` : `${n} di tích`;
+      // Dấu ấn lịch sử và Bảng vàng: hành trình khám phá đã hoàn thành, khớp các Dấu ấn trên chứng nhận;
+      // mới có một di tích thì ghi thẳng tên di tích. Bảng vàng không ghi hạng.
+      title = n === 1 ? `Hoàn thành hành trình khám phá ${sites[0].name}` : `Hoàn thành hành trình khám phá ${all ? `cả ${n}` : n} di tích`;
+      if (n > 1 && !all) list = sites.map((s) => s.name).join(", ");
+      const where = n === 1 ? sites[0].name : all ? `cả ${n} di tích của Đất lửa Quảng Trị` : `${n} di tích`;
       doing = c.kind === "stamps" ? `ghi Dấu ấn lịch sử tại ${where}` : `hoàn thành hành trình khám phá ${where}`;
     }
   }

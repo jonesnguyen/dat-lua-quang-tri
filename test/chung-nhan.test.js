@@ -5,6 +5,7 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 import pg from "pg";
 import { ROOT } from "../server/site.js";
 import { certContent, footerFor, isLocalUrl, readJourneyIndex, renderCertPng } from "../server/cert-image.js";
@@ -32,7 +33,8 @@ test("câu chữ chứng nhận: họ tên, lớp, trường, đã đạt danh h
   const web = fs.readFileSync(path.join(ROOT, "web", "nha-su-hoc-tre.js"), "utf8");
   for (const piece of ["Hoàn thành hành trình khám phá ${s.name}", "Hoàn thành Hành trình khám phá lịch sử", "Hoàn thành tuyến “${route.name}”",
     'label = "Đã đạt danh hiệu"',
-    "Hoàn thành hành trình khám phá ${all ? `cả ${n}` : n} di tích", "” trong Hành trình khám phá lịch sử"]) {
+    "Hoàn thành hành trình khám phá ${all ? `cả ${n}` : n} di tích", "Hoàn thành hành trình khám phá ${sites[0].name}",
+    "” trong Hành trình khám phá lịch sử"]) {
     assert.ok(web.includes(piece), piece);
   }
   assert.doesNotMatch(web, /triển lãm số/i, "chứng nhận không ghi chữ Triển lãm số Đất lửa Quảng Trị");
@@ -49,10 +51,14 @@ test("câu chữ chứng nhận: họ tên, lớp, trường, đã đạt danh h
   // Bảng vàng: ghi hành trình khám phá đã hoàn thành (khớp các Dấu ấn), không ghi "Được ghi tên trên Bảng vàng", không ghi hạng
   const bv = certContent({ ...student, kind: "board", id: "bang-vang", sites: ["thanh-co"], rank: 3, total: 1250 });
   assert.equal(bv.label, "Đã đạt danh hiệu");
-  assert.equal(bv.title, "Hoàn thành hành trình khám phá 1 di tích");
-  assert.equal(bv.sentence, "đã đạt danh hiệu hoàn thành hành trình khám phá 1 di tích: Thành cổ Quảng Trị.");
+  assert.equal(bv.title, "Hoàn thành hành trình khám phá Thành cổ Quảng Trị", "mới có một di tích thì ghi tên di tích");
+  assert.equal(bv.sentence, "đã đạt danh hiệu hoàn thành hành trình khám phá Thành cổ Quảng Trị.");
   assert.equal(bv.meta, "Ngày 17/12/2026");
-  assert.equal(bv.doing, "hoàn thành hành trình khám phá 1 di tích");
+  assert.equal(bv.doing, "hoàn thành hành trình khám phá Thành cổ Quảng Trị");
+  const st1 = certContent({ ...student, kind: "stamps", id: "dau-an", sites: ["vinh-moc"] });
+  assert.equal(st1.title, "Hoàn thành hành trình khám phá Địa đạo Vịnh Mốc");
+  assert.equal(st1.sentence, "đã đạt danh hiệu hoàn thành hành trình khám phá Địa đạo Vịnh Mốc.");
+  assert.equal(st1.doing, "ghi Dấu ấn lịch sử tại Địa đạo Vịnh Mốc");
   const bvAll = certContent({ ...student, kind: "board", id: "bang-vang", sites: idx.sites.map((s) => s.id) });
   assert.equal(bvAll.title, `Hoàn thành hành trình khám phá cả ${idx.sites.length} di tích`);
   assert.equal(bvAll.doing, `hoàn thành hành trình khám phá cả ${idx.sites.length} di tích của Đất lửa Quảng Trị`);
@@ -66,6 +72,18 @@ test("câu chữ chứng nhận: họ tên, lớp, trường, đã đạt danh h
     assert.equal(isLocalUrl(u), true, u);
   }
   for (const u of ["https://vidu.edu.vn", "http://datluaquangtri.vn:8080", "https://abc.trycloudflare.com", "http://172.32.0.1"]) assert.equal(isLocalUrl(u), false, u);
+});
+
+test("danh hiệu dài: ngắt dòng trước tên di tích, tên tuyến, không cắt đôi tên", () => {
+  const box = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, "web", "anh-chung-nhan.js"), "utf8"), box);
+  const split = (t) => Array.from(box.window.DLQT_CERT_IMAGE.splitTitle(t)); // mảng tạo trong vùng vm
+  assert.deepEqual(split("Hoàn thành hành trình khám phá Thành cổ Quảng Trị"), ["Hoàn thành hành trình khám phá", "Thành cổ Quảng Trị"]);
+  for (const s of idx.sites) assert.equal(split(`Hoàn thành hành trình khám phá ${s.name}`)[1], s.name);
+  for (const r of idx.routes) assert.equal(split(`Hoàn thành tuyến “${r.name}”`)[1], `“${r.name}”`);
+  for (const t of ["Hoàn thành hành trình khám phá 2 di tích", "Hoàn thành hành trình khám phá cả 7 di tích", "Nhà sử học trẻ", "Người am hiểu"]) {
+    assert.deepEqual(split(t), [t]);
+  }
 });
 
 test("máy chủ vẽ ảnh chứng nhận 1600×1000 và ảnh Facebook 1910×1000", () => {
@@ -226,6 +244,12 @@ test("chia sẻ lên Facebook: tạo trang có ảnh, tiêu đề mang họ tên
   const bvRow = (await pool.query("SELECT badge, sites FROM shared_certificates WHERE slug = $1", [board.body.slug])).rows[0];
   assert.deepEqual({ ...bvRow }, { badge: "Người khám phá", sites: "thanh-co,hien-luong" }, "huy hiệu, số dấu ấn theo Bảng vàng");
   assert.ok(!bvHtml.includes("Tên giả mạo"));
+  // Bảng vàng chưa có dấu ấn nào (mới có điểm): không tạo chứng nhận "0 di tích"
+  const tokD = "d".repeat(64);
+  await call("POST", "/api/bang-vang", { token: tokD, name: "Phạm Văn Dũng", className: "11B", school: "THPT Gio Linh", points: 100, stars: 0, stamps: 0 });
+  const none = await share({ kind: "board", id: "bang-vang", sites: ["thanh-co"], token: tokD });
+  assert.equal(none.status, 400);
+  assert.match(none.body.error, /Dấu ấn/);
 
   // Thầy cô xem danh sách và gỡ
   const teacher = (method, p) => call(method, `/api/teacher${p}`, undefined, "mat-khau-thu");

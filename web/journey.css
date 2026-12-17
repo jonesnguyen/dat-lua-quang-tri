@@ -449,6 +449,7 @@ body.jr-playing .dl-chat-fab { display: none; }
 .jr-cert-top { font-size: .8rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--red); }
 .jr-cert-kicker { font: 800 clamp(2.4rem, 7vw, 3.6rem)/1.28 var(--serif) !important; letter-spacing: .12em; text-transform: uppercase; color: var(--red); }
 .jr-cert h2 { margin: .2rem 0 1rem; font: 800 clamp(1.5rem, 4vw, 2.2rem)/1.2 var(--serif); text-transform: uppercase; color: var(--red-deep); text-wrap: balance; }
+.jr-cert h2 span { display: inline-block; } /* tên di tích, tên tuyến không bị cắt đôi khi xuống dòng */
 .jr-cert .jr-cert-to { margin: 1.2rem 0 0; color: var(--muted); }
 .jr-cert-name { display: inline-block; min-width: 60%; padding: 0 .5rem .2rem; border-bottom: 1px dashed var(--ink-soft); font: 700 clamp(1.8rem, 5vw, 2.6rem)/1.2 var(--serif) !important; overflow-wrap: anywhere; }
 .jr-cert-school { font-weight: 600; overflow-wrap: anywhere; }
