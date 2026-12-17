@@ -89,7 +89,8 @@
 
   /**
    * Vẽ chứng nhận vào ô W×H bắt đầu từ góc trên trái của ctx.
-   * d: { kicker, title, name, who, sentence, seals: [tên ngắn], meta, footer }
+   * d: { kicker, name, who, label, title, seals: [tên ngắn], meta, footer }
+   * Ghi đơn giản: CHỨNG NHẬN · họ tên · lớp, trường · "Đã đạt danh hiệu" (label) · danh hiệu (title) · con dấu các di tích · ngày.
    */
   function draw(ctx, d) {
     const cx = W / 2;
@@ -122,40 +123,46 @@
     setFont(ctx, 800, 108, SERIF);
     spacing(ctx, 14);
     ctx.fillText("CHỨNG NHẬN", cx, 230);
-    spacing(ctx, 1);
-
-    ctx.fillStyle = C.ink;
-    fit(ctx, d.title.toUpperCase(), 800, 50, SERIF, maxW);
-    ctx.fillText(d.title.toUpperCase(), cx, 320);
-
-    ctx.fillStyle = C.muted;
-    setFont(ctx, 400, 30, SANS);
     spacing(ctx, 0);
-    ctx.fillText("Trao cho em", cx, 378);
 
+    // Họ tên trên dòng kẻ chấm, rồi lớp, trường
     ctx.fillStyle = C.ink;
     fit(ctx, d.name, 800, 104, SERIF, maxW, 40);
-    ctx.fillText(d.name, cx, 474);
+    ctx.fillText(d.name, cx, 352);
     ctx.strokeStyle = "rgba(70, 58, 52, .55)";
     ctx.lineWidth = 2;
     ctx.setLineDash([8, 8]);
     ctx.beginPath();
-    ctx.moveTo(cx - 460, 498);
-    ctx.lineTo(cx + 460, 498);
+    ctx.moveTo(cx - 460, 376);
+    ctx.lineTo(cx + 460, 376);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    let y = 498;
+    let y = 376;
     if (d.who) {
       fit(ctx, d.who, 600, 36, SANS, maxW);
-      ctx.fillText(d.who, cx, (y += 54));
+      ctx.fillText(d.who, cx, (y += 56));
     }
-    setFont(ctx, 400, 32, SANS);
-    const lines = wrap(ctx, d.sentence, maxW).slice(0, 3);
-    y += 12;
-    for (const l of lines) ctx.fillText(l, cx, (y += 46));
 
-    // Hàng con dấu các di tích: nằm gọn giữa câu chữ và dòng huy hiệu (câu dài thì dấu nhỏ lại)
+    // "Đã đạt danh hiệu" và danh hiệu, tối đa hai dòng (dài thì chữ nhỏ lại)
+    ctx.fillStyle = C.muted;
+    setFont(ctx, 400, 30, SANS);
+    ctx.fillText(d.label || "Đã đạt danh hiệu", cx, (y += 68));
+    const title = d.title.toUpperCase();
+    let size = 62;
+    let lines;
+    for (;;) {
+      setFont(ctx, 800, size, SERIF);
+      lines = wrap(ctx, title, maxW);
+      if (lines.length <= 2 || size <= 36) break;
+      size -= 2;
+    }
+    ctx.fillStyle = C.redDeep;
+    spacing(ctx, 1);
+    for (const l of lines) ctx.fillText(l, cx, (y += Math.round(size * 1.15)));
+    spacing(ctx, 0);
+
+    // Hàng con dấu các di tích: nằm gọn giữa danh hiệu và dòng ngày (danh hiệu dài thì dấu nhỏ lại)
     const metaY = H - 110;
     const n = d.seals.length;
     const top = y + 30;
@@ -168,13 +175,15 @@
     ctx.fillStyle = C.ink;
     fit(ctx, d.meta, 600, 28, SANS, maxW);
     ctx.fillText(d.meta, cx, metaY);
-    ctx.fillStyle = C.muted;
-    fit(ctx, d.footer, 400, 22, SANS, maxW);
-    ctx.fillText(d.footer, cx, H - 64);
+    if (d.footer) {
+      ctx.fillStyle = C.muted;
+      fit(ctx, d.footer, 400, 22, SANS, maxW);
+      ctx.fillText(d.footer, cx, H - 64);
+    }
   }
 
   async function make(d) {
-    await loadFonts([d.kicker, d.title, d.name, d.who, d.sentence, d.meta, d.footer, ...d.seals].join(" "));
+    await loadFonts([d.kicker, d.name, d.who, d.label, d.title, d.meta, d.footer, ...d.seals].join(" "));
     const canvas = document.createElement("canvas");
     canvas.width = W;
     canvas.height = H;

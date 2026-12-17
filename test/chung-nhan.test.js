@@ -13,14 +13,16 @@ const idx = readJourneyIndex();
 const pngSize = (buf) => ({ png: buf.subarray(1, 4).toString() === "PNG", width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) });
 const student = { name: "Nguyễn Thị Thu Hà", className: "10A1", school: "THPT Đông Hà", badge: "Người am hiểu", date: "2026-12-17" };
 
-test("câu chữ chứng nhận: di tích, tuyến, cả hành trình; ảnh không ghi điểm số", () => {
+test("câu chữ chứng nhận: họ tên, lớp, trường, đã đạt danh hiệu hoàn thành tương ứng; chỉ ghi ngày", () => {
   const s = certContent({ ...student, kind: "site", id: "thanh-co" });
-  assert.equal(s.title, "Hoàn thành hành trình Thành cổ Quảng Trị");
+  assert.equal(s.label, "Đã đạt danh hiệu");
+  assert.equal(s.title, "Hoàn thành hành trình khám phá Thành cổ Quảng Trị");
+  assert.equal(s.sentence, "đã đạt danh hiệu hoàn thành hành trình khám phá Thành cổ Quảng Trị.");
   assert.equal(s.who, "Lớp 10A1 · Trường THPT Đông Hà");
-  assert.equal(s.meta, "Huy hiệu: Người am hiểu · Ngày 17/12/2026");
-  assert.doesNotMatch(s.meta, /điểm/);
+  assert.equal(s.meta, "Ngày 17/12/2026", "không ghi điểm số, huy hiệu");
   const r = certContent({ ...student, kind: "route", id: "chi-vien", className: "Lớp 11B", school: "Trường THCS Gio Linh" });
   assert.equal(r.title, "Hoàn thành tuyến “Mạch máu chi viện”");
+  assert.equal(r.sentence, "đã đạt danh hiệu hoàn thành tuyến “Mạch máu chi viện”.");
   assert.equal(r.who, "Lớp 11B · Trường THCS Gio Linh", "đã ghi sẵn Lớp, Trường thì không lặp lại");
   assert.equal(r.sites.length, 3);
   const all = certContent({ ...student, kind: "route", id: "dat-lua" });
@@ -28,24 +30,31 @@ test("câu chữ chứng nhận: di tích, tuyến, cả hành trình; ảnh kh�
   assert.equal(all.sites.length, idx.sites.length);
   // Trang web soạn cùng câu chữ (web/nha-su-hoc-tre.js), để ảnh tải về và ảnh trên Facebook giống nhau
   const web = fs.readFileSync(path.join(ROOT, "web", "nha-su-hoc-tre.js"), "utf8");
-  for (const piece of [": giải mã bí mật, vượt thử thách và ghi Dấu ấn lịch sử.", "Hoàn thành Hành trình khám phá lịch sử", "đã hoàn thành tìm hiểu tuyến “"]) {
+  for (const piece of ["Hoàn thành hành trình khám phá ${s.name}", "Hoàn thành Hành trình khám phá lịch sử", "Hoàn thành tuyến “${route.name}”",
+    'label = "Đã đạt danh hiệu"', 'label = "Được ghi tên trên"', "Xếp hạng ${num(me.rank)} trên ${num(me.total)} bạn",
+    "Hoàn thành hành trình khám phá ${all ? `cả ${n}` : n} di tích", "” trong Hành trình khám phá lịch sử"]) {
     assert.ok(web.includes(piece), piece);
   }
+  assert.doesNotMatch(web, /triển lãm số/i, "chứng nhận không ghi chữ Triển lãm số Đất lửa Quảng Trị");
   // Dấu ấn lịch sử, Huy hiệu, Bảng vàng
   const st = certContent({ ...student, kind: "stamps", id: "dau-an", sites: ["thanh-co", "vinh-moc"] });
-  assert.equal(st.sentence, "đã ghi Dấu ấn lịch sử tại 2 di tích: Thành cổ Quảng Trị, Địa đạo Vịnh Mốc.");
+  assert.equal(st.title, "Hoàn thành hành trình khám phá 2 di tích");
+  assert.equal(st.sentence, "đã đạt danh hiệu hoàn thành hành trình khám phá 2 di tích: Thành cổ Quảng Trị, Địa đạo Vịnh Mốc.");
   assert.equal(st.doing, "ghi Dấu ấn lịch sử tại 2 di tích");
   const bd = certContent({ ...student, kind: "badge", id: "2", sites: idx.sites.map((s) => s.id) });
-  assert.equal(bd.title, "Huy hiệu nhà sử học trẻ “Người am hiểu”");
-  assert.match(bd.sentence, /tại cả 7 di tích của Đất lửa Quảng Trị\.$/);
+  assert.equal(bd.title, "Người am hiểu");
+  assert.equal(bd.sentence, "đã đạt danh hiệu “Người am hiểu” trong Hành trình khám phá lịch sử.");
+  assert.equal(bd.meta, "Ngày 17/12/2026");
   const bv = certContent({ ...student, kind: "board", id: "bang-vang", sites: ["thanh-co"], rank: 3, total: 1250 });
-  assert.equal(bv.sentence, "được ghi tên trên Bảng vàng tuổi trẻ Quảng Trị, xếp hạng 3 trên 1.250 bạn, đạt Huy hiệu “Người am hiểu” và ghi Dấu ấn lịch sử tại 1 di tích.");
+  assert.equal(bv.label, "Được ghi tên trên");
+  assert.equal(bv.title, "Bảng vàng tuổi trẻ Quảng Trị");
+  assert.equal(bv.sentence, "được ghi tên trên Bảng vàng tuổi trẻ Quảng Trị, xếp hạng 3 trên 1.250 bạn.");
+  assert.equal(bv.meta, "Xếp hạng 3 trên 1.250 bạn · Ngày 17/12/2026");
   assert.equal(bv.doing, "xếp hạng 3 Bảng vàng tuổi trẻ Quảng Trị");
-  for (const piece of ["đã đạt Huy hiệu nhà sử học trẻ “", "được ghi tên trên Bảng vàng tuổi trẻ Quảng Trị, xếp hạng ", "đã ghi Dấu ấn lịch sử tại "]) {
-    assert.ok(web.includes(piece), piece);
-  }
-  assert.equal(footerFor("http://localhost:8080"), "Triển lãm số Đất lửa Quảng Trị");
-  assert.equal(footerFor("https://vidu.edu.vn"), "Triển lãm số Đất lửa Quảng Trị · vidu.edu.vn");
+  for (const x of [s, r, all, st, bd, bv]) assert.doesNotMatch(JSON.stringify(x), /triển lãm số/i);
+  // Dòng nhỏ cuối ảnh: chỉ địa chỉ trang khi chạy trên mạng thật
+  assert.equal(footerFor("http://localhost:8080"), "");
+  assert.equal(footerFor("https://vidu.edu.vn"), "vidu.edu.vn");
   // Địa chỉ Facebook không vào được: chỉ máy này hoặc mạng nội bộ
   for (const u of ["http://localhost:8080", "http://127.0.0.1:8080", "http://192.168.1.20:8080", "http://10.0.0.5", "http://172.20.1.1", "http://may-chu:8080", "http://datlua.local", ""]) {
     assert.equal(isLocalUrl(u), true, u);
@@ -141,7 +150,8 @@ test("chia sẻ lên Facebook: tạo trang có ảnh, tiêu đề mang họ tên
   assert.equal(meta("og:image:height"), "1000");
   assert.equal(meta("og:type"), "website");
   assert.equal(meta("og:locale"), "vi_VN");
-  assert.match(meta("og:description"), /^Em Nguyễn Thị Thu Hà \(Lớp 10A1 · Trường THPT Đông Hà\) đã hoàn thành hành trình khám phá di tích Thành cổ/);
+  assert.equal(meta("og:description"), "Em Nguyễn Thị Thu Hà (Lớp 10A1 · Trường THPT Đông Hà) đã đạt danh hiệu hoàn thành hành trình khám phá Thành cổ Quảng Trị. Nhà sử học trẻ Quảng Trị.");
+  assert.doesNotMatch(html, /triển lãm số/i);
   assert.equal(meta("twitter:card"), "summary_large_image");
   assert.equal(meta("robots"), "noindex, follow", "không đưa họ tên học sinh lên máy tìm kiếm");
   assert.match(html, /<title>Chứng nhận: Nguyễn Thị Thu Hà/);
@@ -202,7 +212,9 @@ test("chia sẻ lên Facebook: tạo trang có ảnh, tiêu đề mang họ tên
   assert.equal(board.status, 200);
   const bvHtml = (await get(`/chung-nhan/${board.body.slug}`)).buf.toString();
   assert.match(bvHtml, /og:title" content="Chứng nhận: Lê Thị Cúc xếp hạng 2 Bảng vàng tuổi trẻ Quảng Trị"/);
-  assert.match(bvHtml, /xếp hạng 2 trên 2 bạn, đạt Huy hiệu “Người khám phá” và ghi Dấu ấn lịch sử tại 2 di tích/, "huy hiệu, số dấu ấn theo Bảng vàng");
+  assert.match(bvHtml, /được ghi tên trên Bảng vàng tuổi trẻ Quảng Trị, xếp hạng 2 trên 2 bạn\./);
+  const bvRow = (await pool.query("SELECT badge, sites FROM shared_certificates WHERE slug = $1", [board.body.slug])).rows[0];
+  assert.deepEqual({ ...bvRow }, { badge: "Người khám phá", sites: "thanh-co,hien-luong" }, "huy hiệu, số dấu ấn theo Bảng vàng");
   assert.ok(!bvHtml.includes("Tên giả mạo"));
 
   // Thầy cô xem danh sách và gỡ
@@ -212,7 +224,7 @@ test("chia sẻ lên Facebook: tạo trang có ảnh, tiêu đề mang họ tên
   assert.equal(list.length, 5);
   assert.ok(list.some((c) => c.title === "Bảng vàng tuổi trẻ Quảng Trị"));
   const mine = list.find((c) => c.slug === first.body.slug);
-  assert.equal(mine.title, "Hoàn thành hành trình Thành cổ Quảng Trị");
+  assert.equal(mine.title, "Hoàn thành hành trình khám phá Thành cổ Quảng Trị");
   assert.equal((await teacher("DELETE", `/chung-nhan/${mine.id}`)).status, 200);
   assert.equal((await teacher("DELETE", `/chung-nhan/${mine.id}`)).status, 404);
   const gone = await get(`/chung-nhan/${first.body.slug}`);

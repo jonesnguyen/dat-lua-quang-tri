@@ -209,8 +209,8 @@ certPageRouter.get("/chung-nhan/:file", async (req, res, next) => {
   const c = certContent(row);
   const url = `${origin}/chung-nhan/${slug}`;
   const ogTitle = `Chứng nhận: ${row.name} ${c.doing}`;
-  const desc = `Em ${row.name}${c.who ? ` (${c.who})` : ""} ${c.sentence} Nhà sử học trẻ Quảng Trị – Triển lãm số Đất lửa Quảng Trị.`;
-  const alt = `Chứng nhận Nhà sử học trẻ Quảng Trị trao cho em ${row.name}: ${c.title}`;
+  const desc = `Em ${row.name}${c.who ? ` (${c.who})` : ""} ${c.sentence} Nhà sử học trẻ Quảng Trị.`;
+  const alt = `Chứng nhận Nhà sử học trẻ Quảng Trị: em ${row.name} ${c.sentence}`;
   const share = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
   const fileName = `chung-nhan-${row.id}.png`;
   page(res, 200, {
@@ -246,6 +246,6 @@ certPageRouter.get("/chung-nhan/:file", async (req, res, next) => {
         <a class="btn" href="/chung-nhan/${slug}.png" download="${esc(fileName)}">Tải ảnh chứng nhận</a>
         <a class="btn btn-gold" href="/nha-su-hoc-tre.html">Em cũng muốn nhận chứng nhận</a>
       </p>
-      <p class="note">Chứng nhận học tập của triển lãm số Đất lửa Quảng Trị, tạo từ tiến trình Hành trình khám phá lịch sử trên máy của người học.</p>`,
+      <p class="note">Chứng nhận của Nhà sử học trẻ Quảng Trị, tạo từ tiến trình Hành trình khám phá lịch sử trên máy của người học.</p>`,
   });
 });

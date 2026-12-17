@@ -68,57 +68,61 @@ export function certTargetExists(kind, id, idx = readJourneyIndex()) {
 const vi = (n) => Number(n).toLocaleString("vi-VN");
 
 /**
- * Câu chữ của chứng nhận, khớp với certData() trong web/nha-su-hoc-tre.js. Ảnh không ghi điểm số.
+ * Câu chữ của chứng nhận, khớp với certData() trong web/nha-su-hoc-tre.js.
+ * Chứng nhận ghi đơn giản: họ tên, lớp, trường, "Đã đạt danh hiệu" (label) và danh hiệu hoàn thành tương ứng (title);
+ * dưới cùng chỉ ghi ngày (Bảng vàng ghi thêm hạng), không ghi điểm số.
  * c: { kind, id, name, className, school, badge, date: "YYYY-MM-DD", sites: [mã di tích] (stamps, badge, board), rank, total (board) }
- * doing: phần sau họ tên trong tiêu đề Facebook ("Chứng nhận: <họ tên> <doing>").
+ * sentence: câu sau họ tên khi chia sẻ (mô tả trên Facebook). doing: phần sau họ tên trong tiêu đề Facebook ("Chứng nhận: <họ tên> <doing>").
  */
 export function certContent(c, idx = readJourneyIndex()) {
   const site = (sid) => idx.sites.find((s) => s.id === sid);
   let sites;
   let title;
-  let sentence;
+  let label = "Đã đạt danh hiệu";
+  let rankLine = "";
+  let list = ""; // di tích đã ghi dấu ấn, chỉ thêm vào câu mô tả khi chưa đủ cả bảy
   let doing;
   if (c.kind === "site") {
     const s = site(c.id);
     sites = [s];
-    title = `Hoàn thành hành trình ${s.name}`;
-    sentence = `đã hoàn thành hành trình khám phá di tích ${s.name}: giải mã bí mật, vượt thử thách và ghi Dấu ấn lịch sử.`;
+    title = `Hoàn thành hành trình khám phá ${s.name}`;
     doing = `hoàn thành hành trình khám phá di tích ${s.name}`;
   } else if (c.kind === "route") {
     const route = idx.routes.find((r) => r.id === c.id);
     sites = route.stops.map(site).filter(Boolean);
     const all = sites.length === idx.sites.length;
     title = all ? "Hoàn thành Hành trình khám phá lịch sử" : `Hoàn thành tuyến “${route.name}”`;
-    sentence = all
-      ? `đã hoàn thành “${route.name}”, ghi Dấu ấn lịch sử tại cả ${sites.length} di tích của Đất lửa Quảng Trị.`
-      : `đã hoàn thành tìm hiểu tuyến “${route.name}”, ghi Dấu ấn lịch sử tại ${sites.length} di tích: ${sites.map((s) => s.name).join(", ")}.`;
     doing = all ? `hoàn thành trọn Hành trình khám phá lịch sử ${sites.length} di tích Đất lửa Quảng Trị` : `hoàn thành tuyến khám phá “${route.name}”`;
   } else {
     sites = (c.sites || []).map(site).filter(Boolean);
     const n = sites.length;
     const all = n === idx.sites.length;
-    const where = all ? `cả ${n} di tích của Đất lửa Quảng Trị` : `${n} di tích`;
     if (c.kind === "stamps") {
-      title = "Dấu ấn lịch sử";
-      sentence = all
-        ? `đã ghi Dấu ấn lịch sử tại ${where}.`
-        : `đã ghi Dấu ấn lịch sử tại ${where}: ${sites.map((s) => s.name).join(", ")}.`;
-      doing = `ghi Dấu ấn lịch sử tại ${where}`;
+      title = `Hoàn thành hành trình khám phá ${all ? `cả ${n}` : n} di tích`;
+      if (!all) list = sites.map((s) => s.name).join(", ");
+      doing = `ghi Dấu ấn lịch sử tại ${all ? `cả ${n} di tích của Đất lửa Quảng Trị` : `${n} di tích`}`;
     } else if (c.kind === "badge") {
-      title = `Huy hiệu nhà sử học trẻ “${c.badge}”`;
-      sentence = `đã đạt Huy hiệu nhà sử học trẻ “${c.badge}” trong Hành trình khám phá lịch sử, ghi Dấu ấn lịch sử tại ${where}.`;
+      title = c.badge;
       doing = `đạt Huy hiệu nhà sử học trẻ “${c.badge}”`;
     } else {
+      label = "Được ghi tên trên";
       title = "Bảng vàng tuổi trẻ Quảng Trị";
-      sentence = `được ghi tên trên Bảng vàng tuổi trẻ Quảng Trị, xếp hạng ${vi(c.rank)} trên ${vi(c.total)} bạn, đạt Huy hiệu “${c.badge}” và ghi Dấu ấn lịch sử tại ${where}.`;
+      rankLine = `Xếp hạng ${vi(c.rank)} trên ${vi(c.total)} bạn`;
       doing = `xếp hạng ${vi(c.rank)} Bảng vàng tuổi trẻ Quảng Trị`;
     }
   }
   const who = [c.className && classLabel(c.className), c.school && schoolLabel(c.school)].filter(Boolean).join(" · ");
   return {
-    title, sentence, who, doing, sites,
-    meta: [c.badge && `Huy hiệu: ${c.badge}`, `Ngày ${viDate(c.date)}`].filter(Boolean).join(" · "),
+    label, title, who, doing, sites,
+    sentence: certSentence(c.kind, label, title, rankLine, list),
+    meta: [rankLine, `Ngày ${viDate(c.date)}`].filter(Boolean).join(" · "),
   };
+}
+
+/** Câu sau họ tên, giống certSentence() trong web/nha-su-hoc-tre.js: "đã đạt danh hiệu hoàn thành hành trình khám phá …". */
+function certSentence(kind, label, title, rankLine, list) {
+  const named = kind === "badge" ? `“${title}” trong Hành trình khám phá lịch sử` : title.replace(/^Hoàn thành /, "hoàn thành ");
+  return `${label.charAt(0).toLowerCase()}${label.slice(1)} ${named}${rankLine ? `, ${rankLine.charAt(0).toLowerCase()}${rankLine.slice(1)}` : ""}${list ? `: ${list}` : ""}.`;
 }
 
 /**
@@ -134,9 +138,9 @@ export function isLocalUrl(origin) {
   return !host || /^(localhost|127\.|0\.0\.0\.0|\[::1\]|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host) || host.endsWith(".local") || !host.includes(".");
 }
 
-/** Dòng cuối ảnh: tên triển lãm, kèm địa chỉ trang khi chạy trên mạng thật. */
+/** Dòng nhỏ cuối ảnh: địa chỉ trang khi chạy trên mạng thật; ở máy này, mạng trường thì để trống. */
 export function footerFor(origin) {
-  return `Triển lãm số Đất lửa Quảng Trị${isLocalUrl(origin) ? "" : ` · ${new URL(origin).host}`}`;
+  return isLocalUrl(origin) ? "" : new URL(origin).host;
 }
 
 export const CERT_SIZE = { width: 1600, height: 1000 };
@@ -151,7 +155,7 @@ export function renderCertPng(c, { origin = "", variant = "cert" } = {}) {
   const p = loadPainter();
   const content = certContent(c);
   const d = {
-    kicker: "Nhà sử học trẻ Quảng Trị", title: content.title, name: c.name, who: content.who, sentence: content.sentence,
+    kicker: "Nhà sử học trẻ Quảng Trị", name: c.name, who: content.who, label: content.label, title: content.title,
     seals: content.sites.map((s) => s.short), meta: content.meta, footer: footerFor(origin),
   };
   if (variant !== "share") {
