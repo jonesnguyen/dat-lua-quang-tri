@@ -246,7 +246,7 @@
       : me.hidden ? "Tên của bạn đang tạm ẩn trên bảng, chờ thầy cô xem lại."
         : "Có điểm là tên bạn hiện trên bảng và nhận được chứng nhận.";
     const html = shareBoxHtml("board", "bang-vang", {
-      title: ready ? `Chứng nhận Bảng vàng: hạng ${num(me.rank)}/${num(me.total)}` : "Chứng nhận Bảng vàng tuổi trẻ Quảng Trị", ready, why });
+      title: "Chứng nhận Bảng vàng tuổi trẻ Quảng Trị", ready, why }); // chứng nhận không ghi hạng
     const box = $("[data-board-share]");
     if (box.dataset.html !== html) { box.dataset.html = html; box.innerHTML = html; }
   }
@@ -422,8 +422,7 @@
   function certData(c, badge) {
     let sites;
     let title;
-    let label = "Đã đạt danh hiệu";
-    let rankLine = "";
+    const label = "Đã đạt danh hiệu";
     let list = ""; // di tích đã ghi dấu ấn, chỉ thêm vào câu chia sẻ khi chưa đủ cả bảy
     let badgeName = badge.index > 0 ? badge.name : "";
     const many = ["stamps", "badge", "board"].includes(c.kind);
@@ -432,20 +431,17 @@
       if (!sites.length) return null;
       const n = sites.length;
       const all = n === index.sites.length;
-      if (c.kind === "stamps") {
-        title = `Hoàn thành hành trình khám phá ${all ? `cả ${n}` : n} di tích`;
-        if (!all) list = sites.map((s) => s.name).join(", ");
-      } else if (c.kind === "badge") {
+      if (c.kind === "badge") {
         const b = J.BADGES[Number(c.id)];
         if (!b || Number(c.id) < 1 || totals().stars < b.min) return null;
         badgeName = b.name;
         title = b.name;
       } else {
-        const me = J.board;
-        if (!me?.rank || me.hidden) return null;
-        label = "Được ghi tên trên";
-        title = "Bảng vàng tuổi trẻ Quảng Trị";
-        rankLine = `Xếp hạng ${num(me.rank)} trên ${num(me.total)} bạn`;
+        // Dấu ấn lịch sử và Bảng vàng: hành trình khám phá đã hoàn thành, khớp các Dấu ấn trên chứng nhận.
+        // Chứng nhận Bảng vàng không ghi chữ Bảng vàng và hạng, nhưng vẫn phải có tên trên bảng mới nhận được.
+        if (c.kind === "board" && (!J.board?.rank || J.board.hidden)) return null;
+        title = `Hoàn thành hành trình khám phá ${all ? `cả ${n}` : n} di tích`;
+        if (!all) list = sites.map((s) => s.name).join(", ");
       }
     } else if (c.kind === "site") {
       const s = site(c.id);
@@ -463,19 +459,19 @@
     const doneAt = many ? Date.now() : Math.max(...sites.map((s) => J.peek(s.id)?.stampAt || 0));
     const day = new Date(doneAt || Date.now());
     return {
-      ...c, sites, label, title, sentence: certSentence(c.kind, label, title, rankLine, list),
+      ...c, sites, label, title, sentence: certSentence(c.kind, label, title, list),
       name: p.name, className: p.className, school: p.school, who: whoLine(p, true),
       badge: badgeName,
       date: `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`,
-      // Chứng nhận (trên trang, bản in, ảnh chia sẻ) chỉ ghi ngày, không ghi điểm số; Bảng vàng ghi thêm hạng.
-      meta: [rankLine, `Ngày ${J.date(doneAt)}`].filter(Boolean).join(" · "),
+      // Chứng nhận (trên trang, bản in, ảnh chia sẻ) chỉ ghi ngày, không ghi điểm số, hạng.
+      meta: `Ngày ${J.date(doneAt)}`,
     };
   }
 
   /** Câu sau họ tên khi chia sẻ, giống certSentence() ở server/cert-image.js: "đã đạt danh hiệu hoàn thành hành trình khám phá …". */
-  function certSentence(kind, label, title, rankLine, list) {
+  function certSentence(kind, label, title, list) {
     const named = kind === "badge" ? `“${title}” trong Hành trình khám phá lịch sử` : title.replace(/^Hoàn thành /, "hoàn thành ");
-    return `${label.charAt(0).toLowerCase()}${label.slice(1)} ${named}${rankLine ? `, ${rankLine.charAt(0).toLowerCase()}${rankLine.slice(1)}` : ""}${list ? `: ${list}` : ""}.`;
+    return `${label.charAt(0).toLowerCase()}${label.slice(1)} ${named}${list ? `: ${list}` : ""}.`;
   }
 
   function certHtml(d) {
@@ -639,7 +635,7 @@
     const body = { kind: d.kind, id: d.id, name: d.name, className: d.className, school: d.school, badge: d.badge || "Người khám phá", date: d.date };
     if (["stamps", "badge", "board"].includes(d.kind)) body.sites = d.sites.map((s) => s.id);
     if (d.kind === "board") body.token = J.board.token;
-    const key = JSON.stringify({ ...body, rank: J.board?.rank, total: J.board?.total });
+    const key = JSON.stringify(body);
     // Trang ở địa chỉ trên mạng: mở sẵn cửa sổ ngay trong cú bấm, kẻo trình duyệt chặn cửa sổ bật lên khi chờ máy chủ.
     // Trang ở máy này hoặc mạng trường: không mở Facebook (bài viết sẽ trống vì Facebook không đọc được liên kết).
     const win = serverIsLocal() ? null : window.open("", "_blank");

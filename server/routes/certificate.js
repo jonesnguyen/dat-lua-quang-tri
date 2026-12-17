@@ -43,7 +43,6 @@ const Cert = z.object({
 });
 const ORDER_SITES = [...siteIds];
 const LIVE = "NOT hidden AND NOT removed AND points > 0"; // giống server/routes/board.js
-const ORDER = "points DESC, stars DESC, updated_at, id";
 const FIELD_ERRORS = {
   name: "Em ghi họ và tên (2–60 ký tự, có chữ cái) trước khi chia sẻ.",
   className: "Em ghi lớp (tối đa 30 ký tự) trước khi chia sẻ.",
@@ -80,16 +79,14 @@ certApiRouter.post("/chung-nhan", limiter, async (req, res) => {
   c.total = null;
   try {
     if (c.kind === "board") {
-      // Họ tên, lớp, trường, hạng, huy hiệu lấy từ Bảng vàng trên máy chủ, không lấy theo máy gửi.
+      // Họ tên, lớp, trường, huy hiệu, số dấu ấn lấy từ Bảng vàng trên máy chủ, không lấy theo máy gửi (chứng nhận không ghi hạng).
       if (!c.token) return res.status(400).json({ error: "Em ghi tên lên Bảng vàng trước rồi mới nhận chứng nhận Bảng vàng." });
       const b = await query(
-        `SELECT name, class_name, school, stars, stamps, rank, total FROM (
-           SELECT *, ROW_NUMBER() OVER (ORDER BY ${ORDER})::int AS rank, COUNT(*) OVER ()::int AS total
-             FROM honor_board WHERE ${LIVE}) t
-          WHERE token_hash = $1`, [crypto.createHash("sha256").update(c.token).digest("hex")]);
+        `SELECT name, class_name, school, stars, stamps FROM honor_board WHERE token_hash = $1 AND ${LIVE}`,
+        [crypto.createHash("sha256").update(c.token).digest("hex")]);
       const row = b.rows[0];
       if (!row) return res.status(400).json({ error: "Tên của em chưa hiện trên Bảng vàng (chưa có điểm, đang ẩn hoặc đã gỡ), nên chưa nhận được chứng nhận Bảng vàng." });
-      Object.assign(c, { name: row.name, className: row.class_name, school: row.school, rank: row.rank, total: row.total,
+      Object.assign(c, { name: row.name, className: row.class_name, school: row.school,
         badge: badgeForStars(row.stars) || c.badge, sites: c.sites.slice(0, row.stamps) });
     }
     if (isRude(c.name, c.className, c.school)) {
