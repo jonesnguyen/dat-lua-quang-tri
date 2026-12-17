@@ -1,5 +1,5 @@
-// Đọc index.html để lấy: danh sách di tích, câu hỏi ôn tập, và văn bản làm nguồn kiến thức cho chatbot.
-// Nhờ vậy khi nhóm sửa nội dung trang, chatbot và ngân hàng câu hỏi dùng đúng nội dung mới.
+// Đọc index.html để lấy danh sách di tích và văn bản làm nguồn kiến thức cho chatbot,
+// nhờ vậy khi nhóm sửa nội dung trang, chatbot dùng đúng nội dung mới. Đọc cả dữ liệu hành trình và câu hỏi của bài kiểm tra.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -53,22 +53,6 @@ export function extractMonuments(html) {
       region: southStart !== -1 && m.index > southStart ? "nam" : "bac",
       sort_order: out.length + 1,
     });
-  }
-  return out;
-}
-
-/** Câu hỏi ôn tập trong <div class="quiz"> của mỗi di tích */
-export function extractReviewQuestions(html) {
-  const out = [];
-  const re = /<article class="exhibit[^"]*" id="([^"]+)">([\s\S]*?)<\/article>/g;
-  let m;
-  while ((m = re.exec(html))) {
-    const quiz = m[2].match(/<div class="quiz">([\s\S]*?)<\/ol>/);
-    if (!quiz) continue;
-    for (const li of quiz[1].matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)) {
-      const prompt = stripTags(li[1]);
-      if (prompt) out.push({ monument_id: m[1], prompt });
-    }
   }
   return out;
 }

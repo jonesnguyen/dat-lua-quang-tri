@@ -46,7 +46,7 @@ if (!["localhost", "127.0.0.1"].includes(url.hostname)) {
 
 test("làm bài: 10 câu ngẫu nhiên, không lộ đáp án, chấm đúng, nạp lại không trùng", { skip }, async () => {
   url.pathname = `/${dbName}`;
-  Object.assign(process.env, { DATABASE_URL: url.href, DATABASE_SSL: "false", TEACHER_PASSWORD: "mat-khau-thu", QUIZ_MCQ_COUNT: "10", QUIZ_ESSAY_COUNT: "0" });
+  Object.assign(process.env, { DATABASE_URL: url.href, DATABASE_SSL: "false", TEACHER_PASSWORD: "mat-khau-thu", QUIZ_MCQ_COUNT: "10" });
   const { createApp } = await import("../server/index.js");
   const { pool } = await import("../server/db.js");
   const { seed } = await import("../db/seed.js");
@@ -101,19 +101,22 @@ test("làm bài: 10 câu ngẫu nhiên, không lộ đáp án, chấm đúng, n�
   const again = await seed();
   assert.deepEqual([again.bankAdded, again.drafts], [0, 0]);
 
+  // Cơ sở dữ liệu cũ còn câu tự luận đã duyệt: không được tính vào ngân hàng và không bao giờ lọt vào đề
+  const essayId = (await pool.query("INSERT INTO questions (monument_id, kind, prompt, status) VALUES ('thanh-co', 'essay', 'Câu tự luận từ bản cũ', 'approved') RETURNING id")).rows[0].id;
   assert.deepEqual(await approved(), ids.map(() => 30));
 
   // Đề của một di tích: 10 câu khác nhau, đúng di tích, không có đáp án; hai lượt ra đề khác nhau
   const first = (await post("/api/quiz/start", { monumentId: "thanh-co" })).body;
   assert.equal(first.monumentName, "Thành cổ Quảng Trị");
   assert.equal(new Set(first.questions.map((q) => q.id)).size, 10);
-  assert.ok(first.questions.every((q) => q.monumentId === "thanh-co" && q.kind === "mcq" && q.choices.length === 4));
+  assert.ok(first.questions.every((q) => q.monumentId === "thanh-co" && q.choices.length === 4));
   assert.ok(!/answer|explanation|correct/i.test(JSON.stringify(first)), "đề không được kèm đáp án");
   const unsent = await (await fetch(`${base}/api/quiz/${first.attemptId}`)).json();
   assert.ok(unsent.questions.every((q) => q.answer_index === null && q.explanation === null), "chưa gửi bài thì chưa xem được đáp án");
   const seen = new Set(first.questions.map((q) => q.id));
   for (let i = 0; i < 12; i++) (await post("/api/quiz/start", { monumentId: "thanh-co" })).body.questions.forEach((q) => seen.add(q.id));
   assert.ok(seen.size > 20, `13 đề chỉ gặp ${seen.size} câu khác nhau`);
+  assert.ok(!seen.has(essayId), "đề chỉ có trắc nghiệm");
 
   // Chấm: 7 đúng, 2 sai, 1 bỏ trống = 7 điểm
   const key = new Map((await pool.query("SELECT id, answer_index FROM questions WHERE kind = 'mcq'")).rows.map((q) => [q.id, q.answer_index]));

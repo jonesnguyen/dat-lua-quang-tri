@@ -11,7 +11,8 @@ CREATE TABLE IF NOT EXISTS monuments (
   sort_order  INT  NOT NULL DEFAULT 0
 );
 
--- Ngân hàng câu hỏi: trắc nghiệm (mcq) và tự luận (essay)
+-- Ngân hàng câu hỏi trắc nghiệm (mcq). Trang không còn phần tự luận: loại 'essay' và các cột tự luận
+-- ở bảng này, attempts và attempt_answers chỉ để cơ sở dữ liệu cũ không mất gì, mã không dùng tới.
 CREATE TABLE IF NOT EXISTS questions (
   id                SERIAL PRIMARY KEY,
   monument_id       TEXT REFERENCES monuments(id) ON DELETE SET NULL,
@@ -20,7 +21,7 @@ CREATE TABLE IF NOT EXISTS questions (
   choices           JSONB,                    -- mcq: mảng 4 chuỗi
   answer_index      INT,                      -- mcq: 0..3, KHÔNG bao giờ gửi xuống trình duyệt trước khi nộp bài
   explanation       TEXT,                     -- giải thích hiện sau khi chấm
-  reference_answer  TEXT,                     -- essay: đáp án gợi ý cho AI chấm (không bắt buộc)
+  reference_answer  TEXT,                     -- essay, không còn dùng
   status            TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'approved', 'archived')),
   source            TEXT NOT NULL DEFAULT 'teacher' CHECK (source IN ('site', 'ai', 'teacher')),
   created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -53,8 +54,8 @@ CREATE TABLE IF NOT EXISTS attempts (
   submitted_at  TIMESTAMPTZ,
   mcq_correct   INT,
   mcq_total     INT,
-  essay_score   INT,       -- tổng điểm AI (hoặc giáo viên sửa) các câu tự luận
-  essay_max     INT,
+  essay_score   INT,       -- không còn dùng
+  essay_max     INT,       -- không còn dùng
   score10       NUMERIC(4,2)  -- quy về thang 10
 );
 CREATE INDEX IF NOT EXISTS attempts_class_idx ON attempts (class_code, submitted_at DESC);
@@ -64,10 +65,10 @@ CREATE TABLE IF NOT EXISTS attempt_answers (
   attempt_id     UUID NOT NULL REFERENCES attempts(id) ON DELETE CASCADE,
   question_id    INT  NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
   choice_index   INT,
-  essay_text     TEXT,
+  essay_text     TEXT,        -- từ dòng này, trừ is_correct, là cột của phần tự luận cũ, không còn dùng
   is_correct     BOOLEAN,
-  ai_scores      JSONB,       -- {muc_tieu, thong_tin, doi_chieu, tu_kiem_tra} mỗi tiêu chí 0..2
-  ai_total       INT,         -- 0..8
+  ai_scores      JSONB,
+  ai_total       INT,
   ai_feedback    TEXT,
   grading_status TEXT NOT NULL DEFAULT 'none' CHECK (grading_status IN ('none', 'ai', 'pending', 'teacher')),
   teacher_score  INT CHECK (teacher_score BETWEEN 0 AND 8),

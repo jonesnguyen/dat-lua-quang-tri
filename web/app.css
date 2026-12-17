@@ -36,9 +36,6 @@ textarea{min-height:110px;resize:vertical}
 .score{display:flex;gap:24px;align-items:baseline;flex-wrap:wrap}
 .score .big{font:800 64px/1 var(--serif);color:var(--red)}
 .explain{background:var(--gold-soft);border-radius:8px;padding:10px 12px;margin-top:10px;font-size:15px}
-.rubric{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}
-.rubric td{padding:4px 6px;border-bottom:1px solid var(--line)}
-.rubric td:last-child{text-align:right;font-weight:600;white-space:nowrap}
 .error{background:var(--red-soft);color:var(--red-deep);padding:10px 12px;border-radius:8px}
 .hidden{display:none!important}
 table.list{width:100%;border-collapse:collapse;font-size:14px;background:#fff}

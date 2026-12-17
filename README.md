@@ -34,13 +34,13 @@ web/                       Chatbot, trang kiểm tra, trang giáo viên
   nha-su-hoc-tre.js        Trang Nhà sử học trẻ Quảng Trị
   ma-qr.js                 Tạo mã QR ngay trên trang
 server/                    Máy chủ Express: API chat, bài kiểm tra, Bảng vàng, giáo viên
-  ai.js                    Lời nhắc, thang chấm RUBRIC; chọn Claude hoặc AI ngoại tuyến
+  ai.js                    Lời nhắc cho chatbot và soạn câu trắc nghiệm; chọn Claude hoặc AI ngoại tuyến
   local-llm.js             Chạy mô hình ngoại tuyến (node-llama-cpp), hàng chờ câu hỏi
   retrieval.js             Tìm đoạn tài liệu liên quan để đưa cho mô hình ngoại tuyến
-  site.js                  Đọc index.html làm nguồn kiến thức và câu hỏi ôn tập
+  site.js                  Đọc index.html làm nguồn kiến thức, đọc dữ liệu hành trình và câu hỏi kiểm tra
 db/schema.sql              Cấu trúc bảng
 db/cau-hoi-kiem-tra/       Câu hỏi của bài kiểm tra, mỗi di tích một file 30 câu (có đáp án, không phục vụ ra ngoài)
-db/init.js, db/seed.js     Tạo bảng, nạp 7 di tích, 70 câu ôn tập từ trang và 210 câu của bài kiểm tra
+db/init.js, db/seed.js     Tạo bảng, nạp 7 di tích và 210 câu của bài kiểm tra
 knowledge/                 Tài liệu bổ sung cho chatbot (tùy chọn)
 models/                    Mô hình AI ngoại tuyến (.gguf), không đưa lên GitHub
 scripts/tai-mo-hinh.js     Tải mô hình: npm run ai:model
@@ -50,7 +50,7 @@ test/                      Kiểm thử: npm test
 
 Muốn sửa nội dung di tích thì sửa `index.html`; muốn dời ghim trên bản đồ thì sửa `places` trong `map.js`.
 
-Muốn sửa câu hỏi của bài kiểm tra thì sửa trong trang giáo viên, mục Ngân hàng câu hỏi. Các file trong `db/cau-hoi-kiem-tra/` chỉ dùng để nạp câu mới: câu đã có trong cơ sở dữ liệu (nhận theo `id`) thì `npm run db:seed` giữ nguyên, kể cả khi thầy cô đã sửa. Số câu mỗi đề đặt ở `QUIZ_MCQ_COUNT`; muốn thêm câu tự luận cho AI chấm thì đặt `QUIZ_ESSAY_COUNT` lớn hơn 0.
+Muốn sửa câu hỏi của bài kiểm tra thì sửa trong trang giáo viên, mục Ngân hàng câu hỏi. Các file trong `db/cau-hoi-kiem-tra/` chỉ dùng để nạp câu mới: câu đã có trong cơ sở dữ liệu (nhận theo `id`) thì `npm run db:seed` giữ nguyên, kể cả khi thầy cô đã sửa. Số câu mỗi đề đặt ở `QUIZ_MCQ_COUNT`.
 
 ## Hành trình khám phá lịch sử
 
@@ -104,7 +104,7 @@ Sửa file `assets/data/hanh-trinh/<mã di tích>.json` rồi tải lại trang 
 2. `map.js`: thêm tọa độ vào `places`.
 3. `assets/data/hanh-trinh/`: chép một file `.json` có sẵn thành `<mã>.json` rồi thay nội dung; thêm di tích vào `sites` của `index.json` theo đúng thứ tự trên trang, và vào `stops` của tuyến nếu có.
 4. `db/cau-hoi-kiem-tra/<mã>.json`: 30 câu của bài kiểm tra.
-5. Chạy `npm test`. Vài test ghi sẵn số lượng (7 di tích, 70 câu ôn tập, 210 câu trắc nghiệm, 15 mục, 11 ảnh): sửa theo số mới. Test đạt thì chạy `npm run db:seed`.
+5. Chạy `npm test`. Vài test ghi sẵn số lượng (7 di tích, 210 câu trắc nghiệm, 15 mục, 11 ảnh): sửa theo số mới. Test đạt thì chạy `npm run db:seed`.
 
 Thẻ ở trang chủ, ghim bản đồ, ô dấu ấn, điểm tối đa và mã QR tự có thêm di tích mới. Riêng mốc sao của ba huy hiệu đặt cố định ở `BADGES` trong `web/journey-store.js`.
 
@@ -128,7 +128,7 @@ Nếu máy báo "Không mở được cổng 3000", đổi `PORT` trong `.env` (
 
 ## AI ngoại tuyến (không cần khóa API)
 
-Chatbot, chấm tự luận và soạn câu trắc nghiệm chạy được bằng mô hình ngôn ngữ đặt ngay trên máy chủ, không cần Internet và không tốn phí.
+Chatbot và phần soạn câu trắc nghiệm chạy được bằng mô hình ngôn ngữ đặt ngay trên máy chủ, không cần Internet và không tốn phí.
 
 1. Tải mô hình (một lần, 4,6 GB): `npm run ai:model`. Tải dở thì chạy lại lệnh để tải tiếp.
 2. Chạy `npm start`. Cửa sổ máy chủ hiện "AI ngoại tuyến sẵn sàng" là dùng được.
@@ -145,8 +145,7 @@ Khi không có `ANTHROPIC_API_KEY`, máy chủ tự dùng tệp `.gguf` trong `m
 Cần biết trước khi dùng trong lớp:
 
 - Máy chỉ trả lời **một câu mỗi lúc**, các bạn khác xếp hàng và thấy số câu đứng trước. Quá 8 câu chờ thì chatbot báo bận. Cả lớp hỏi cùng lúc thì nên dùng Claude.
-- Nếu bật câu tự luận (`QUIZ_ESSAY_COUNT=2`): chấm một bài hai câu mất khoảng 40 giây. Quá 45 giây thì học sinh nhận điểm trắc nghiệm trước, điểm tự luận tự cập nhật sau. Tắt máy chủ giữa chừng thì câu đó chuyển sang chờ thầy cô chấm.
-- Mô hình nhỏ chấm điểm kém ổn định hơn Claude; thầy cô nên xem lại điểm tự luận và duyệt kỹ câu trắc nghiệm nháp.
+- Câu trắc nghiệm do AI soạn chỉ là bản nháp, thầy cô duyệt kỹ rồi mới cho dùng.
 - Gói Free của Render không đủ bộ nhớ để chạy mô hình này, nên bản trên mạng vẫn cần `ANTHROPIC_API_KEY`.
 
 ## Đưa lên mạng (gợi ý miễn phí)
@@ -180,7 +179,6 @@ Ngoài ra: gom ghim bằng Leaflet.markercluster (khớp với mục v0.9 trong 
 - Khóa `ANTHROPIC_API_KEY` chỉ nằm trong biến môi trường của máy chủ, không có trong mã trang hay repo. File `.env` đã nằm trong `.gitignore`.
 - Chatbot giới hạn 20 câu hỏi / 10 phút / IP, câu hỏi tối đa 500 ký tự. Nên đặt thêm hạn mức chi tiêu hằng tháng trong Claude Console.
 - Không thu họ tên học sinh; bài kiểm tra không gắn với ai. Mã lớp và số thứ tự chỉ dùng khi học sinh tự ghi điểm lên Bảng vàng. Nhật ký chatbot dùng mã phiên ngẫu nhiên.
-- Điểm tự luận do AI chấm là tham khảo; giáo viên sửa được trong trang giáo viên.
 - Đổi `CLAUDE_MODEL=claude-haiku-5-5` để giảm chi phí khoảng 6 lần nếu chất lượng đủ dùng.
 
 ## Kiểm thử
@@ -190,8 +188,8 @@ Ngoài ra: gom ghim bằng Leaflet.markercluster (khớp với mục v0.9 trong 
 - Hành trình khám phá lịch sử: dữ liệu bảy di tích đủ phần và đúng dạng, ảnh có thật, manh mối và tuyến trỏ đúng chỗ;
 - điểm, sao, dấu ấn, huy hiệu tính đúng; Bảng vàng xếp hạng, giữ mức cao nhất, ẩn và xóa được (chạy trên cơ sở dữ liệu tạm, không có PostgreSQL thì bỏ qua);
 - bài kiểm tra: mỗi di tích đủ 30 câu, đề rút ngẫu nhiên 10 câu, không lộ đáp án, chấm đúng điểm;
-- đọc 7 di tích, 70 câu ôn tập và nguồn kiến thức từ `index.html`;
+- đọc 7 di tích và nguồn kiến thức từ `index.html`;
 - trang nhẹ, không còn ảnh base64, mọi ảnh và file trang cần đều có trong repo;
 - mỗi di tích có nút "Xem trên bản đồ" và tọa độ trong `map.js`, ranh giới tỉnh hợp lệ và bao trọn các ghim;
 - máy chủ phục vụ trang, nén gzip, và không lộ `.env`, `server/`, `db/`, `models/`;
-- AI ngoại tuyến: tìm đúng đoạn tài liệu (kể cả gõ không dấu), hàng chờ, hủy câu hỏi, chấm muộn (dùng bộ máy giả, không cần tải mô hình).
+- AI ngoại tuyến: tìm đúng đoạn tài liệu (kể cả gõ không dấu), hàng chờ, hủy câu hỏi, soạn câu trắc nghiệm (dùng bộ máy giả, không cần tải mô hình).

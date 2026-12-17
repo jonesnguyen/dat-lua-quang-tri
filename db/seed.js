@@ -1,19 +1,15 @@
-// Nạp 7 di tích, 70 câu hỏi ôn tập (tự luận) lấy thẳng từ index.html
-// và ngân hàng câu hỏi của bài kiểm tra (30 câu trắc nghiệm mỗi di tích, dùng được ngay): npm run db:seed
+// Nạp 7 di tích lấy từ index.html và ngân hàng câu hỏi của bài kiểm tra (30 câu trắc nghiệm mỗi di tích, dùng được ngay): npm run db:seed
 // Câu trắc nghiệm mới thêm vào Hành trình khám phá lịch sử được nạp ở dạng bản nháp, chờ giáo viên duyệt.
 // Chạy lại nhiều lần không bị trùng.
 import { pool, withTransaction } from "../server/db.js";
-import { readIndexHtml, extractMonuments, extractReviewQuestions, readJourneyQuestions, readTestQuestions, isMainModule } from "../server/site.js";
+import { readIndexHtml, extractMonuments, readJourneyQuestions, readTestQuestions, isMainModule } from "../server/site.js";
 
 export async function seed() {
-  const html = readIndexHtml();
-  const monuments = extractMonuments(html);
-  const questions = extractReviewQuestions(html);
+  const monuments = extractMonuments(readIndexHtml());
   const bank = readTestQuestions();
   const inBank = new Set(bank.map((q) => `${q.monument_id}|${q.prompt}`));
   const journey = readJourneyQuestions().filter((q) => !inBank.has(`${q.monument_id}|${q.prompt}`));
   let bankAdded = 0;
-  let added = 0;
   let drafts = 0;
   await withTransaction(async (db) => {
     for (const m of monuments) {
@@ -22,15 +18,6 @@ export async function seed() {
          ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, region = EXCLUDED.region, sort_order = EXCLUDED.sort_order`,
         [m.id, m.name, m.region, m.sort_order],
       );
-    }
-    for (const q of questions) {
-      const r = await db.query(
-        `INSERT INTO questions (monument_id, kind, prompt, status, source)
-         VALUES ($1, 'essay', $2, 'approved', 'site')
-         ON CONFLICT (monument_id, kind, prompt) DO NOTHING`,
-        [q.monument_id, q.prompt],
-      );
-      added += r.rowCount;
     }
     // Câu của bài kiểm tra. Cơ sở dữ liệu nạp từ trước có sẵn 9 câu mỗi di tích ở dạng nháp 3 lựa chọn, trùng lời với câu ở đây:
     // câu chưa ai đụng tới thì thay bằng bản 4 lựa chọn và cho dùng; câu thầy cô đã duyệt, sửa hoặc ẩn thì giữ nguyên, chỉ gắn mã.
@@ -60,13 +47,13 @@ export async function seed() {
       drafts += r.rowCount;
     }
   });
-  return { monuments: monuments.length, questions: questions.length, added, bank: bank.length, bankAdded, journey: journey.length, drafts };
+  return { monuments: monuments.length, bank: bank.length, bankAdded, journey: journey.length, drafts };
 }
 
 if (isMainModule(import.meta.url)) {
   try {
     const r = await seed();
-    console.log(`Di tích: ${r.monuments}. Câu hỏi ôn tập trên trang: ${r.questions}, thêm mới: ${r.added}.`);
+    console.log(`Di tích: ${r.monuments}.`);
     console.log(`Câu trắc nghiệm của bài kiểm tra: ${r.bank}, thêm mới: ${r.bankAdded}.`);
     if (r.journey) console.log(`Câu của hành trình chưa có trong bài kiểm tra: ${r.journey}, thêm bản nháp chờ duyệt: ${r.drafts}.`);
   } catch (err) {

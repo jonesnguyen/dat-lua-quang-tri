@@ -65,15 +65,12 @@ export const config = {
   // Trên card đồ họa tích hợp Intel (Vulkan), tắt flash attention nhanh hơn gần gấp đôi.
   localFlashAttention: process.env.LOCAL_AI_FLASH_ATTENTION === "true",
   localMaxQueue: int("LOCAL_AI_MAX_QUEUE", 8),
-  // Nộp bài: chờ AI chấm tự luận tối đa chừng này giây, quá thì trả kết quả trước, AI chấm xong sẽ tự cập nhật điểm.
-  gradeWaitMs: int("GRADE_WAIT_SECONDS", 45) * 1000,
   teacherPassword: process.env.TEACHER_PASSWORD || "",
   // Nguồn được phép gọi API (khi trang tĩnh vẫn ở GitHub Pages). Cách nhau bằng dấu phẩy.
   allowedOrigins: (process.env.ALLOWED_ORIGINS || "https://nguyenlam-011.github.io")
     .split(",").map((s) => s.trim()).filter(Boolean),
   chatLimitPer10Min: int("CHAT_LIMIT_PER_10_MIN", 20),
-  // Mỗi đề: 10 câu trắc nghiệm rút ngẫu nhiên, máy chấm ngay. Đặt QUIZ_ESSAY_COUNT lớn hơn 0 nếu muốn thêm câu tự luận cho AI chấm.
+  // Mỗi đề: 10 câu trắc nghiệm rút ngẫu nhiên, máy chấm ngay.
   quizMcqCount: int("QUIZ_MCQ_COUNT", 10),
-  quizEssayCount: int("QUIZ_ESSAY_COUNT", 0),
   trustProxy: process.env.TRUST_PROXY === "true",
 };

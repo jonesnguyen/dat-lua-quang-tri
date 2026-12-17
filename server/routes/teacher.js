@@ -3,9 +3,9 @@ import crypto from "node:crypto";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { config } from "../config.js";
-import { query, withTransaction } from "../db.js";
+import { query } from "../db.js";
 import { draftMcqs, reloadKnowledge, aiInfo, AiUnavailableError } from "../ai.js";
-import { recomputeAttempt, loadResult } from "./quiz.js";
+import { loadResult } from "./quiz.js";
 import { seed } from "../../db/seed.js";
 
 export const teacherRouter = Router();
@@ -32,9 +32,7 @@ teacherRouter.get("/overview", wrap(async (_req, res) => {
   const r = await query(`SELECT
       (SELECT COUNT(*) FROM questions WHERE kind='mcq'   AND status='approved')::int AS mcq_approved,
       (SELECT COUNT(*) FROM questions WHERE kind='mcq'   AND status='draft')::int    AS mcq_draft,
-      (SELECT COUNT(*) FROM questions WHERE kind='essay' AND status='approved')::int AS essay_approved,
       (SELECT COUNT(*) FROM attempts WHERE submitted_at IS NOT NULL)::int AS attempts,
-      (SELECT COUNT(*) FROM attempt_answers WHERE grading_status='pending')::int AS pending_essays,
       (SELECT COUNT(*) FROM chat_logs)::int AS chats,
       (SELECT COUNT(DISTINCT session_id) FROM chat_logs)::int AS chat_sessions`);
   const ai = aiInfo();
@@ -61,8 +59,7 @@ teacherRouter.get("/attempts", wrap(async (req, res) => {
   const monument = typeof req.query.monument === "string" && req.query.monument ? req.query.monument : null;
   const r = await query(
     `SELECT a.id, a.monument_id, m.name AS monument_name, a.submitted_at,
-            a.mcq_correct, a.mcq_total, a.essay_score, a.essay_max, a.score10,
-            (SELECT COUNT(*) FROM attempt_answers x WHERE x.attempt_id = a.id AND x.grading_status = 'pending')::int AS pending
+            a.mcq_correct, a.mcq_total, a.score10
        FROM attempts a LEFT JOIN monuments m ON m.id = a.monument_id
       WHERE a.submitted_at IS NOT NULL AND ($1::text IS NULL OR a.monument_id = $1)
       ORDER BY a.submitted_at DESC LIMIT 500`,
@@ -76,26 +73,6 @@ teacherRouter.get("/attempts/:id", wrap(async (req, res) => {
   const r = await loadResult(req.params.id);
   if (!r) return res.status(404).json({ error: "Không tìm thấy bài." });
   res.json(r);
-}));
-
-teacherRouter.patch("/answers/:attemptId/:questionId", wrap(async (req, res) => {
-  const p = z.object({ teacherScore: z.number().int().min(0).max(8).nullable() }).safeParse(req.body);
-  if (!p.success || !/^[0-9a-f-]{36}$/i.test(req.params.attemptId)) return res.status(400).json({ error: "Điểm phải từ 0 đến 8." });
-  const result = await withTransaction(async (db) => {
-    const u = await db.query(
-      `UPDATE attempt_answers
-          SET teacher_score = $3,
-              grading_status = CASE WHEN $3::int IS NULL THEN (CASE WHEN ai_total IS NULL THEN 'pending' ELSE 'ai' END) ELSE 'teacher' END
-        WHERE attempt_id = $1 AND question_id = $2
-          AND question_id IN (SELECT id FROM questions WHERE kind = 'essay')
-        RETURNING 1`,
-      [req.params.attemptId, Number(req.params.questionId), p.data.teacherScore],
-    );
-    if (!u.rowCount) return null;
-    return recomputeAttempt(db, req.params.attemptId);
-  });
-  if (!result) return res.status(404).json({ error: "Không tìm thấy câu tự luận này." });
-  res.json(result);
 }));
 
 // ----- Ngân hàng câu hỏi -----
@@ -112,14 +89,13 @@ teacherRouter.get("/questions", wrap(async (req, res) => {
 
 const QuestionBody = z.object({
   monumentId: z.string().max(40).nullable().optional(),
-  kind: z.enum(["mcq", "essay"]),
+  kind: z.literal("mcq"),
   prompt: z.string().trim().min(5).max(1000),
   choices: z.array(z.string().trim().min(1).max(300)).min(2).max(6).nullable().optional(),
   answerIndex: z.number().int().min(0).max(5).nullable().optional(),
   explanation: z.string().trim().max(1500).nullable().optional(),
-  referenceAnswer: z.string().trim().max(3000).nullable().optional(),
   status: z.enum(["draft", "approved", "archived"]).default("approved"),
-}).refine((q) => q.kind !== "mcq" || (q.choices && q.answerIndex != null && q.answerIndex < q.choices.length), {
+}).refine((q) => q.choices && q.answerIndex != null && q.answerIndex < q.choices.length, {
   message: "Câu trắc nghiệm cần các lựa chọn và đáp án đúng.",
 });
 
@@ -128,10 +104,9 @@ teacherRouter.post("/questions", wrap(async (req, res) => {
   if (!p.success) return res.status(400).json({ error: p.error.issues[0]?.message || "Câu hỏi không hợp lệ." });
   const q = p.data;
   const r = await query(
-    `INSERT INTO questions (monument_id, kind, prompt, choices, answer_index, explanation, reference_answer, status, source)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'teacher') RETURNING *`,
-    [q.monumentId || null, q.kind, q.prompt, q.kind === "mcq" ? JSON.stringify(q.choices) : null,
-      q.kind === "mcq" ? q.answerIndex : null, q.explanation || null, q.referenceAnswer || null, q.status],
+    `INSERT INTO questions (monument_id, kind, prompt, choices, answer_index, explanation, status, source)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,'teacher') RETURNING *`,
+    [q.monumentId || null, q.kind, q.prompt, JSON.stringify(q.choices), q.answerIndex, q.explanation || null, q.status],
   );
   res.status(201).json(r.rows[0]);
 }));
@@ -142,9 +117,8 @@ teacherRouter.put("/questions/:id", wrap(async (req, res) => {
   const q = p.data;
   const r = await query(
     `UPDATE questions SET monument_id=$2, kind=$3, prompt=$4, choices=$5, answer_index=$6, explanation=$7,
-            reference_answer=$8, status=$9, updated_at=now() WHERE id=$1 RETURNING *`,
-    [Number(req.params.id), q.monumentId || null, q.kind, q.prompt, q.kind === "mcq" ? JSON.stringify(q.choices) : null,
-      q.kind === "mcq" ? q.answerIndex : null, q.explanation || null, q.referenceAnswer || null, q.status],
+            status=$8, updated_at=now() WHERE id=$1 RETURNING *`,
+    [Number(req.params.id), q.monumentId || null, q.kind, q.prompt, JSON.stringify(q.choices), q.answerIndex, q.explanation || null, q.status],
   );
   if (!r.rowCount) return res.status(404).json({ error: "Không tìm thấy câu hỏi." });
   res.json(r.rows[0]);
@@ -220,7 +194,7 @@ teacherRouter.get("/chat-logs", wrap(async (req, res) => {
   res.json({ logs: r.rows });
 }));
 
-// Sau khi sửa index.html hoặc thêm file vào knowledge/: nạp lại nguồn chatbot và câu hỏi ôn tập.
+// Sau khi sửa index.html, thêm file vào knowledge/ hoặc thêm câu vào db/cau-hoi-kiem-tra/: nạp lại nguồn chatbot và câu hỏi.
 teacherRouter.post("/reload", wrap(async (_req, res) => {
   const chars = reloadKnowledge();
   const s = await seed();

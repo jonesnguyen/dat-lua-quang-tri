@@ -1,12 +1,12 @@
 // AI ngoại tuyến: mô hình ngôn ngữ dạng GGUF chạy ngay trong máy chủ bằng node-llama-cpp (llama.cpp),
 // không cần Internet hay khóa API. Có card đồ họa (Vulkan/CUDA/Metal) thì dùng, không thì chạy bằng CPU.
-// Mỗi lúc chỉ tính một yêu cầu, các yêu cầu khác xếp hàng: hỏi đáp trước, soạn câu hỏi sau, chấm bài cuối cùng.
+// Mỗi lúc chỉ tính một yêu cầu, các yêu cầu khác xếp hàng: hỏi đáp trước, soạn câu hỏi sau.
 import fs from "node:fs";
 import path from "node:path";
 import { config } from "./config.js";
 import { AiUnavailableError, AiBusyError } from "./ai-errors.js";
 
-const PRIORITY = { chat: 0, draft: 1, grade: 2 };
+const PRIORITY = { chat: 0, draft: 1 };
 
 let state = "idle"; // idle | loading | ready | error
 let device = "";
@@ -217,7 +217,7 @@ async function pump() {
 
 /**
  * Xếp một yêu cầu vào hàng chờ của AI ngoại tuyến.
- * kind: chat | draft | grade (thứ tự ưu tiên). onWait(n): báo còn n yêu cầu đứng trước.
+ * kind: chat | draft (thứ tự ưu tiên). onWait(n): báo còn n yêu cầu đứng trước.
  */
 export function runLocal(kind, params, { signal, onWait } = {}) {
   if (signal?.aborted) return Promise.reject(abortError());

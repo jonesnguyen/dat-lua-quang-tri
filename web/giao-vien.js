@@ -4,7 +4,6 @@
   const TOKEN_KEY = "dlqt-teacher";
   let token = sessionStorage.getItem(TOKEN_KEY) || "";
   let monuments = [];
-  let rubric = [];
   const tab = $("#tab");
 
   const api = (path, opts = {}) => rawApi("/api/teacher" + path, { ...opts, token }).catch((e) => {
@@ -31,7 +30,7 @@
   async function start() {
     $("#login").classList.add("hidden"); $("#app").classList.remove("hidden"); $("#logout").classList.remove("hidden");
     const d = await rawApi("/api/monuments");
-    monuments = d.monuments; rubric = d.rubric;
+    monuments = d.monuments;
     open("overview");
   }
 
@@ -52,18 +51,17 @@
     tab.innerHTML = `
       <div class="row">
         <div class="card"><div class="muted">Trắc nghiệm đã duyệt</div><div class="score"><span class="big" style="font-size:44px">${o.mcq_approved}</span></div><div class="muted">${o.mcq_draft} câu nháp chờ duyệt</div></div>
-        <div class="card"><div class="muted">Câu tự luận</div><div class="score"><span class="big" style="font-size:44px">${o.essay_approved}</span></div></div>
-        <div class="card"><div class="muted">Lượt làm bài</div><div class="score"><span class="big" style="font-size:44px">${o.attempts}</span></div><div class="muted">${o.pending_essays} câu tự luận chờ chấm tay</div></div>
+        <div class="card"><div class="muted">Lượt làm bài</div><div class="score"><span class="big" style="font-size:44px">${o.attempts}</span></div></div>
         <div class="card"><div class="muted">Câu hỏi chatbot</div><div class="score"><span class="big" style="font-size:44px">${o.chats}</span></div><div class="muted">${o.chat_sessions} phiên</div></div>
       </div>
       <div class="card">AI: <strong>${!o.aiEnabled ? "chưa bật (cần ANTHROPIC_API_KEY, hoặc tệp mô hình .gguf trong thư mục models/)"
         : o.aiProvider === "local" ? `${esc(o.model)} · ngoại tuyến, chạy trên máy chủ (${esc(o.aiState === "ready" ? o.aiDevice : { loading: "đang nạp mô hình", error: "lỗi nạp mô hình, xem cửa sổ máy chủ", idle: "chưa nạp" }[o.aiState] || o.aiState)})`
           : `${esc(o.model)} · Claude`}</strong>
-        <p class="muted">Sau khi sửa nội dung index.html hoặc thêm tài liệu vào thư mục knowledge/, bấm nút dưới để chatbot dùng nội dung mới và cập nhật câu hỏi ôn tập.</p>
+        <p class="muted">Sau khi sửa nội dung index.html, thêm tài liệu vào thư mục knowledge/ hoặc thêm câu vào db/cau-hoi-kiem-tra/, bấm nút dưới để chatbot và bài kiểm tra dùng nội dung mới.</p>
         <button class="btn small ghost" id="reload">Nạp lại nội dung trang</button> <span id="reload-msg" class="muted"></span></div>`;
     $("#reload").onclick = async () => {
       const r = await api("/reload", { method: "POST" });
-      $("#reload-msg").textContent = `Đã nạp ${r.knowledgeChars.toLocaleString("vi-VN")} ký tự, ${r.questions} câu ôn tập (${r.added} câu mới), ${r.bank} câu của bài kiểm tra (${r.bankAdded} câu mới)${r.drafts ? `, ${r.drafts} câu nháp mới từ Hành trình khám phá lịch sử, chờ duyệt ở Ngân hàng câu hỏi` : ""}.`;
+      $("#reload-msg").textContent = `Đã nạp ${r.knowledgeChars.toLocaleString("vi-VN")} ký tự, ${r.bank} câu của bài kiểm tra (${r.bankAdded} câu mới)${r.drafts ? `, ${r.drafts} câu nháp mới từ Hành trình khám phá lịch sử, chờ duyệt ở Ngân hàng câu hỏi` : ""}.`;
     };
   }
 
@@ -73,57 +71,41 @@
     tab.innerHTML = `
       <div class="card"><label for="a-mon">Lọc theo di tích</label><select id="a-mon"><option value="">Tất cả</option>${monuments.map((m) => `<option value="${esc(m.id)}" ${m.id === mon ? "selected" : ""}>${esc(m.name)}</option>`).join("")}</select>
         <p><button class="btn small ghost" id="csv">Tải bảng điểm CSV</button></p></div>
-      <table class="list"><thead><tr><th>Thời gian</th><th>Di tích</th><th>Trắc nghiệm</th><th>Tự luận</th><th>Điểm/10</th><th></th></tr></thead>
+      <table class="list"><thead><tr><th>Thời gian</th><th>Di tích</th><th>Số câu đúng</th><th>Điểm/10</th><th></th></tr></thead>
       <tbody>${list.map((a) => `<tr><td>${fmt(a.submitted_at)}</td><td>${esc(a.monument_name || "Tổng hợp")}</td>
-        <td>${a.mcq_correct}/${a.mcq_total}</td><td>${a.essay_score}/${a.essay_max}${a.pending ? ' <span class="badge wait">chờ chấm</span>' : ""}</td>
-        <td><strong>${a.score10 ?? "…"}</strong></td><td><button class="btn small ghost" data-open="${a.id}">Xem</button></td></tr>`).join("") || '<tr><td colspan="6" class="muted">Chưa có bài nộp.</td></tr>'}</tbody></table>
+        <td>${a.mcq_correct}/${a.mcq_total}</td>
+        <td><strong>${a.score10 ?? "…"}</strong></td><td><button class="btn small ghost" data-open="${a.id}">Xem</button></td></tr>`).join("") || '<tr><td colspan="5" class="muted">Chưa có bài nộp.</td></tr>'}</tbody></table>
       <div id="detail"></div>`;
     $("#a-mon").onchange = (e) => attempts(e.target.value).catch((er) => showErr(er.message));
     $("#csv").onclick = () => {
-      const rows = [["thoi_gian", "di_tich", "trac_nghiem_dung", "trac_nghiem_tong", "tu_luan", "tu_luan_toi_da", "diem_10"],
-        ...list.map((a) => [fmt(a.submitted_at), a.monument_name || "Tổng hợp", a.mcq_correct, a.mcq_total, a.essay_score, a.essay_max, a.score10 ?? ""])];
+      const rows = [["thoi_gian", "di_tich", "so_cau_dung", "so_cau", "diem_10"],
+        ...list.map((a) => [fmt(a.submitted_at), a.monument_name || "Tổng hợp", a.mcq_correct, a.mcq_total, a.score10 ?? ""])];
       const csv = "\ufeff" + rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
       const link = document.createElement("a");
       link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
       link.download = `bang-diem-${mon || "tat-ca"}.csv`;
       link.click();
     };
-    tab.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => attemptDetail(b.dataset.open, mon)));
+    tab.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => attemptDetail(b.dataset.open)));
   }
 
-  async function attemptDetail(id, mon) {
+  async function attemptDetail(id) {
     const r = await api(`/attempts/${id}`);
     const box = $("#detail");
     box.innerHTML = `<h2>Bài làm · ${esc(r.monumentName || "Tổng hợp")} — ${r.score.score10 ?? "…"}/10</h2>` +
-      r.questions.map((q, i) => q.kind === "mcq"
-        ? `<div class="card"><div class="q-num">Câu ${i + 1} · Trắc nghiệm ${q.is_correct ? '<span class="badge ok">Đúng</span>' : '<span class="badge no">Sai</span>'}</div><p class="q-text">${esc(q.prompt)}</p>
-            <p class="muted">Chọn: ${q.choice_index == null ? "(bỏ trống)" : esc(q.choices[q.choice_index])} · Đáp án: ${esc(q.choices[q.answer_index])}</p></div>`
-        : `<div class="card"><div class="q-num">Câu ${i + 1} · Tự luận</div><p class="q-text">${esc(q.prompt)}</p>
-            <p style="white-space:pre-wrap">${esc(q.essay_text || "(bỏ trống)")}</p>
-            ${q.ai_scores ? `<table class="rubric">${rubric.map((c) => `<tr><td>${esc(c.label)}</td><td>${q.ai_scores[c.key] ?? 0}/2</td></tr>`).join("")}<tr><td><strong>AI chấm</strong></td><td>${q.ai_total}/8</td></tr></table>` : '<p><span class="badge wait">AI chưa chấm được</span></p>'}
-            ${q.ai_feedback ? `<div class="explain">${md(q.ai_feedback)}</div>` : ""}
-            <div class="row" style="align-items:end;margin-top:10px"><div><label for="ts${q.id}">Điểm thầy cô (0–8, để trống = dùng điểm AI)</label>
-              <input id="ts${q.id}" type="number" min="0" max="8" value="${q.teacher_score ?? ""}"></div>
-              <div><button class="btn small" data-score="${q.id}">Lưu điểm</button></div></div></div>`).join("");
-    box.querySelectorAll("[data-score]").forEach((b) => (b.onclick = async () => {
-      const v = $(`#ts${b.dataset.score}`).value;
-      try {
-        await api(`/answers/${id}/${b.dataset.score}`, { method: "PATCH", body: { teacherScore: v === "" ? null : Number(v) } });
-        await attempts(mon); await attemptDetail(id, mon);
-      } catch (e) { showErr(e.message); }
-    }));
+      r.questions.map((q, i) => `<div class="card"><div class="q-num">Câu ${i + 1} ${q.is_correct ? '<span class="badge ok">Đúng</span>' : '<span class="badge no">Sai</span>'}</div><p class="q-text">${esc(q.prompt)}</p>
+            <p class="muted">Chọn: ${q.choice_index == null ? "(bỏ trống)" : esc(q.choices[q.choice_index])} · Đáp án: ${esc(q.choices[q.answer_index])}</p></div>`).join("");
     box.scrollIntoView({ behavior: "smooth" });
   }
 
   // ---------- Câu hỏi ----------
-  async function questions(filter = { status: "draft", kind: "mcq", monument: "" }) {
-    const qs = new URLSearchParams(filter).toString();
+  async function questions(filter = { status: "draft", monument: "" }) {
+    const qs = new URLSearchParams({ ...filter, kind: "mcq" }).toString();
     const { questions: list } = await api(`/questions?${qs}`);
     const opt = (v, cur, label) => `<option value="${v}" ${v === cur ? "selected" : ""}>${label}</option>`;
     tab.innerHTML = `
       <div class="card"><div class="row">
         <div><label for="f-status">Trạng thái</label><select id="f-status">${opt("draft", filter.status, "Nháp chờ duyệt")}${opt("approved", filter.status, "Đã duyệt")}${opt("archived", filter.status, "Đã ẩn")}${opt("", filter.status, "Tất cả")}</select></div>
-        <div><label for="f-kind">Loại</label><select id="f-kind">${opt("mcq", filter.kind, "Trắc nghiệm")}${opt("essay", filter.kind, "Tự luận")}${opt("", filter.kind, "Tất cả")}</select></div>
         <div><label for="f-mon">Di tích</label><select id="f-mon">${opt("", filter.monument, "Tất cả")}${monuments.map((m) => opt(m.id, filter.monument, esc(m.name))).join("")}</select></div>
       </div></div>
       <div class="card"><strong>AI soạn nháp câu trắc nghiệm</strong>
@@ -135,21 +117,21 @@
       <div id="editor"></div>
       <h2>${list.length} câu hỏi</h2>
       ${list.map((q) => `<div class="card" data-id="${q.id}">
-        <div class="q-num">${esc(q.monument_name || "Chung")} · ${q.kind === "mcq" ? "Trắc nghiệm" : "Tự luận"} · ${{ draft: "Nháp", approved: "Đã duyệt", archived: "Đã ẩn" }[q.status]} · nguồn: ${{ site: "trang web", ai: "AI soạn", teacher: "giáo viên" }[q.source]}</div>
+        <div class="q-num">${esc(q.monument_name || "Chung")} · ${{ draft: "Nháp", approved: "Đã duyệt", archived: "Đã ẩn" }[q.status]} · nguồn: ${{ site: "trang web", ai: "AI soạn", teacher: "giáo viên" }[q.source]}</div>
         <p class="q-text">${esc(q.prompt)}</p>
-        ${q.kind === "mcq" ? q.choices.map((c, j) => `<div class="choice ${j === q.answer_index ? "correct" : ""}">${"ABCDEF"[j]}. ${esc(c)}</div>`).join("") : ""}
+        ${q.choices.map((c, j) => `<div class="choice ${j === q.answer_index ? "correct" : ""}">${"ABCDEF"[j]}. ${esc(c)}</div>`).join("")}
         ${q.explanation ? `<div class="explain">${md(q.explanation)}</div>` : ""}
         <p>${q.status !== "approved" ? `<button class="btn small" data-st="approved">Duyệt</button>` : ""}
            ${q.status !== "archived" ? `<button class="btn small ghost" data-st="archived">Ẩn</button>` : ""}
            <button class="btn small ghost" data-edit>Sửa</button></p></div>`).join("")}`;
-    const refilter = () => questions({ status: $("#f-status").value, kind: $("#f-kind").value, monument: $("#f-mon").value }).catch((e) => showErr(e.message));
-    ["#f-status", "#f-kind", "#f-mon"].forEach((s) => ($(s).onchange = refilter));
+    const refilter = () => questions({ status: $("#f-status").value, monument: $("#f-mon").value }).catch((e) => showErr(e.message));
+    ["#f-status", "#f-mon"].forEach((s) => ($(s).onchange = refilter));
     $("#d-go").onclick = async () => {
       $("#d-go").disabled = true; $("#d-msg").textContent = "AI đang soạn, khoảng 20–60 giây (AI ngoại tuyến: 1–3 phút cho 5 câu)…";
       try {
         const r = await api("/questions/draft", { method: "POST", body: { monumentId: $("#d-mon").value, count: Number($("#d-count").value) || 5 } });
         $("#d-msg").textContent = `Đã thêm ${r.questions.length} câu nháp.`;
-        await questions({ status: "draft", kind: "mcq", monument: $("#d-mon").value });
+        await questions({ status: "draft", monument: $("#d-mon").value });
       } catch (e) { $("#d-msg").textContent = e.message; } finally { const b = $("#d-go"); if (b) b.disabled = false; }
     };
     $("#add").onclick = () => editor(null, refilter);
@@ -166,29 +148,23 @@
     const box = $("#editor");
     const ch = q?.choices || ["", "", "", ""];
     box.innerHTML = `<form class="card" id="qform"><h2 style="margin-top:0">${q ? "Sửa câu hỏi" : "Câu hỏi mới"}</h2>
-      <div class="row"><div><label for="e-kind">Loại</label><select id="e-kind"><option value="mcq">Trắc nghiệm</option><option value="essay">Tự luận</option></select></div>
-        <div><label for="e-mon">Di tích</label><select id="e-mon"><option value="">Chung</option>${monuments.map((m) => `<option value="${m.id}">${esc(m.name)}</option>`).join("")}</select></div>
+      <div class="row"><div><label for="e-mon">Di tích</label><select id="e-mon"><option value="">Chung</option>${monuments.map((m) => `<option value="${m.id}">${esc(m.name)}</option>`).join("")}</select></div>
         <div><label for="e-st">Trạng thái</label><select id="e-st"><option value="approved">Đã duyệt</option><option value="draft">Nháp</option><option value="archived">Ẩn</option></select></div></div>
       <label for="e-prompt">Câu hỏi</label><textarea id="e-prompt" required>${esc(q?.prompt || "")}</textarea>
-      <div id="e-mcq">${ch.map((c, j) => `<label class="choice"><input type="radio" name="e-ans" value="${j}" ${q?.answer_index === j ? "checked" : ""}> <input type="text" class="e-choice" value="${esc(c)}" placeholder="Lựa chọn ${"ABCD"[j]}"></label>`).join("")}
-        <p class="muted">Đánh dấu ô tròn ở đáp án đúng.</p></div>
-      <label for="e-exp">Giải thích / đáp án gợi ý</label><textarea id="e-exp">${esc(q?.explanation || q?.reference_answer || "")}</textarea>
+      ${ch.map((c, j) => `<label class="choice"><input type="radio" name="e-ans" value="${j}" ${q?.answer_index === j ? "checked" : ""}> <input type="text" class="e-choice" value="${esc(c)}" placeholder="Lựa chọn ${"ABCD"[j]}"></label>`).join("")}
+      <p class="muted">Đánh dấu ô tròn ở đáp án đúng.</p>
+      <label for="e-exp">Giải thích</label><textarea id="e-exp">${esc(q?.explanation || "")}</textarea>
       <p><button class="btn" type="submit">Lưu</button> <button class="btn ghost" type="button" id="e-cancel">Hủy</button></p></form>`;
-    $("#e-kind").value = q?.kind || "mcq";
     $("#e-mon").value = q?.monument_id || "";
     $("#e-st").value = q?.status || "approved";
-    const toggle = () => ($("#e-mcq").style.display = $("#e-kind").value === "mcq" ? "" : "none");
-    $("#e-kind").onchange = toggle; toggle();
     $("#e-cancel").onclick = () => (box.innerHTML = "");
     $("#qform").onsubmit = async (e) => {
       e.preventDefault();
-      const kind = $("#e-kind").value;
       const choices = [...box.querySelectorAll(".e-choice")].map((i) => i.value.trim()).filter(Boolean);
       const ans = box.querySelector("input[name=e-ans]:checked");
       const body = {
-        kind, monumentId: $("#e-mon").value || null, status: $("#e-st").value, prompt: $("#e-prompt").value,
-        choices: kind === "mcq" ? choices : null, answerIndex: kind === "mcq" && ans ? Number(ans.value) : null,
-        explanation: kind === "mcq" ? $("#e-exp").value : null, referenceAnswer: kind === "essay" ? $("#e-exp").value : null,
+        kind: "mcq", monumentId: $("#e-mon").value || null, status: $("#e-st").value, prompt: $("#e-prompt").value,
+        choices, answerIndex: ans ? Number(ans.value) : null, explanation: $("#e-exp").value,
       };
       try {
         await api(q ? `/questions/${q.id}` : "/questions", { method: q ? "PUT" : "POST", body });
