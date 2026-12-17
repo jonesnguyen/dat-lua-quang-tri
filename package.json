@@ -1,0 +1,32 @@
+{
+  "name": "dat-lua-quang-tri",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Triển lãm số Đất lửa Quảng Trị: bản đồ di tích, chatbot AI, bài kiểm tra tự chấm (Node.js + PostgreSQL)",
+  "type": "module",
+  "main": "server/index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "db:init": "node db/init.js",
+    "db:seed": "node db/seed.js",
+    "ai:model": "node scripts/tai-mo-hinh.js",
+    "test": "node --test test/*.test.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
+    "compression": "^1.8.2",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "optionalDependencies": {
+    "node-llama-cpp": "3.22.2"
+  }
+}

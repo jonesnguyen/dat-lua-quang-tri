@@ -1,0 +1,111 @@
+{
+  "id": "thanh-co",
+  "name": "Thành cổ Quảng Trị",
+  "short": "Thành cổ",
+  "rank": "Di tích quốc gia đặc biệt",
+  "tagline": "81 ngày đêm thà hy sinh chứ không chịu mất thành",
+  "place": "Trung tâm phường Quảng Trị, bên bờ sông Thạch Hãn, tỉnh Quảng Trị",
+  "hero": {
+    "image": "assets/images/thanh-co.webp",
+    "alt": "Thành cổ Quảng Trị nhìn từ trên cao, hình vuông, hào nước và những lối đi cắt qua thảm cây xanh",
+    "caption": "Mặt bằng thành hôm nay"
+  },
+  "stats": [
+    { "value": "81", "label": "Ngày đêm" },
+    { "value": ">328.000 tấn", "label": "Bom đạn" },
+    { "value": "2013", "label": "Quốc gia đặc biệt" }
+  ],
+  "story": {
+    "video": null,
+    "scenes": [
+      {
+        "kicker": "1809",
+        "title": "Tòa thành thời Nguyễn",
+        "text": "Năm 1809, thành Quảng Trị được đắp bằng đất. Năm 1837, vua Minh Mạng cho xây lại bằng gạch nung theo lối Vauban kết hợp thành trì nhà Nguyễn: chu vi 2.160 m, bốn cổng và hào nước bao quanh.",
+        "say": "Năm 1809, thành Quảng Trị được đắp bằng đất. Năm 1837, vua Minh Mạng cho xây lại bằng gạch nung theo lối Vô-băng kết hợp thành trì nhà Nguyễn: chu vi hai nghìn một trăm sáu mươi mét, bốn cổng và hào nước bao quanh.",
+        "image": "assets/images/thanh-co.webp"
+      },
+      {
+        "kicker": "28/6/1972",
+        "title": "81 ngày đêm",
+        "text": "Trong Chiến dịch Hè 1972, Thành cổ trở thành tâm điểm của cuộc chiến đấu 81 ngày đêm, từ 28/6 đến 16/9/1972.",
+        "say": "Trong Chiến dịch Hè 1972, Thành cổ trở thành tâm điểm của cuộc chiến đấu 81 ngày đêm, từ 28 tháng 6 đến 16 tháng 9 năm 1972."
+      },
+      {
+        "kicker": "328.000 tấn",
+        "title": "Tọa độ lửa",
+        "text": "Trên vùng đất chưa đầy 3 km², hơn 328.000 tấn bom đạn trút xuống, tương đương sức nổ của 7 quả bom nguyên tử Hiroshima.",
+        "say": "Trên vùng đất chưa đầy ba ki-lô-mét vuông, hơn ba trăm hai mươi tám nghìn tấn bom đạn trút xuống, tương đương sức nổ của bảy quả bom nguyên tử Hi-rô-si-ma."
+      },
+      {
+        "kicker": "Tuổi đôi mươi",
+        "title": "Thà hy sinh chứ không chịu mất thành",
+        "text": "Những người lính tuổi mười tám, đôi mươi từ mọi miền Tổ quốc bám trụ từng tấc đất, mảng tường đến hơi thở cuối cùng. Nhiều người hy sinh mà không để lại tên tuổi."
+      },
+      {
+        "kicker": "27/7",
+        "title": "Hoa đăng trên sông Thạch Hãn",
+        "text": "Hằng năm vào dịp 27/7, hàng vạn người về Thành cổ dâng hương, thắp nến tri ân và thả hoa đăng trên sông Thạch Hãn. Thành cổ là di tích quốc gia đặc biệt từ năm 2013.",
+        "say": "Hằng năm vào dịp 27 tháng 7, hàng vạn người về Thành cổ dâng hương, thắp nến tri ân và thả hoa đăng trên sông Thạch Hãn. Thành cổ là di tích quốc gia đặc biệt từ năm 2013.",
+        "image": "assets/images/thanh-co.webp"
+      }
+    ]
+  },
+  "timeline": [
+    { "year": 1809, "when": "Năm 1809", "title": "Đắp thành bằng đất", "text": "Năm Gia Long thứ 8, thành được đắp bằng đất làm trung tâm hành chính, chính trị và quân sự của tỉnh Quảng Trị." },
+    { "year": 1837, "when": "Năm 1837", "title": "Xây lại bằng gạch", "text": "Dưới triều Minh Mạng, thành được xây lại bằng gạch nung theo kiến trúc phòng thủ Vauban kết hợp nghệ thuật thành trì nhà Nguyễn. Tường thành chu vi 2.160 m, cao hơn 4 m, 4 cổng Tiền, Hậu, Tả, Hữu và hào nước bao quanh." },
+    { "year": 1972.49, "when": "28/6/1972", "title": "Bắt đầu 81 ngày đêm", "text": "Trong Chiến dịch Hè 1972, Thành cổ trở thành tâm điểm cuộc chiến đấu 81 ngày đêm giữa Quân Giải phóng Nhân dân Việt Nam và quân đội Mỹ – Sài Gòn." },
+    { "year": 1972.6, "end": 1972.7, "when": "Mùa hè 1972", "title": "Tọa độ lửa", "text": "Vùng đất chưa đầy 3 km² hứng hơn 328.000 tấn bom đạn, tương đương 7 quả bom nguyên tử Hiroshima. Những người lính tuổi mười tám, đôi mươi bám trụ từng tấc đất." },
+    { "year": 1972.71, "when": "16/9/1972", "title": "Kết thúc 81 ngày đêm", "text": "Cuộc chiến đấu 81 ngày đêm khép lại. Nhiều người lính hy sinh hòa mình vào lòng đất mẹ mà không để lại tên tuổi." },
+    { "year": 1973, "when": "Năm 1973", "title": "Hiệp định Paris", "text": "Cuộc chiến đấu 81 ngày đêm góp phần quan trọng làm thay đổi cục diện chiến trường, buộc Mỹ phải ký Hiệp định Paris chấm dứt chiến tranh, lập lại hòa bình ở Việt Nam." },
+    { "year": 2013.94, "when": "9/12/2013", "title": "Quốc gia đặc biệt", "text": "Xếp hạng Di tích quốc gia đặc biệt theo Quyết định số 2383/QĐ-TTg." }
+  ],
+  "mystery": {
+    "question": "Cuộc chiến đấu 81 ngày đêm tác động thế nào tới cuộc chiến tranh?",
+    "intro": "81 ngày đêm trên một vùng đất chưa đầy 3 km². Hãy tìm 3 manh mối về thời gian, sức tàn phá và ý chí của người lính để kết nối với một sự kiện năm 1973.",
+    "clues": [
+      { "id": "thoi-gian", "label": "Thời gian", "text": "Từ 28/6 đến 16/9/1972, trong Chiến dịch Hè 1972.", "foundIn": ["timeline:2"] },
+      { "id": "bom-dan", "label": "Sức tàn phá", "text": "Hơn 328.000 tấn bom đạn trên vùng đất chưa đầy 3 km², tương đương 7 quả bom Hiroshima.", "foundIn": ["story:2", "timeline:3"] },
+      { "id": "y-chi", "label": "Ý chí", "text": "Người lính tuổi đôi mươi bám trụ từng tấc đất với ý chí “Thà hy sinh chứ không chịu mất thành”.", "foundIn": ["story:3"] }
+    ],
+    "choices": [
+      "Chấm dứt ngay chiến tranh trong năm 1972",
+      "Dẫn tới việc chia cắt đất nước ở vĩ tuyến 17",
+      "Góp phần thay đổi cục diện chiến trường, buộc Mỹ ký Hiệp định Paris năm 1973"
+    ],
+    "answer": 2,
+    "explain": "Tài liệu viết: cuộc chiến đấu 81 ngày đêm đã góp phần quan trọng làm thay đổi cục diện chiến trường, buộc Mỹ phải ký Hiệp định Paris năm 1973. Vĩ tuyến 17 là giới tuyến từ Hiệp định Giơ-ne-vơ năm 1954."
+  },
+  "cards": [
+    { "kind": "Kiến trúc", "title": "Vauban và nhà Nguyễn", "text": "Năm 1837, thành xây lại bằng gạch nung theo lối phòng thủ Vauban châu Âu kết hợp thành trì truyền thống nhà Nguyễn; 4 cổng Tiền, Hậu, Tả, Hữu." },
+    { "kind": "Con số", "title": "7 quả bom Hiroshima", "text": "Sức nổ của hơn 328.000 tấn bom đạn trút xuống Thành cổ trong 81 ngày đêm." },
+    { "kind": "Nghi lễ", "title": "Hoa đăng sông Thạch Hãn", "text": "Hằng năm dịp 27/7, hàng vạn người thắp nến tri ân và thả hoa đăng tưởng niệm các anh hùng liệt sĩ." },
+    { "kind": "Công trình", "title": "Đài tưởng niệm trung tâm", "text": "Thiết kế theo triết lý âm dương bát quái, là ngôi mộ chung linh thiêng của hàng nghìn liệt sĩ." }
+  ],
+  "quiz": {
+    "level1": [
+      { "q": "Thành cổ Quảng Trị được đắp lần đầu vào năm nào?", "choices": ["1837", "1809", "1918"], "answer": 1, "explain": "Năm 1809 (Gia Long thứ 8) thành được đắp bằng đất; năm 1837 xây lại bằng gạch." },
+      { "q": "Cuộc chiến đấu bảo vệ Thành cổ năm 1972 kéo dài bao lâu?", "choices": ["81 ngày đêm", "21 năm", "9 năm"], "answer": 0, "explain": "81 ngày đêm, từ 28/6 đến 16/9/1972." },
+      { "q": "Thành cổ nằm bên bờ sông nào?", "choices": ["Sông Bến Hải", "Sông Gianh", "Sông Thạch Hãn"], "answer": 2, "explain": "Thành cổ nằm bên bờ sông Thạch Hãn, nơi thả hoa đăng tri ân." },
+      { "q": "Thành có mấy cổng chính?", "choices": ["2 cổng", "4 cổng: Tiền, Hậu, Tả, Hữu", "8 cổng"], "answer": 1, "explain": "Tường thành có 4 cổng chính: Tiền, Hậu, Tả, Hữu." },
+      { "q": "Vua nào cho xây lại thành bằng gạch năm 1837?", "choices": ["Minh Mạng", "Gia Long", "Tự Đức"], "answer": 0, "explain": "Năm 1837 dưới triều vua Minh Mạng." }
+    ],
+    "pairs": [
+      { "a": "1809", "b": "đắp thành bằng đất" },
+      { "a": "1837", "b": "xây lại bằng gạch nung" },
+      { "a": "2.160 m", "b": "chu vi tường thành" },
+      { "a": "27/7", "b": "thắp nến, thả hoa đăng tri ân" }
+    ],
+    "level3": [
+      { "q": "Con số “7 quả bom Hiroshima” giúp người đọc hiểu điều gì?", "choices": ["Số trận đánh trong 81 ngày đêm", "Số cổng của Thành cổ", "Sức tàn phá khủng khiếp của hơn 328.000 tấn bom đạn trên vùng đất chưa đầy 3 km²"], "answer": 2, "explain": "Phép so sánh giúp hình dung sức nổ của lượng bom đạn trút xuống một vùng đất rất nhỏ." },
+      { "q": "Hoạt động nào hằng năm thể hiện lòng tri ân với các chiến sĩ Thành cổ?", "choices": ["Thắp nến và thả hoa đăng trên sông Thạch Hãn dịp 27/7", "Lễ hội Thống nhất non sông ngày 30/4", "Lễ xuất quân tại vực Sỉa Trâu"], "answer": 0, "explain": "Dịp 27/7, hàng vạn người về Thành cổ dâng hương, thắp nến, thả hoa đăng. Lễ hội 30/4 tổ chức ở Hiền Lương – Bến Hải." },
+      { "q": "Kiến trúc Thành cổ thời Minh Mạng kết hợp những gì?", "choices": ["Kiến trúc Chăm với kiến trúc Pháp", "Kiến trúc phòng thủ Vauban châu Âu với nghệ thuật thành trì truyền thống nhà Nguyễn", "Kiến trúc hầm ba tầng như địa đạo"], "answer": 1, "explain": "Thành được xây bằng gạch nung theo kiến trúc Vauban kết hợp nghệ thuật thành trì nhà Nguyễn." }
+    ]
+  },
+  "askAI": [
+    "Vì sao nói 81 ngày đêm góp phần buộc Mỹ ký Hiệp định Paris?",
+    "Đài tưởng niệm trung tâm Thành cổ có ý nghĩa gì?",
+    "Thành cổ Quảng Trị được xây theo kiến trúc nào?"
+  ],
+  "source": "Tài liệu Giáo dục địa phương tỉnh Quảng Trị lớp 11"
+}

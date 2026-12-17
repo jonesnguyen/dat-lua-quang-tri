@@ -1,0 +1,110 @@
+{
+  "id": "hien-luong",
+  "name": "Đôi bờ Hiền Lương – Bến Hải",
+  "short": "Hiền Lương",
+  "rank": "Di tích quốc gia đặc biệt",
+  "tagline": "Đôi bờ giới tuyến, một khát vọng thống nhất",
+  "place": "Khu vực trung tâm cầu Hiền Lương, xã Bến Hải, tỉnh Quảng Trị",
+  "hero": {
+    "image": "assets/images/hien-luong.webp",
+    "alt": "Cầu Hiền Lương bắc qua sông Bến Hải, cột cờ đỏ sao vàng và tượng đài bên quần thể hình tròn",
+    "caption": "Đôi bờ và nhịp cầu"
+  },
+  "stats": [
+    { "value": "21", "label": "Năm chia cắt" },
+    { "value": "34,5 m", "label": "Cột cờ bờ Bắc" },
+    { "value": "2013", "label": "Quốc gia đặc biệt" }
+  ],
+  "story": {
+    "video": null,
+    "scenes": [
+      {
+        "kicker": "20/7/1954",
+        "title": "Giới tuyến tạm thời",
+        "text": "Hiệp định Giơ-ne-vơ được ký ngày 20/7/1954. Sông Bến Hải ở vĩ tuyến 17 trở thành giới tuyến quân sự tạm thời, hẹn tổng tuyển cử thống nhất đất nước vào tháng 7/1956.",
+        "say": "Hiệp định Giơ-ne-vơ được ký ngày 20 tháng 7 năm 1954. Sông Bến Hải ở vĩ tuyến 17 trở thành giới tuyến quân sự tạm thời, hẹn tổng tuyển cử thống nhất đất nước vào tháng 7 năm 1956.",
+        "image": "assets/images/hien-luong.webp"
+      },
+      {
+        "kicker": "21 năm",
+        "title": "Đôi bờ chia cắt",
+        "text": "Sự phá hoại của Mỹ và chính quyền Sài Gòn khiến tổng tuyển cử không diễn ra. Vĩ tuyến 17 thành ranh giới chia cắt hai miền suốt 21 năm (1954–1975); đôi bờ là nơi đấu tranh chính trị, quân sự, ngoại giao quyết liệt.",
+        "say": "Sự phá hoại của Mỹ và chính quyền Sài Gòn khiến tổng tuyển cử không diễn ra. Vĩ tuyến 17 thành ranh giới chia cắt hai miền suốt 21 năm, từ 1954 đến 1975. Đôi bờ là nơi đấu tranh chính trị, quân sự, ngoại giao quyết liệt."
+      },
+      {
+        "kicker": "34,5 m",
+        "title": "Cuộc chiến màu cờ",
+        "text": "Quân dân Vĩnh Linh ở bờ Bắc kiên cường giữ màu cờ. Cột cờ Hiền Lương liên tục được nâng từ 12 m lên 34,5 m, lá cờ đỏ sao vàng rộng 108 m².",
+        "say": "Quân dân Vĩnh Linh ở bờ Bắc kiên cường giữ màu cờ. Cột cờ Hiền Lương liên tục được nâng từ 12 mét lên ba mươi tư phẩy năm mét, lá cờ đỏ sao vàng rộng 108 mét vuông."
+      },
+      {
+        "kicker": "33 chiếc loa",
+        "title": "Cuộc chiến âm thanh",
+        "text": "Giàn loa phóng thanh bờ Bắc gồm 33 chiếc phát đi tiếng nói chính nghĩa, kêu gọi đồng bào miền Nam và đập tan luận điệu xuyên tạc của giàn loa đối phương ở bờ Nam."
+      },
+      {
+        "kicker": "30/4",
+        "title": "Khát vọng thống nhất",
+        "text": "Cây cầu sắt Hiền Lương là nhân chứng của nỗi đau chia cắt. Hằng năm vào ngày 30/4, Lễ hội Thống nhất non sông lại diễn ra bên đôi bờ.",
+        "say": "Cây cầu sắt Hiền Lương là nhân chứng của nỗi đau chia cắt. Hằng năm vào ngày 30 tháng 4, Lễ hội Thống nhất non sông lại diễn ra bên đôi bờ.",
+        "image": "assets/images/hien-luong.webp"
+      }
+    ]
+  },
+  "timeline": [
+    { "year": 1954.55, "when": "20/7/1954", "title": "Hiệp định Giơ-ne-vơ", "text": "Nước Việt Nam tạm thời bị chia cắt thành hai miền. Sông Bến Hải tại vĩ tuyến 17 được chọn làm giới tuyến quân sự tạm thời." },
+    { "year": 1956.5, "when": "Tháng 7/1956", "title": "Tổng tuyển cử bị phá hoại", "text": "Theo hiệp định, tổng tuyển cử thống nhất đất nước sẽ diễn ra vào tháng 7/1956, nhưng sự can thiệp và phá hoại của Mỹ cùng chính quyền Sài Gòn đã ngăn cản." },
+    { "year": 1958, "end": 1975, "when": "1954–1975", "title": "Cuộc chiến màu cờ", "text": "Cột cờ Hiền Lương ở bờ Bắc liên tục được nâng cao từ 12 m lên 34,5 m, lá cờ đỏ sao vàng rộng 108 m², khẳng định chủ quyền và niềm tin chiến thắng." },
+    { "year": 1960, "end": 1975, "when": "1954–1975", "title": "Cuộc chiến âm thanh", "text": "Giàn loa phóng thanh bờ Bắc gồm 33 chiếc phát đi tiếng nói chính nghĩa, đáp trả giàn loa đối phương ở bờ Nam." },
+    { "year": 1975, "when": "Năm 1975", "title": "Khép lại 21 năm chia cắt", "text": "Vĩ tuyến 17 thôi là ranh giới chia cắt hai miền sau 21 năm (1954–1975)." },
+    { "year": 2013.94, "when": "9/12/2013", "title": "Quốc gia đặc biệt", "text": "Xếp hạng Di tích quốc gia đặc biệt theo Quyết định số 2383/QĐ-TTg." }
+  ],
+  "mystery": {
+    "question": "Vì sao cột cờ Hiền Lương liên tục được nâng cao?",
+    "intro": "Từ 12 m lên 34,5 m, cột cờ bờ Bắc cứ cao dần. Hãy tìm 3 manh mối về giới tuyến, cuộc đấu tranh trên đôi bờ và cuộc chiến âm thanh.",
+    "clues": [
+      { "id": "gioi-tuyen", "label": "Giới tuyến", "text": "Sông Bến Hải ở vĩ tuyến 17 chỉ là giới tuyến tạm thời, nhưng thành ranh giới chia cắt hai miền suốt 21 năm.", "foundIn": ["timeline:0", "story:1"] },
+      { "id": "doi-bo", "label": "Đôi bờ", "text": "Đôi bờ là nơi đấu tranh chính trị, quân sự và ngoại giao gay go giữa quân dân bờ Bắc và chính quyền đối phương ở bờ Nam.", "foundIn": ["story:1"] },
+      { "id": "am-thanh", "label": "Âm thanh", "text": "Giàn loa 33 chiếc ở bờ Bắc phát tiếng nói chính nghĩa, đáp trả giàn loa đối phương.", "foundIn": ["timeline:3", "story:3"] }
+    ],
+    "choices": [
+      "Để làm hải đăng chỉ đường cho tàu thuyền",
+      "Để khẳng định chủ quyền và niềm tin chiến thắng trong cuộc đấu tranh trên đôi bờ",
+      "Để đánh dấu biên giới với nước láng giềng"
+    ],
+    "answer": 1,
+    "explain": "Cột cờ là một mặt trận của cuộc đấu tranh trên đôi bờ giới tuyến. Tài liệu viết: cột cờ được nâng từ 12 m lên 34,5 m, lá cờ rộng 108 m², khẳng định chủ quyền và niềm tin chiến thắng."
+  },
+  "cards": [
+    { "kind": "Hiện vật", "title": "Cầu sắt Hiền Lương", "text": "Nhân chứng lịch sử phản ánh nỗi đau chia cắt và ý chí kiên cường chống giặc ngoại xâm." },
+    { "kind": "Hiện vật", "title": "Lá cờ 108 m²", "text": "Lá cờ đỏ sao vàng trên cột cờ cao 34,5 m ở bờ Bắc." },
+    { "kind": "Công trình", "title": "Tượng đài Khát vọng thống nhất", "text": "Cùng cầu, cột cờ và nhà liên hợp đứng trên đôi bờ giới tuyến." },
+    { "kind": "Lễ hội", "title": "Thống nhất non sông", "text": "Tổ chức vào ngày 30/4 hằng năm, thu hút hàng vạn nhân dân và du khách." }
+  ],
+  "quiz": {
+    "level1": [
+      { "q": "Giới tuyến quân sự tạm thời năm 1954 nằm ở vĩ tuyến nào?", "choices": ["Vĩ tuyến 16", "Vĩ tuyến 17", "Vĩ tuyến 18"], "answer": 1, "explain": "Sông Bến Hải tại vĩ tuyến 17." },
+      { "q": "Hiệp định Giơ-ne-vơ được ký vào ngày nào?", "choices": ["20/7/1954", "30/4/1975", "19/5/1959"], "answer": 0, "explain": "Ngày 20/7/1954." },
+      { "q": "Cột cờ Hiền Lương được nâng lên cao bao nhiêu mét?", "choices": ["12 m", "108 m", "34,5 m"], "answer": 2, "explain": "Từ 12 m lên 34,5 m; 108 m² là diện tích lá cờ." },
+      { "q": "Giàn loa phóng thanh bờ Bắc gồm bao nhiêu chiếc?", "choices": ["17", "33", "34"], "answer": 1, "explain": "33 chiếc loa." },
+      { "q": "Lễ hội Thống nhất non sông diễn ra vào ngày nào hằng năm?", "choices": ["27/7", "19/5", "30/4"], "answer": 2, "explain": "Ngày 30/4. Ngày 27/7 là dịp thắp nến tri ân ở Thành cổ." }
+    ],
+    "pairs": [
+      { "a": "12 m → 34,5 m", "b": "chiều cao cột cờ bờ Bắc" },
+      { "a": "108 m²", "b": "diện tích lá cờ đỏ sao vàng" },
+      { "a": "33", "b": "số chiếc loa trong giàn loa bờ Bắc" },
+      { "a": "7/1956", "b": "thời điểm hẹn tổng tuyển cử thống nhất" }
+    ],
+    "level3": [
+      { "q": "Vì sao cầu Hiền Lương được gọi là “nhân chứng lịch sử”?", "choices": ["Vì cây cầu chứng kiến nỗi đau chia cắt và ý chí đấu tranh thống nhất suốt 21 năm", "Vì cây cầu do Pháp xây năm 1918", "Vì cây cầu là điểm xuất phát của Đường Trường Sơn"], "answer": 0, "explain": "Cầu Hiền Lương phản ánh nỗi đau chia cắt và ý chí kiên cường. Năm 1918 là năm xây bến phà Gianh số 1; Đường Trường Sơn xuất phát từ Khe Hó." },
+      { "q": "Theo Hiệp định Giơ-ne-vơ, vĩ tuyến 17 lẽ ra chỉ là giới tuyến tạm thời đến khi nào?", "choices": ["Đến năm 1975", "Vĩnh viễn", "Đến cuộc tổng tuyển cử thống nhất dự kiến tháng 7/1956"], "answer": 2, "explain": "Hiệp định quy định tổng tuyển cử thống nhất vào tháng 7/1956, nhưng bị Mỹ và chính quyền Sài Gòn phá hoại." },
+      { "q": "Di tích nào nằm ở bờ Bắc giới tuyến, nơi người dân đào làng hầm để “một tấc không đi, một li không rời”?", "choices": ["Thành cổ Quảng Trị", "Địa đạo Vịnh Mốc (Vĩnh Linh)", "Hang Tám Cô"], "answer": 1, "explain": "Vĩnh Linh ở bờ Bắc sông Bến Hải; quân dân Vĩnh Linh đào hệ thống làng hầm, trong đó có địa đạo Vịnh Mốc." }
+    ]
+  },
+  "askAI": [
+    "Cuộc chiến màu cờ trên sông Bến Hải diễn ra như thế nào?",
+    "Vì sao tổng tuyển cử năm 1956 không diễn ra?",
+    "Lễ hội Thống nhất non sông có ý nghĩa gì?"
+  ],
+  "source": "Tài liệu Giáo dục địa phương tỉnh Quảng Trị lớp 11"
+}

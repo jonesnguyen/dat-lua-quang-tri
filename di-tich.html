@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hành trình khám phá lịch sử — Đất lửa Quảng Trị</title>
+  <meta name="description" content="Hành trình khám phá lịch sử, chương trình Nhà sử học trẻ Quảng Trị: câu chuyện có thuyết minh, dòng thời gian, giải mã manh mối, thử thách ba cấp và Dấu ấn lịch sử.">
+  <meta name="theme-color" content="#17100e">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%238d2424' width='32' height='32'/%3E%3Crect fill='%23c6ae80' x='14' y='4' width='4' height='24'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="web/journey.css">
+  <link rel="stylesheet" href="web/chat.css">
+</head>
+<body class="jr-page" data-chat-link-base="./">
+  <a class="jr-skip" href="#jr-app">Đi tới nội dung</a>
+  <header class="jr-top">
+    <a class="jr-brand" href="./"><span class="jr-brand-mark" aria-hidden="true"></span><span><strong>Đất lửa Quảng Trị</strong><small>Nhà sử học trẻ Quảng Trị</small></span></a>
+    <nav class="jr-top-nav" aria-label="Điều hướng">
+      <a href="./#hanh-trinh">Triển lãm</a>
+      <a href="di-tich.html">Các di tích</a>
+      <a class="jr-hide-s" href="nha-su-hoc-tre.html#bang-vang">Bảng vàng</a>
+      <a class="jr-chip" href="nha-su-hoc-tre.html" data-mark-chip>Dấu ấn</a>
+    </nav>
+  </header>
+
+  <main id="jr-app" tabindex="-1">
+    <div class="jr-wrap jr-loading" role="status">Đang mở hành trình…</div>
+  </main>
+  <noscript><div class="jr-wrap"><p>Hành trình khám phá lịch sử cần bật JavaScript. Bạn vẫn có thể <a href="./">đọc triển lãm</a>.</p></div></noscript>
+
+  <div class="jr-toasts" id="jr-toasts" role="status" aria-live="polite"></div>
+
+  <script src="web/config.js" defer></script>
+  <script src="web/common.js" defer></script>
+  <script src="web/journey-store.js" defer></script>
+  <script src="web/journey.js" defer></script>
+  <!-- Hướng dẫn viên AI (cần máy chủ Node.js); trang vẫn chạy đầy đủ khi chưa có máy chủ -->
+  <script src="web/chat.js" defer></script>
+</body>
+</html>

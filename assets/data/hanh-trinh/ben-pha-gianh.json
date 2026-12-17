@@ -1,0 +1,108 @@
+{
+  "id": "ben-pha-gianh",
+  "name": "Bến phà Gianh",
+  "short": "Phà Gianh",
+  "rank": "Di tích quốc gia",
+  "tagline": "Yết hầu giao thông trên dòng sông Gianh",
+  "place": "Sông Gianh, nối bờ Bắc (phường Bắc Gianh) và bờ Nam (xã Bắc Trạch), tỉnh Quảng Trị",
+  "hero": {
+    "figure": "2.191",
+    "unit": "trận đánh phá từ 1965 đến cuối 1972"
+  },
+  "stats": [
+    { "value": "2.191", "label": "Trận đánh phá" },
+    { "value": "1,1 tấn", "label": "Bom trên mỗi m² mặt nước" },
+    { "value": "1998", "label": "Xếp hạng" }
+  ],
+  "story": {
+    "video": null,
+    "scenes": [
+      {
+        "kicker": "Thế kỷ XVII",
+        "title": "Dòng sông giới tuyến",
+        "text": "Sông Gianh từng là ranh giới phân tranh Trịnh – Nguyễn suốt hơn một thế kỷ rưỡi. Nhiều thế kỷ sau, bến phà Gianh nằm lại trên đúng mạch giao thông ấy.",
+        "say": "Sông Gianh từng là ranh giới phân tranh Trịnh, Nguyễn suốt hơn một thế kỷ rưỡi. Nhiều thế kỷ sau, bến phà Gianh nằm lại trên đúng mạch giao thông ấy."
+      },
+      {
+        "kicker": "Yết hầu",
+        "title": "Nối hậu phương với tiền tuyến",
+        "text": "Trong kháng chiến chống Mỹ, Bến phà Gianh và Cảng Gianh là vị trí “yết hầu” giao thông nối hậu phương lớn miền Bắc với tiền tuyến lớn miền Nam. Từ Cảng Gianh, những chuyến tàu không số ra khơi."
+      },
+      {
+        "kicker": "5/8/1964",
+        "title": "Chiến thắng trận đầu",
+        "text": "Ngày 5/8/1964, Mỹ mở chiến dịch “Mũi tên xuyên” đánh phá Cảng Gianh và bến phà. Hải quân Nhân dân Việt Nam cùng quân dân Quảng Bình bắn cháy máy bay Mỹ, giành chiến thắng trận đầu.",
+        "say": "Ngày 5 tháng 8 năm 1964, Mỹ mở chiến dịch Mũi tên xuyên đánh phá Cảng Gianh và bến phà. Hải quân Nhân dân Việt Nam cùng quân dân Quảng Bình bắn cháy máy bay Mỹ, giành chiến thắng trận đầu."
+      },
+      {
+        "kicker": "2.191",
+        "title": "Bám phà, bám sông",
+        "text": "Từ năm 1965 đến cuối năm 1972, phà Gianh hứng chịu 2.191 trận đánh phá; bình quân mỗi mét vuông mặt nước chịu 1,1 tấn bom. Quân dân vẫn kiên cường bám phà, bám sông.",
+        "say": "Từ năm 1965 đến cuối năm 1972, phà Gianh hứng chịu 2191 trận đánh phá. Bình quân mỗi mét vuông mặt nước chịu một phẩy một tấn bom. Quân dân vẫn kiên cường bám phà, bám sông."
+      },
+      {
+        "kicker": "Hôm nay",
+        "title": "Công viên tưởng niệm",
+        "text": "Bến phà Gianh là di tích quốc gia từ năm 1998. Khu Bến phà Gianh II được nâng cấp thành công viên tưởng niệm rộng 3 ha, có đền thờ, nhà trưng bày và mô hình tàu không số bằng gỗ chạy buồm.",
+        "say": "Bến phà Gianh là di tích quốc gia từ năm 1998. Khu Bến phà Gianh hai được nâng cấp thành công viên tưởng niệm rộng ba héc-ta, có đền thờ, nhà trưng bày và mô hình tàu không số bằng gỗ chạy buồm."
+      }
+    ]
+  },
+  "timeline": [
+    { "year": 1650, "when": "Thế kỷ XVII", "title": "Ranh giới Trịnh – Nguyễn", "text": "Sông Gianh là ranh giới phân tranh Trịnh – Nguyễn suốt hơn một thế kỷ rưỡi." },
+    { "year": 1918, "when": "Năm 1918", "title": "Bến phà số 1", "text": "Chính quyền Pháp xây bến phà số 1 trên sông Gianh." },
+    { "year": 1960, "when": "Năm 1960", "title": "Bến phà số 2", "text": "Bến phà số 2 được xây dựng." },
+    { "year": 1964.6, "when": "5/8/1964", "title": "Chiến thắng trận đầu", "text": "Mỹ dựng lên “Sự kiện Vịnh Bắc Bộ”, mở chiến dịch “Mũi tên xuyên” đánh phá Cảng Gianh và Bến phà Gianh. Hải quân Nhân dân Việt Nam phối hợp với quân dân Quảng Bình bắn cháy máy bay Mỹ, bảo vệ an toàn tuyến đường chi viện." },
+    { "year": 1965.6, "when": "5/8/1965", "title": "Thư khen của Bác Hồ", "text": "Chủ tịch Hồ Chí Minh gửi thư khen, biểu dương truyền thống anh hùng của Hải quân Nhân dân Việt Nam." },
+    { "year": 1966, "end": 1972, "when": "1965 – cuối 1972", "title": "2.191 trận đánh phá", "text": "Mỹ đánh phá phà Gianh tổng cộng 2.191 trận lớn nhỏ; bình quân mỗi mét vuông mặt nước chịu 1,1 tấn bom. Cảng Gianh vẫn là nơi xuất phát tàu không số và nơi neo đậu tàu chiến đấu của Hải quân." },
+    { "year": 1998, "when": "Năm 1998", "title": "Di tích quốc gia", "text": "Bến phà Gianh được xếp hạng di tích quốc gia, thuộc hệ thống Di tích Đường Trường Sơn." }
+  ],
+  "mystery": {
+    "question": "Vì sao Mỹ đánh phá phà Gianh tới 2.191 trận?",
+    "intro": "Một con sông, hai bến phà, hơn hai nghìn trận bom. Hãy tìm 3 manh mối về vị trí, đường biển và lực lượng ở Cảng Gianh.",
+    "clues": [
+      { "id": "yet-hau", "label": "Vị trí", "text": "Bến phà Gianh và Cảng Gianh là vị trí “yết hầu” giao thông nối hậu phương lớn miền Bắc với tiền tuyến lớn miền Nam.", "foundIn": ["story:1"] },
+      { "id": "tau-khong-so", "label": "Đường biển", "text": "Cảng Gianh là nơi xuất phát của những chuyến tàu không số trên Đường Hồ Chí Minh trên biển.", "foundIn": ["timeline:5"] },
+      { "id": "hai-quan", "label": "Lực lượng", "text": "Cảng Gianh còn là căn cứ neo đậu tàu chiến đấu của Quân chủng Hải quân Nhân dân Việt Nam.", "foundIn": ["story:2"] }
+    ],
+    "choices": [
+      "Vì sông Gianh là biên giới với nước ngoài",
+      "Vì đây là nơi đóng tàu buôn lớn nhất miền Bắc",
+      "Vì đây là đầu mối chi viện cả đường bộ lẫn đường biển, lại là căn cứ của Hải quân"
+    ],
+    "answer": 2,
+    "explain": "Bến phà và Cảng Gianh là “yết hầu” nối hậu phương với tiền tuyến, là nơi xuất phát tàu không số và nơi neo đậu tàu chiến đấu của Hải quân. Vì vậy Mỹ đánh phá 2.191 trận để cắt tuyến chi viện, còn quân dân bám phà, bám sông để giữ mạch giao thông."
+  },
+  "cards": [
+    { "kind": "Con số", "title": "1,1 tấn bom mỗi m²", "text": "Bình quân mỗi mét vuông mặt nước phà Gianh chịu 1,1 tấn bom trong 2.191 trận đánh phá (1965–1972)." },
+    { "kind": "Hiện vật", "title": "Mô hình tàu không số", "text": "Tàu gỗ chạy bằng buồm, đặt trong công viên tưởng niệm rộng 3 ha cùng đền thờ và nhà trưng bày." },
+    { "kind": "Sự kiện", "title": "Chiến dịch “Mũi tên xuyên”", "text": "Mỹ dựng lên “Sự kiện Vịnh Bắc Bộ” rồi dùng máy bay đánh phá Cảng Gianh và Bến phà Gianh ngày 5/8/1964." },
+    { "kind": "Dòng sông", "title": "Từ ranh giới thành mạch nối", "text": "Thế kỷ XVII, sông Gianh chia cắt Trịnh – Nguyễn. Thời chống Mỹ, bến phà trên sông lại là mạch nối hậu phương với tiền tuyến." }
+  ],
+  "quiz": {
+    "level1": [
+      { "q": "Bến phà Gianh nằm trên dòng sông nào?", "choices": ["Sông Gianh", "Sông Bến Hải", "Sông Thạch Hãn"], "answer": 0, "explain": "Bến phà nằm trên sông Gianh, nối phường Bắc Gianh và xã Bắc Trạch." },
+      { "q": "Sông Gianh từng là ranh giới phân tranh giữa hai thế lực nào?", "choices": ["Lê – Mạc", "Trịnh – Nguyễn", "Tây Sơn – Nguyễn"], "answer": 1, "explain": "Sông Gianh là ranh giới phân tranh Trịnh – Nguyễn suốt hơn một thế kỷ rưỡi." },
+      { "q": "Bến phà số 1 trên sông Gianh do ai xây, vào năm nào?", "choices": ["Nhà Nguyễn, năm 1809", "Quân dân Quảng Bình, năm 1960", "Chính quyền Pháp, năm 1918"], "answer": 2, "explain": "Bến phà số 1 do chính quyền Pháp xây năm 1918; bến phà số 2 xây năm 1960." },
+      { "q": "Từ 1965 đến cuối 1972, phà Gianh hứng chịu bao nhiêu trận đánh phá?", "choices": ["2.191 trận", "1.200 trận", "18.000 trận"], "answer": 0, "explain": "Mỹ đánh phá phà Gianh tổng cộng 2.191 trận lớn nhỏ." },
+      { "q": "Ngày 5/8/1965, Chủ tịch Hồ Chí Minh đã làm gì?", "choices": ["Truyền mệnh lệnh “Thần tốc, thần tốc hơn nữa”", "Gửi thư khen Hải quân Nhân dân Việt Nam", "Phát lệnh khởi nghĩa ở phủ lỵ Quảng Trạch"], "answer": 1, "explain": "Ngày 5/8/1965, Bác Hồ gửi thư khen biểu dương truyền thống anh hùng của Hải quân Nhân dân Việt Nam. Mệnh lệnh thần tốc là của Đại tướng Võ Nguyên Giáp năm 1975." }
+    ],
+    "pairs": [
+      { "a": "1918", "b": "bến phà số 1 do chính quyền Pháp xây" },
+      { "a": "1960", "b": "bến phà số 2 được xây dựng" },
+      { "a": "2.191", "b": "số trận đánh phá từ 1965 đến cuối 1972" },
+      { "a": "3 ha", "b": "công viên tưởng niệm ở Bến phà Gianh II" }
+    ],
+    "level3": [
+      { "q": "Vì sao chiến thắng ngày 5/8/1964 được gọi là “chiến thắng trận đầu”?", "choices": ["Vì là trận đánh trả khi Mỹ mở chiến dịch “Mũi tên xuyên” sau “Sự kiện Vịnh Bắc Bộ”", "Vì là trận mở đầu kháng chiến chống Pháp", "Vì là trận mở màn Chiến dịch Hồ Chí Minh năm 1975"], "answer": 0, "explain": "Mỹ dựng lên “Sự kiện Vịnh Bắc Bộ”, mở chiến dịch “Mũi tên xuyên” đánh phá Cảng Gianh, Bến phà Gianh; Hải quân cùng quân dân Quảng Bình đánh trả, bắn cháy máy bay Mỹ." },
+      { "q": "Nhận định nào đúng khi so sánh vai trò của sông Gianh ở thế kỷ XVII và trong kháng chiến chống Mỹ?", "choices": ["Ở cả hai thời kỳ, sông Gianh đều là biên giới quốc gia", "Thế kỷ XVII là cảng tàu không số, thời chống Mỹ là ranh giới Trịnh – Nguyễn", "Từ ranh giới chia cắt Trịnh – Nguyễn trở thành mạch giao thông nối hậu phương với tiền tuyến"], "answer": 2, "explain": "Cùng một dòng sông: thế kỷ XVII là ranh giới phân tranh, thời chống Mỹ là “yết hầu” giao thông chi viện." },
+      { "q": "Cảng Gianh gắn với Đường Hồ Chí Minh trên biển như thế nào?", "choices": ["Là nơi kết thúc Đường 20 Quyết Thắng", "Là nơi xuất phát của những chuyến tàu không số", "Là nơi đặt giàn loa 33 chiếc"], "answer": 1, "explain": "Cảng Gianh là nơi xuất phát của những chuyến tàu không số (Đường Hồ Chí Minh trên biển)." }
+    ]
+  },
+  "askAI": [
+    "Vì sao Bến phà Gianh được gọi là “yết hầu” giao thông?",
+    "Tàu không số xuất phát từ Cảng Gianh là gì?",
+    "Chiến dịch “Mũi tên xuyên” diễn ra như thế nào?"
+  ],
+  "source": "Tài liệu Giáo dục địa phương tỉnh Quảng Bình lớp 10"
+}

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bài kiểm tra — Đất lửa Quảng Trị</title>
+  <meta name="theme-color" content="#17100e">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%238d2424' width='32' height='32'/%3E%3Crect fill='%23c6ae80' x='14' y='4' width='4' height='24'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="web/app.css">
+</head>
+<body>
+  <header class="top"><strong>Đất lửa Quảng Trị</strong><a href="kiem-tra.html">Chọn di tích</a><a href="./">← Về triển lãm</a></header>
+  <main class="wrap">
+    <p id="loading" class="muted" role="status">Đang tải…</p>
+
+    <section id="setup" class="hidden">
+      <h1>Bài kiểm tra</h1>
+      <p class="lead" id="setup-lead">Chọn một di tích để làm bài. Mỗi đề rút ngẫu nhiên các câu trắc nghiệm trong ngân hàng câu hỏi, gửi bài là có điểm ngay.</p>
+      <p class="error hidden" id="setup-error" role="alert"></p>
+      <ul class="picks" id="picks"></ul>
+      <div id="past"></div>
+    </section>
+
+    <form id="quiz" class="hidden">
+      <h1 id="quiz-title">Bài kiểm tra</h1>
+      <p class="lead" id="quiz-lead"></p>
+      <div id="questions"></div>
+      <p class="error hidden" id="quiz-error" role="alert"></p>
+      <div class="submit-bar">
+        <span id="progress" aria-live="polite"></span>
+        <button class="btn" type="submit" id="submit">Gửi bài</button>
+      </div>
+    </form>
+
+    <section id="result" class="hidden" aria-live="polite"></section>
+  </main>
+  <script src="web/config.js"></script>
+  <script src="web/common.js"></script>
+  <script src="web/kiem-tra.js"></script>
+</body>
+</html>

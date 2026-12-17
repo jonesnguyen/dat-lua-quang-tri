@@ -1,0 +1,14 @@
+# Chạy PostgreSQL trên máy để phát triển: docker compose up -d
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: datlua
+      POSTGRES_PASSWORD: datlua
+      POSTGRES_DB: datlua
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:

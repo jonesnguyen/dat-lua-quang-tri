@@ -1,0 +1,106 @@
+// Tải mô hình AI ngoại tuyến vào thư mục models/ rồi kiểm tra mã băm SHA-256 (tải dở thì chạy lại để tải tiếp).
+//   npm run ai:model               Gemma 4 E4B, 4,6 GB: trả lời tiếng Việt tốt, cần máy 16 GB RAM
+//   npm run ai:model -- nhe        Qwen2.5 1.5B, 1,1 GB: nhanh, hợp máy yếu, tiếng Việt kém hơn
+//   npm run ai:model -- kiem-tra   chỉ kiểm tra mã băm các tệp đã có trong models/
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import { Readable, Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { fileURLToPath } from "node:url";
+
+const DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "models");
+const MODELS = {
+  gemma: {
+    name: "Gemma 4 E4B (Google, giấy phép Apache 2.0)",
+    file: "gemma-4-E4B-it-Q4_0.gguf",
+    url: "https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q4_0.gguf",
+    size: 4590807392,
+    sha256: "a555b900214b477d8880e7832e0b8925e139b0159640036b09fe472b6f2097f2",
+  },
+  nhe: {
+    name: "Qwen2.5 1.5B Instruct (Alibaba, giấy phép Apache 2.0)",
+    file: "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    url: "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    size: 1117320736,
+    sha256: "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+  },
+};
+const gb = (n) => `${(n / 1e9).toFixed(2).replace(".", ",")} GB`;
+
+async function sha256(file) {
+  const hash = crypto.createHash("sha256");
+  await pipeline(fs.createReadStream(file), hash);
+  return hash.digest("hex");
+}
+
+async function verify(m, file) {
+  process.stdout.write(`Kiểm tra mã băm ${path.basename(file)}… `);
+  const ok = (await sha256(file)) === m.sha256;
+  console.log(ok ? "đúng." : "SAI (tệp hỏng hoặc khác bản gốc).");
+  return ok;
+}
+
+async function download(m) {
+  const target = path.join(DIR, m.file);
+  const part = `${target}.part`;
+  if (fs.existsSync(target)) {
+    console.log(`Đã có ${m.file}.`);
+    return verify(m, target);
+  }
+  fs.mkdirSync(DIR, { recursive: true });
+  let start = fs.existsSync(part) ? fs.statSync(part).size : 0;
+  console.log(`Tải ${m.name}: ${gb(m.size)}${start ? `, tải tiếp từ ${gb(start)}` : ""}`);
+  const res = await fetch(m.url, { headers: start ? { Range: `bytes=${start}-` } : {} });
+  if (!res.ok) throw new Error(`Máy chủ trả lỗi ${res.status} ${res.statusText}`);
+  if (start && res.status !== 206) start = 0; // máy chủ không hỗ trợ tải tiếp: tải lại từ đầu
+
+  let done = start;
+  let last = 0;
+  const t0 = Date.now();
+  const progress = new Transform({
+    transform(chunk, _enc, cb) {
+      done += chunk.length;
+      if (Date.now() - last > 1000) {
+        last = Date.now();
+        const speed = (done - start) / 1e6 / Math.max(1, (last - t0) / 1000);
+        process.stdout.write(`\r  ${((100 * done) / m.size).toFixed(1)}% · ${gb(done)} · ${speed.toFixed(1)} MB/s   `);
+      }
+      cb(null, chunk);
+    },
+  });
+  await pipeline(Readable.fromWeb(res.body), progress, fs.createWriteStream(part, { flags: start ? "a" : "w" }));
+  console.log(`\r  Tải xong ${gb(done)}.                         `);
+  if (!(await verify(m, part))) {
+    fs.rmSync(part);
+    throw new Error("Tệp tải về bị hỏng, đã xóa. Chạy lại lệnh để tải lại.");
+  }
+  fs.renameSync(part, target);
+  console.log(`Đã lưu ${path.relative(process.cwd(), target)}. Khởi động lại máy chủ (npm start) để dùng.`);
+  return true;
+}
+
+const arg = (process.argv[2] || "gemma").toLowerCase();
+try {
+  if (arg === "kiem-tra") {
+    let found = 0;
+    for (const m of Object.values(MODELS)) {
+      const file = path.join(DIR, m.file);
+      if (fs.existsSync(file)) { found++; if (!(await verify(m, file))) process.exitCode = 1; }
+    }
+    if (!found) console.log("Thư mục models/ chưa có mô hình nào trong danh sách.");
+  } else if (MODELS[arg]) {
+    if (!(await download(MODELS[arg]))) process.exitCode = 1;
+    const others = fs.readdirSync(DIR).filter((f) => f.endsWith(".gguf"));
+    if (others.length > 1) {
+      console.log(`Thư mục models/ có ${others.length} mô hình; máy chủ dùng tệp đầu tiên theo tên (${others.sort()[0]}).` +
+        " Muốn chọn tệp khác thì đặt LOCAL_MODEL_PATH trong .env.");
+    }
+  } else {
+    console.log("Cách dùng: npm run ai:model [-- nhe | kiem-tra]");
+    process.exitCode = 1;
+  }
+} catch (err) {
+  console.error(`\nKhông tải được mô hình: ${err.message}`);
+  process.exitCode = 1;
+}

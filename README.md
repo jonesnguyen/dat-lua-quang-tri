@@ -1,0 +1,197 @@
+# Đất lửa Quảng Trị — Triển lãm di tích số
+
+Trang triển lãm 7 di tích lịch sử kháng chiến tỉnh Quảng Trị, kèm:
+
+- **Bản đồ di tích**: một bản đồ tổng quan có ranh giới tỉnh sau sáp nhập, gom ghim gần nhau, chỉ đường bằng Google Maps. Ở mỗi di tích có nút "Xem trên bản đồ" để bay tới đúng ghim.
+- **Hành trình khám phá lịch sử** (`/di-tich.html`): mỗi di tích là bốn chặng gồm câu chuyện có thuyết minh, dòng thời gian, giải mã bí ẩn từ ba manh mối và trò chơi ba cấp.
+- **Nhà sử học trẻ Quảng Trị** (`/nha-su-hoc-tre.html`): Dấu ấn lịch sử, Huy hiệu nhà sử học trẻ, Bảng vàng tuổi trẻ Quảng Trị, tuyến khám phá và chứng nhận in được.
+- **Mã QR tại di tích** (`/ma-qr.html`): in mã đặt ở từng điểm; học sinh quét là mở đúng hành trình và được ghi nhận đã đến tận nơi.
+- **Chatbot AI "Hướng dẫn viên Đất lửa"**: học sinh hỏi đáp về sự kiện, di tích; AI chỉ trả lời dựa trên nội dung trang và luôn chỉ mục để đọc thêm.
+- **Bài kiểm tra từng di tích** (`/kiem-tra.html`): mỗi di tích có 30 câu trắc nghiệm, mỗi đề rút ngẫu nhiên 10 câu, gửi bài là máy chủ chấm ngay (đáp án không gửi xuống trình duyệt trước khi nộp). Không cần mã lớp hay số thứ tự.
+- **Trang giáo viên** (`/giao-vien.html`): xem kết quả làm bài theo di tích và tải CSV, sửa hoặc ẩn câu hỏi, duyệt câu trắc nghiệm do AI soạn nháp, tạo mã lớp cho Bảng vàng, xem câu hỏi học sinh gửi chatbot.
+- **Cơ sở dữ liệu PostgreSQL** lưu câu hỏi, lớp, bài làm và nhật ký chatbot (ẩn danh).
+
+Mã nguồn Node.js nằm cùng thư mục với trang tĩnh (`index.html`, `assets/`).
+
+## Cấu trúc thư mục
+
+```
+index.html                 Nội dung trang triển lãm (chỉ HTML, khoảng 65 KB)
+di-tich.html               Hành trình khám phá lịch sử của từng di tích
+nha-su-hoc-tre.html        Dấu ấn lịch sử, Huy hiệu, Bảng vàng, chứng nhận
+ma-qr.html                 In mã QR đặt tại di tích
+style.css                  Giao diện trang triển lãm
+main.js                    Mã trang: mục lục, tìm kiếm, xem ảnh, đánh dấu câu ôn tập
+map.js                     Bản đồ tổng quan và nút "Xem trên bản đồ"; tọa độ 7 di tích nằm ở đầu file
+assets/images/             Ảnh di tích (.webp dùng trên trang, .jpg là bản gốc)
+assets/data/               quang-tri.geojson: ranh giới tỉnh đã rút gọn (khoảng 12 KB)
+assets/data/hanh-trinh/    Nội dung Hành trình khám phá lịch sử: index.json (danh mục, tuyến) và mỗi di tích một file
+assets/vendor/             Leaflet 1.9.4 và Leaflet.markercluster 1.5.3 (tự lưu, không gọi CDN)
+web/                       Chatbot, trang kiểm tra, trang giáo viên
+  journey-store.js         Tiến trình trên máy người dùng, cách tính điểm, sao, dấu ấn, huy hiệu
+  journey.js, journey.css  Bốn chặng của một di tích và giao diện chung của các trang hành trình
+  journey-home.js          Phần hành trình và tuyến khám phá trên trang triển lãm
+  nha-su-hoc-tre.js        Trang Nhà sử học trẻ Quảng Trị
+  ma-qr.js                 Tạo mã QR ngay trên trang
+server/                    Máy chủ Express: API chat, bài kiểm tra, Bảng vàng, giáo viên
+  ai.js                    Lời nhắc, thang chấm RUBRIC; chọn Claude hoặc AI ngoại tuyến
+  local-llm.js             Chạy mô hình ngoại tuyến (node-llama-cpp), hàng chờ câu hỏi
+  retrieval.js             Tìm đoạn tài liệu liên quan để đưa cho mô hình ngoại tuyến
+  site.js                  Đọc index.html làm nguồn kiến thức và câu hỏi ôn tập
+db/schema.sql              Cấu trúc bảng
+db/cau-hoi-kiem-tra/       Câu hỏi của bài kiểm tra, mỗi di tích một file 30 câu (có đáp án, không phục vụ ra ngoài)
+db/init.js, db/seed.js     Tạo bảng, nạp 7 di tích, 70 câu ôn tập từ trang và 210 câu của bài kiểm tra
+knowledge/                 Tài liệu bổ sung cho chatbot (tùy chọn)
+models/                    Mô hình AI ngoại tuyến (.gguf), không đưa lên GitHub
+scripts/tai-mo-hinh.js     Tải mô hình: npm run ai:model
+render.yaml                Cấu hình đưa lên Render (xem mục Đưa lên mạng)
+test/                      Kiểm thử: npm test
+```
+
+Muốn sửa nội dung di tích thì sửa `index.html`; muốn dời ghim trên bản đồ thì sửa `places` trong `map.js`.
+
+Muốn sửa câu hỏi của bài kiểm tra thì sửa trong trang giáo viên, mục Ngân hàng câu hỏi. Các file trong `db/cau-hoi-kiem-tra/` chỉ dùng để nạp câu mới: câu đã có trong cơ sở dữ liệu (nhận theo `id`) thì `npm run db:seed` giữ nguyên, kể cả khi thầy cô đã sửa. Số câu mỗi đề đặt ở `QUIZ_MCQ_COUNT`; muốn thêm câu tự luận cho AI chấm thì đặt `QUIZ_ESSAY_COUNT` lớn hơn 0.
+
+## Hành trình khám phá lịch sử
+
+Tên gọi dùng thống nhất trên trang:
+
+| Phần | Tên trên trang | Nằm ở |
+| --- | --- | --- |
+| Chương trình | Nhà sử học trẻ Quảng Trị | Đầu các trang hành trình, chứng nhận, tờ in mã QR |
+| Chức năng | Hành trình khám phá lịch sử | `di-tich.html?id=<mã di tích>` |
+| Phần ghi nhận | Dấu ấn lịch sử | `nha-su-hoc-tre.html#dau-an` |
+| Phần thưởng | Huy hiệu nhà sử học trẻ | `nha-su-hoc-tre.html#huy-hieu` |
+| Bảng xếp hạng | Bảng vàng tuổi trẻ Quảng Trị | `nha-su-hoc-tre.html#bang-vang` |
+
+Cách tính:
+
+- **Điểm:** mỗi manh mối 10 điểm; giải mã đúng ngay lần đầu 30, lần hai 15; Cấp 1 tối đa 75, Cấp 2 tối đa 80, Cấp 3 tối đa 90. Trọn bảy di tích là 2.135 điểm.
+- **Sao:** vượt mỗi cấp được một sao, tối đa 21 sao.
+- **Dấu ấn lịch sử:** giải mã bí ẩn và vượt Cấp 1 của di tích. Đã quét mã QR tại di tích thì dấu ấn có viền vàng.
+- **Huy hiệu nhà sử học trẻ:** Người khám phá (từ 1 sao), Người am hiểu (từ 7 sao), Nhà sử học trẻ (từ 14 sao).
+- **Chứng nhận:** ghi đủ dấu ấn của một tuyến khám phá.
+
+Tiến trình chỉ lưu trong trình duyệt của máy đang dùng. Điểm chỉ lên máy chủ khi học sinh tự bấm ghi lên Bảng vàng.
+
+### Bảng vàng tuổi trẻ Quảng Trị
+
+1. Thầy cô vào trang giáo viên, mục **Lớp**, tạo lớp và phát mã lớp cho học sinh.
+2. Học sinh mở Bảng vàng, nhập mã lớp và số thứ tự rồi bấm "Ghi điểm lên Bảng vàng". Máy chủ nhận mã lớp, số thứ tự, điểm, số sao, số dấu ấn; không nhận họ tên. Bảng hiện tên lớp và số thứ tự, không hiện mã lớp.
+3. Bảng xếp theo cá nhân và theo tập thể lớp, mỗi bảng 20 hạng đầu. Gửi nhiều lần thì giữ mức cao nhất.
+
+Điểm được tính trên máy học sinh nên người rành máy tính có thể sửa. Chỉ dùng Bảng vàng để khích lệ, không dùng chấm điểm. Thấy điểm bất thường thì ẩn hoặc xóa trong trang giáo viên, mục **Bảng vàng**.
+
+Cơ sở dữ liệu tạo từ bản cũ chưa có bảng này: chạy lại `npm run db:init` (không mất dữ liệu).
+
+### Sửa nội dung, thêm video và ảnh
+
+Sửa file `assets/data/hanh-trinh/<mã di tích>.json` rồi tải lại trang là thấy. Nội dung hiện có rút từ `index.html` (Tài liệu Giáo dục địa phương); sửa hay thêm đều phải đối chiếu tài liệu gốc và ghi nguồn ở mục `source`. Chạy `npm test` để bắt lỗi nhập liệu.
+
+- **Video 60–90 giây:** đặt file vào `assets/video/`, điền đường dẫn vào `story.video`, ví dụ `"video": "assets/video/thanh-co.mp4"`. Video thay cho chuỗi cảnh; xem hết video thì mở các manh mối nằm trong câu chuyện.
+- **Ảnh Ngày ấy – Bây giờ:** hai ảnh chụp cùng góc, cùng tỉ lệ. Thêm mục sau vào file của di tích, phải ghi nguồn cả hai ảnh thì test mới đạt:
+
+  ```json
+  "compare": {
+    "then": { "image": "assets/images/thanh-co-1972.webp", "alt": "Mô tả ảnh xưa", "source": "Nguồn ảnh xưa" },
+    "now": { "image": "assets/images/thanh-co-2026.webp", "alt": "Mô tả ảnh nay", "source": "Người chụp, ngày chụp" }
+  }
+  ```
+
+### Thêm một di tích
+
+1. `index.html`: thêm bài `<article class="exhibit" id="<mã>">` kèm nút `journey-cta` như các bài khác.
+2. `map.js`: thêm tọa độ vào `places`.
+3. `assets/data/hanh-trinh/`: chép một file `.json` có sẵn thành `<mã>.json` rồi thay nội dung; thêm di tích vào `sites` của `index.json` theo đúng thứ tự trên trang, và vào `stops` của tuyến nếu có.
+4. `db/cau-hoi-kiem-tra/<mã>.json`: 30 câu của bài kiểm tra.
+5. Chạy `npm test`. Vài test ghi sẵn số lượng (7 di tích, 70 câu ôn tập, 210 câu trắc nghiệm, 15 mục, 11 ảnh): sửa theo số mới. Test đạt thì chạy `npm run db:seed`.
+
+Thẻ ở trang chủ, ghim bản đồ, ô dấu ấn, điểm tối đa và mã QR tự có thêm di tích mới. Riêng mốc sao của ba huy hiệu đặt cố định ở `BADGES` trong `web/journey-store.js`.
+
+### In mã QR
+
+Mở `ma-qr.html` (có lối vào từ trang giáo viên) **sau khi trang đã lên mạng**, kiểm tra ô địa chỉ là địa chỉ thật rồi bấm In. Mã in từ máy cá nhân (`localhost`) không quét được ở điện thoại khác; trang sẽ cảnh báo.
+
+## Chạy trên máy (Windows, macOS, Linux)
+
+Cần Node.js 20 trở lên và PostgreSQL 14 trở lên.
+
+1. Cài thư viện: `npm install`
+2. Tạo database. Có Docker thì mở Docker Desktop rồi chạy `docker compose up -d`. Không có Docker thì cài PostgreSQL, tạo user `datlua` mật khẩu `datlua` và database `datlua`.
+3. Sao chép `.env.example` thành `.env`, điền `TEACHER_PASSWORD`. Để bật AI, điền `ANTHROPIC_API_KEY` hoặc dùng AI ngoại tuyến (mục dưới).
+4. Tạo bảng và nạp dữ liệu: `npm run db:init` rồi `npm run db:seed`
+5. Chạy: `npm start`, mở http://localhost:3000
+
+Chưa bật AI thì trang, bản đồ, bài kiểm tra vẫn chạy đầy đủ; chỉ chatbot báo "chưa bật".
+
+Nếu máy báo "Không mở được cổng 3000", đổi `PORT` trong `.env` (ví dụ `PORT=8080`). Trên Windows, một số dải cổng bị hệ thống giữ riêng.
+
+## AI ngoại tuyến (không cần khóa API)
+
+Chatbot, chấm tự luận và soạn câu trắc nghiệm chạy được bằng mô hình ngôn ngữ đặt ngay trên máy chủ, không cần Internet và không tốn phí.
+
+1. Tải mô hình (một lần, 4,6 GB): `npm run ai:model`. Tải dở thì chạy lại lệnh để tải tiếp.
+2. Chạy `npm start`. Cửa sổ máy chủ hiện "AI ngoại tuyến sẵn sàng" là dùng được.
+
+Khi không có `ANTHROPIC_API_KEY`, máy chủ tự dùng tệp `.gguf` trong `models/`. Có cả hai mà muốn dùng bản ngoại tuyến thì đặt `AI_PROVIDER=local`.
+
+| Mô hình | Dung lượng | Nhận xét khi thử trên trang này |
+| --- | --- | --- |
+| Gemma 4 E4B (mặc định) | 4,6 GB | Trả lời bám tài liệu, từ chối đúng câu ngoài chủ đề. Chữ đầu tiên sau 3–8 giây, cả câu 13–26 giây |
+| Qwen2.5 1.5B (`npm run ai:model -- nhe`) | 1,1 GB | Nhanh hơn (1–12 giây) nhưng hay sai quy tắc và có lúc nhầm sự kiện giữa hai di tích. Chỉ nên dùng khi máy yếu |
+
+Đo trên laptop Intel Core Ultra 7 268V, card đồ họa tích hợp Arc 140V, RAM 32 GB, mỗi mô hình vài câu hỏi. Máy không có card đồ họa phù hợp sẽ chạy bằng CPU và chậm hơn nhiều.
+
+Cần biết trước khi dùng trong lớp:
+
+- Máy chỉ trả lời **một câu mỗi lúc**, các bạn khác xếp hàng và thấy số câu đứng trước. Quá 8 câu chờ thì chatbot báo bận. Cả lớp hỏi cùng lúc thì nên dùng Claude.
+- Nếu bật câu tự luận (`QUIZ_ESSAY_COUNT=2`): chấm một bài hai câu mất khoảng 40 giây. Quá 45 giây thì học sinh nhận điểm trắc nghiệm trước, điểm tự luận tự cập nhật sau. Tắt máy chủ giữa chừng thì câu đó chuyển sang chờ thầy cô chấm.
+- Mô hình nhỏ chấm điểm kém ổn định hơn Claude; thầy cô nên xem lại điểm tự luận và duyệt kỹ câu trắc nghiệm nháp.
+- Gói Free của Render không đủ bộ nhớ để chạy mô hình này, nên bản trên mạng vẫn cần `ANTHROPIC_API_KEY`.
+
+## Đưa lên mạng (gợi ý miễn phí)
+
+GitHub Pages chỉ chạy trang tĩnh, không chạy được Node.js và PostgreSQL. Gợi ý:
+
+1. **Database:** tạo dự án trên [Neon](https://neon.com/docs/introduction/free-plan) (gói Free 1 GB, không hết hạn), chọn vùng Singapore cho gần Việt Nam. Sao chép chuỗi kết nối (dạng `postgresql://...`).
+2. **Máy chủ:** đưa repo lên GitHub, vào [Render](https://render.com/docs/free) → New → **Blueprint**, chọn repo. Render đọc `render.yaml` và hỏi 3 giá trị: `DATABASE_URL` (chuỗi Neon), `ANTHROPIC_API_KEY`, `TEACHER_PASSWORD`.
+3. Bước build tự chạy `npm run db:init && npm run db:seed`, vì gói Free của Render không có Shell. Chạy lại nhiều lần không bị trùng dữ liệu.
+4. Gói Free ngủ sau 15 phút không có truy cập và mất khoảng 1 phút để thức dậy, nên mở trang trước giờ học vài phút. Không nên dùng Postgres miễn phí của Render vì bị xóa sau 30 ngày.
+
+Muốn giữ trang ở GitHub Pages: mở `web/config.js`, điền địa chỉ máy chủ Render vào `DLQT_API_BASE`. Chatbot sẽ gọi sang máy chủ; nút "Kiểm tra" nên trỏ thẳng tới địa chỉ máy chủ. Bản đồ chạy được cả trên GitHub Pages vì Leaflet và ranh giới tỉnh đã nằm trong repo.
+
+## Tối ưu bản đồ (giai đoạn 1)
+
+| | Trước | Sau |
+| --- | --- | --- |
+| `index.html` | 1,58 MB (11 ảnh base64, ranh giới tỉnh 216 KB, mã nhúng) | 65 KB, nén gzip còn 17 KB |
+| Ảnh | nhúng trong HTML, tải hết ngay | 10 file WebP 530 KB, chỉ ảnh đầu tải ngay, còn lại tải khi cuộn tới |
+| Ranh giới tỉnh | 5.458 điểm, 216 KB | 533 điểm, 12 KB, vẫn giữ đảo Cồn Cỏ và các đảo nhỏ |
+| Bản đồ | 8 bản đồ Leaflet, tải từ unpkg/jsdelivr, CSS tải hai lần | 1 bản đồ, Leaflet tự lưu, chỉ tải khi cuộn gần tới |
+| Mã trang | chờ Leaflet tải xong mới chạy | chạy ngay (`defer`), không phụ thuộc bản đồ |
+| Lighthouse, điện thoại | điểm 55–56, LCP khoảng 10,3 s, tải 2,0 MB | điểm 71–91, LCP 2,7–3,1 s, tải 0,5 MB |
+
+Số Lighthouse đo trên máy, chạy 3 lần mỗi bản. Máy đo có phần mềm diệt virus chèn thêm 189 KB vào mỗi trang, nên con số thật sẽ khác. Khi trang đã lên mạng, nên đo lại bằng [PageSpeed Insights](https://pagespeed.web.dev/) để đưa vào báo cáo KHKT.
+
+Ngoài ra: gom ghim bằng Leaflet.markercluster (khớp với mục v0.9 trong báo cáo), nút "Toàn tỉnh" trên bản đồ, dùng `ResizeObserver` thay cho các hẹn giờ, chỉ đường mặc định mở Google Maps (vẽ lộ trình trên trang bằng máy chủ OSRM dùng thử là tùy chọn).
+
+## An toàn và chi phí
+
+- Khóa `ANTHROPIC_API_KEY` chỉ nằm trong biến môi trường của máy chủ, không có trong mã trang hay repo. File `.env` đã nằm trong `.gitignore`.
+- Chatbot giới hạn 20 câu hỏi / 10 phút / IP, câu hỏi tối đa 500 ký tự. Nên đặt thêm hạn mức chi tiêu hằng tháng trong Claude Console.
+- Không thu họ tên học sinh; bài kiểm tra không gắn với ai. Mã lớp và số thứ tự chỉ dùng khi học sinh tự ghi điểm lên Bảng vàng. Nhật ký chatbot dùng mã phiên ngẫu nhiên.
+- Điểm tự luận do AI chấm là tham khảo; giáo viên sửa được trong trang giáo viên.
+- Đổi `CLAUDE_MODEL=claude-haiku-5-5` để giảm chi phí khoảng 6 lần nếu chất lượng đủ dùng.
+
+## Kiểm thử
+
+`npm test` kiểm tra:
+
+- Hành trình khám phá lịch sử: dữ liệu bảy di tích đủ phần và đúng dạng, ảnh có thật, manh mối và tuyến trỏ đúng chỗ;
+- điểm, sao, dấu ấn, huy hiệu tính đúng; Bảng vàng xếp hạng, giữ mức cao nhất, ẩn và xóa được (chạy trên cơ sở dữ liệu tạm, không có PostgreSQL thì bỏ qua);
+- bài kiểm tra: mỗi di tích đủ 30 câu, đề rút ngẫu nhiên 10 câu, không lộ đáp án, chấm đúng điểm;
+- đọc 7 di tích, 70 câu ôn tập và nguồn kiến thức từ `index.html`;
+- trang nhẹ, không còn ảnh base64, mọi ảnh và file trang cần đều có trong repo;
+- mỗi di tích có nút "Xem trên bản đồ" và tọa độ trong `map.js`, ranh giới tỉnh hợp lệ và bao trọn các ghim;
+- máy chủ phục vụ trang, nén gzip, và không lộ `.env`, `server/`, `db/`, `models/`;
+- AI ngoại tuyến: tìm đúng đoạn tài liệu (kể cả gõ không dấu), hàng chờ, hủy câu hỏi, chấm muộn (dùng bộ máy giả, không cần tải mô hình).

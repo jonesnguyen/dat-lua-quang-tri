@@ -1,0 +1,106 @@
+import { Router } from "express";
+import { rateLimit } from "express-rate-limit";
+import { z } from "zod";
+import Anthropic from "@anthropic-ai/sdk";
+import { config } from "../config.js";
+import { query } from "../db.js";
+import { chatStream, aiInfo, AiUnavailableError, AiBusyError } from "../ai.js";
+
+export const chatRouter = Router();
+
+const limiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: config.chatLimitPer10Min,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "Em hỏi hơi nhanh rồi. Hãy đọc lại mục liên quan và thử lại sau vài phút nhé." },
+});
+
+const ChatBody = z.object({
+  message: z.string().trim().min(1).max(500),
+  sessionId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
+  monumentId: z.string().max(40).optional().nullable(),
+  history: z.array(z.object({
+    role: z.enum(["user", "assistant"]),
+    content: z.string().max(4000),
+  })).max(12).default([]),
+});
+
+function cleanHistory(history) {
+  // Bắt đầu bằng user, xen kẽ user/assistant, tối đa 6 lượt gần nhất.
+  const out = [];
+  for (const h of history.slice(-12)) {
+    if (!h.content.trim()) continue;
+    if (out.length === 0 && h.role !== "user") continue;
+    if (out.length && out.at(-1).role === h.role) out.pop();
+    out.push({ role: h.role, content: h.content });
+  }
+  if (out.length && out.at(-1).role === "user") out.pop();
+  return out;
+}
+
+chatRouter.post("/chat", limiter, async (req, res) => {
+  const parsed = ChatBody.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Câu hỏi không hợp lệ (tối đa 500 ký tự)." });
+  const { message, sessionId, monumentId, history } = parsed.data;
+  if (!config.aiEnabled) return res.status(503).json({ error: "Chatbot chưa được bật trên máy chủ." });
+
+  let monument = null;
+  if (monumentId) {
+    const r = await query("SELECT id, name FROM monuments WHERE id = $1", [monumentId]);
+    monument = r.rows[0] ?? null;
+  }
+
+  res.writeHead(200, {
+    "Content-Type": "text/event-stream; charset=utf-8",
+    "Cache-Control": "no-cache, no-transform",
+    Connection: "keep-alive",
+    "X-Accel-Buffering": "no",
+  });
+  const send = (obj) => {
+    if (!res.writableEnded && !res.destroyed) res.write(`data: ${JSON.stringify(obj)}\n\n`);
+  };
+  // Học sinh đóng khung chat hoặc rời trang: dừng sinh câu trả lời (AI ngoại tuyến nhường lượt cho bạn khác).
+  const abort = new AbortController();
+  res.on("close", () => {
+    if (!res.writableEnded) abort.abort();
+  });
+
+  let status = "ok";
+  let result = null;
+  try {
+    result = await chatStream(
+      { history: cleanHistory(history), message, monumentName: monument?.name, monumentId: monument?.id },
+      (t) => t && send({ t }),
+      { signal: abort.signal, onWait: (ahead) => ahead > 0 && send({ wait: ahead }) },
+    );
+    if (result.refused) {
+      status = "refusal";
+      send({ t: "\n\nXin lỗi, câu hỏi này nằm ngoài phạm vi trợ lý có thể trả lời. Em thử hỏi về một di tích trong triển lãm nhé." });
+    }
+    send({ done: true });
+  } catch (err) {
+    status = "error";
+    if (!abort.signal.aborted) {
+      const msg = err instanceof AiUnavailableError
+        ? "Chatbot chưa được bật trên máy chủ."
+        : err instanceof AiBusyError
+          ? err.message
+          : err instanceof Anthropic.RateLimitError
+            ? "Chatbot đang quá tải, em thử lại sau ít phút nhé."
+            : "Chatbot đang gặp lỗi, em thử lại sau nhé.";
+      if (err instanceof AiUnavailableError) console.error("chat:", err.message);
+      else if (!(err instanceof AiBusyError)) console.error("chat error:", err.status ?? "", err.message);
+      send({ error: msg });
+    }
+  } finally {
+    res.end();
+  }
+
+  query(
+    `INSERT INTO chat_logs (session_id, monument_id, question, answer, model, status, input_tokens, output_tokens, cache_read_tokens)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+    [sessionId, monument?.id ?? null, message, result?.text ?? null, result?.model ?? aiInfo().model, status,
+      result?.usage?.input_tokens ?? null, result?.usage?.output_tokens ?? null, result?.usage?.cache_read_input_tokens ?? null],
+  ).catch((e) => console.error("chat log error:", e.message));
+});

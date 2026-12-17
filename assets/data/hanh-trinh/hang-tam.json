@@ -1,0 +1,110 @@
+{
+  "id": "hang-tam",
+  "name": "Hang Tám Cô",
+  "short": "Hang Tám Cô",
+  "rank": "Địa chỉ đỏ",
+  "tagline": "Khúc tráng ca bất tử của tuổi trẻ trên Đường 20 Quyết Thắng",
+  "place": "Km 16+500 Đường 20 Quyết Thắng, xã Thượng Trạch, tỉnh Quảng Trị (vùng lõi Vườn quốc gia Phong Nha – Kẻ Bàng)",
+  "hero": {
+    "image": "assets/images/hang-tam.webp",
+    "alt": "Lối bậc đá dẫn vào cửa hang dưới vách núi, có bàn thờ và nhóm người đang tham quan",
+    "caption": "Cửa hang sau tôn tạo"
+  },
+  "stats": [
+    { "value": "13", "label": "Liệt sĩ" },
+    { "value": "125 km", "label": "Đường 20 Quyết Thắng" },
+    { "value": "2009", "label": "Anh hùng LLVTND" }
+  ],
+  "story": {
+    "video": null,
+    "scenes": [
+      {
+        "kicker": "Đường 20",
+        "title": "Con đường Quyết Thắng",
+        "text": "Đường 20 Quyết Thắng dài 125 km, khởi công ngày 21/1/1966 và thông xe ngày 31/5/1966, là tuyến đường huyết mạch nối Đông Trường Sơn sang Tây Trường Sơn.",
+        "say": "Đường 20 Quyết Thắng dài 125 ki-lô-mét, khởi công ngày 21 tháng 1 năm 1966 và thông xe ngày 31 tháng 5 năm 1966, là tuyến đường huyết mạch nối Đông Trường Sơn sang Tây Trường Sơn.",
+        "image": "assets/images/hang-tam.webp"
+      },
+      {
+        "kicker": "Tọa độ lửa",
+        "title": "Mưa bom trên tuyến chi viện",
+        "text": "Để cắt đứt tuyến chi viện cho chiến trường miền Nam, Mỹ tập trung không quân đánh phá vô cùng ác liệt, biến nơi đây thành những “tọa độ lửa”."
+      },
+      {
+        "kicker": "14/11/1972",
+        "title": "Cửa hang bị bịt kín",
+        "text": "Trưa 14/11/1972, bom Mỹ đánh sập một khối đá hàng trăm tấn, bịt kín cửa hang nơi 8 thanh niên xung phong Đại đội C217 và 5 chiến sĩ pháo binh Đoàn 5043 đang tạm trú nghỉ chân.",
+        "say": "Trưa ngày 14 tháng 11 năm 1972, bom Mỹ đánh sập một khối đá hàng trăm tấn, bịt kín cửa hang nơi 8 thanh niên xung phong Đại đội C 217 và 5 chiến sĩ pháo binh Đoàn 5043 đang tạm trú nghỉ chân."
+      },
+      {
+        "kicker": "Nhiều ngày",
+        "title": "Cuộc cứu hộ nghẹt thở",
+        "text": "Đồng đội dùng nhiều phương tiện cứu hộ, luồn ống tuy-ô bơm cháo loãng vào hang để duy trì sự sống. Nhưng tảng đá quá lớn, 13 chiến sĩ đã anh dũng hy sinh sau nhiều ngày kiên cường."
+      },
+      {
+        "kicker": "2025",
+        "title": "Trở về đất mẹ",
+        "text": "Năm 2009, tập thể được phong Anh hùng Lực lượng vũ trang nhân dân. Tháng 10/2025, hài cốt các liệt sĩ được quy tập và giám định ADN; ngày 8/11/2025, 13 liệt sĩ được an táng tại ngôi mộ chung cửa hang.",
+        "say": "Năm 2009, tập thể được phong Anh hùng Lực lượng vũ trang nhân dân. Tháng 10 năm 2025, hài cốt các liệt sĩ được quy tập và giám định ADN. Ngày 8 tháng 11 năm 2025, 13 liệt sĩ được an táng tại ngôi mộ chung cửa hang.",
+        "image": "assets/images/hang-tam.webp"
+      }
+    ]
+  },
+  "timeline": [
+    { "year": 1966.05, "when": "21/1/1966", "title": "Khởi công Đường 20", "text": "Đường 20 Quyết Thắng dài 125 km được khởi công, nối Đông Trường Sơn sang Tây Trường Sơn." },
+    { "year": 1966.41, "when": "31/5/1966", "title": "Thông xe", "text": "Đường 20 Quyết Thắng thông xe, trở thành tuyến huyết mạch mà Mỹ tập trung không quân đánh phá ác liệt." },
+    { "year": 1972.87, "when": "14/11/1972", "title": "Cửa hang bị bịt kín", "text": "Trưa 14/11/1972, bom Mỹ đánh sập khối đá hàng trăm tấn bịt kín cửa hang. 8 thanh niên xung phong Đại đội C217 (quê Thanh Hóa) và 5 chiến sĩ pháo binh Đoàn 5043 hy sinh sau nhiều ngày kiên cường." },
+    { "year": 2009, "when": "Năm 2009", "title": "Anh hùng Lực lượng vũ trang", "text": "Tập thể liệt sĩ được phong Anh hùng Lực lượng vũ trang nhân dân." },
+    { "year": 2010, "when": "Năm 2010", "title": "Địa chỉ đỏ", "text": "Hang Tám được tôn tạo thành địa chỉ đỏ." },
+    { "year": 2025.76, "when": "1–15/10/2025", "title": "Quy tập, giám định ADN", "text": "Đội quy tập 589 thuộc Bộ Chỉ huy Quân sự tỉnh Quảng Trị tìm kiếm và giám định ADN thành công hài cốt các liệt sĩ hy sinh tại hang." },
+    { "year": 2025.85, "when": "8/11/2025", "title": "Lễ truy điệu, an táng", "text": "Đảng bộ, chính quyền và nhân dân tỉnh Quảng Trị tổ chức trọng thể Lễ truy điệu và an táng hài cốt 13 liệt sĩ tại ngôi mộ chung cửa hang." }
+  ],
+  "mystery": {
+    "question": "Vì sao Mỹ đánh phá ác liệt khu vực Đường 20 Quyết Thắng?",
+    "intro": "Hang Tám Cô nằm ở Km 16+500 của một con đường đặc biệt. Hãy tìm 3 manh mối về tuyến đường, mục tiêu của đối phương và lực lượng giữ đường.",
+    "clues": [
+      { "id": "tuyen-duong", "label": "Tuyến đường", "text": "Đường 20 Quyết Thắng dài 125 km, nối Đông Trường Sơn sang Tây Trường Sơn.", "foundIn": ["timeline:0"] },
+      { "id": "muc-tieu", "label": "Mục tiêu", "text": "Mỹ tập trung không quân đánh phá nhằm cắt đứt tuyến chi viện cho chiến trường miền Nam.", "foundIn": ["story:1"] },
+      { "id": "luc-luong", "label": "Lực lượng", "text": "Tại Km 16+500 có thanh niên xung phong Đại đội C217 và chiến sĩ pháo binh Đoàn 5043 bảo vệ xe pháo.", "foundIn": ["story:2"] }
+    ],
+    "choices": [
+      "Vì đây là tuyến đường huyết mạch nối Đông – Tây Trường Sơn, chi viện cho chiến trường miền Nam",
+      "Vì đây là ranh giới chia cắt hai miền ở vĩ tuyến 17",
+      "Vì đây là khu công nghiệp lớn của miền Bắc"
+    ],
+    "answer": 0,
+    "explain": "Đường 20 Quyết Thắng là tuyến đường huyết mạch nối Đông Trường Sơn sang Tây Trường Sơn. Mỹ đánh phá để cắt đứt tuyến chi viện cho miền Nam, biến nơi đây thành những “tọa độ lửa”."
+  },
+  "cards": [
+    { "kind": "Lực lượng", "title": "8 thanh niên xung phong", "text": "Thuộc Đại đội C217, quê Thanh Hóa, đang tạm trú nghỉ chân trong hang trưa 14/11/1972." },
+    { "kind": "Lực lượng", "title": "5 chiến sĩ pháo binh", "text": "Thuộc Đoàn 5043, bảo vệ xe pháo tại khu vực Km 16+500." },
+    { "kind": "Chi tiết", "title": "Ống tuy-ô bơm cháo loãng", "text": "Đồng đội luồn ống vào hang để duy trì sự sống cho các chiến sĩ trong nhiều ngày." },
+    { "kind": "Tri ân", "title": "Đội quy tập 589", "text": "Tháng 10/2025 tìm kiếm, giám định ADN thành công hài cốt các liệt sĩ; ngày 8/11/2025 an táng tại ngôi mộ chung cửa hang." }
+  ],
+  "quiz": {
+    "level1": [
+      { "q": "Hang Tám Cô nằm trên tuyến đường nào?", "choices": ["Đường 9", "Đường 20 Quyết Thắng", "Quốc lộ 1"], "answer": 1, "explain": "Hang Tám Cô ở Km 16+500 trên Đường 20 Quyết Thắng." },
+      { "q": "Có bao nhiêu chiến sĩ hy sinh tại Hang Tám Cô?", "choices": ["8", "34", "13"], "answer": 2, "explain": "13 liệt sĩ: 8 thanh niên xung phong và 5 chiến sĩ pháo binh." },
+      { "q": "Hang Tám Cô thuộc vùng lõi vườn quốc gia nào?", "choices": ["Phong Nha – Kẻ Bàng", "Bạch Mã", "Cúc Phương"], "answer": 0, "explain": "Hang nằm trong vùng lõi Vườn quốc gia Phong Nha – Kẻ Bàng." },
+      { "q": "Sự kiện bom đánh sập cửa hang xảy ra vào ngày nào?", "choices": ["28/6/1972", "14/11/1972", "5/8/1964"], "answer": 1, "explain": "Trưa 14/11/1972. Ngày 28/6/1972 là ngày bắt đầu 81 ngày đêm ở Thành cổ." },
+      { "q": "8 thanh niên xung phong hy sinh tại hang thuộc đơn vị nào?", "choices": ["Đoàn 559", "Đại đội 365", "Đại đội C217"], "answer": 2, "explain": "Đại đội C217 (quê Thanh Hóa). Đoàn 559 mở Đường Trường Sơn; Đại đội 365 ở Chiến khu Trung Thuần." }
+    ],
+    "pairs": [
+      { "a": "8", "b": "thanh niên xung phong Đại đội C217" },
+      { "a": "5", "b": "chiến sĩ pháo binh Đoàn 5043" },
+      { "a": "125 km", "b": "chiều dài Đường 20 Quyết Thắng" },
+      { "a": "589", "b": "đội quy tập, giám định ADN năm 2025" }
+    ],
+    "level3": [
+      { "q": "Đồng đội luồn ống tuy-ô bơm cháo loãng vào hang. Chi tiết này cho thấy điều gì?", "choices": ["Hang có lối thoát phía sau", "Tình đồng đội và nỗ lực cứu hộ đến cùng giữa bom đạn", "Các chiến sĩ đã được cứu ra ngay"], "answer": 1, "explain": "Đồng đội dùng mọi cách để duy trì sự sống, nhưng tảng đá quá lớn không thể di dời." },
+      { "q": "Việc quy tập, giám định ADN hài cốt các liệt sĩ năm 2025 có ý nghĩa gì?", "choices": ["Thể hiện đạo lý “Uống nước nhớ nguồn”, tri ân các liệt sĩ sau hơn nửa thế kỷ", "Để mở rộng Đường 20 Quyết Thắng", "Để xếp hạng di tích lần đầu"], "answer": 0, "explain": "Di tích lan tỏa văn hóa tri ân, đạo lý “Uống nước nhớ nguồn” cho các thế hệ hôm nay và mai sau." },
+      { "q": "Đường 20 Quyết Thắng nối những vùng nào và vì sao quan trọng?", "choices": ["Nối bờ Bắc và bờ Nam sông Bến Hải, là giới tuyến tạm thời", "Nối Thành cổ với sông Thạch Hãn, là đường tiếp tế cho thành", "Nối Đông Trường Sơn sang Tây Trường Sơn, là tuyến chi viện cho chiến trường miền Nam"], "answer": 2, "explain": "Đây là tuyến đường huyết mạch “lật cánh” nối Đông sang Tây Trường Sơn." }
+    ]
+  },
+  "askAI": [
+    "Đường 20 Quyết Thắng quan trọng thế nào với chiến trường miền Nam?",
+    "Câu chuyện Hang Tám Cô dạy em điều gì về giá trị của hòa bình?",
+    "Công tác quy tập hài cốt liệt sĩ năm 2025 diễn ra ra sao?"
+  ],
+  "source": "Tài liệu Giáo dục địa phương tỉnh Quảng Bình lớp 10"
+}

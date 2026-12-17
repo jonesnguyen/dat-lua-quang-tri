@@ -1,0 +1,30 @@
+# Render Blueprint: tạo máy chủ Node.js gói Free từ repo này (Dashboard → New → Blueprint).
+# Database dùng Neon (gói Free, không hết hạn); dán chuỗi kết nối vào DATABASE_URL khi Render hỏi.
+# Gói Free của Render không có Shell, nên bước build tự tạo bảng và nạp dữ liệu (chạy lại nhiều lần vẫn an toàn).
+services:
+  - type: web
+    name: dat-lua-quang-tri
+    runtime: node
+    plan: free
+    region: singapore
+    # --omit=optional: bỏ thư viện AI ngoại tuyến (khoảng 700 MB); trên Render chatbot dùng Claude.
+    buildCommand: npm ci --omit=optional && npm run db:init && npm run db:seed
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_SSL
+        value: "true"
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: TEACHER_PASSWORD
+        sync: false
+      - key: CLAUDE_MODEL
+        value: claude-opus-5-5
+      - key: TRUST_PROXY
+        value: "true"
+      - key: ALLOWED_ORIGINS
+        value: https://nguyenlam-011.github.io

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>In mã QR tại di tích — Đất lửa Quảng Trị</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#17100e">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%238d2424' width='32' height='32'/%3E%3Crect fill='%23c6ae80' x='14' y='4' width='4' height='24'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="web/journey.css">
+</head>
+<body class="jr-page jr-qr-page">
+  <header class="jr-top">
+    <a class="jr-brand" href="./"><span class="jr-brand-mark" aria-hidden="true"></span><span><strong>Đất lửa Quảng Trị</strong><small>Mã QR tại di tích</small></span></a>
+    <nav class="jr-top-nav" aria-label="Điều hướng"><a href="./">Triển lãm</a><a href="giao-vien.html">Trang giáo viên</a></nav>
+  </header>
+  <main class="jr-wrap jr-qr-main">
+    <section class="jr-qr-tools">
+      <h1>In mã QR đặt tại di tích</h1>
+      <p>Khách tham quan quét mã bằng điện thoại sẽ mở <strong>Hành trình khám phá lịch sử</strong> của di tích đó, và dấu ấn nơi này được thêm <strong>viền vàng</strong> để ghi nhận đã đến tận nơi. Mã chỉ để tạo động lực khám phá, không dùng để chấm điểm.</p>
+      <label for="qr-base">Địa chỉ trang khi đã đưa lên mạng</label>
+      <input id="qr-base" type="url" inputmode="url" spellcheck="false" autocomplete="off">
+      <p class="jr-small">Nếu đang mở trang này trên máy cá nhân (localhost), hãy sửa thành địa chỉ thật, ví dụ <code>https://ten-trang.onrender.com/</code>, trước khi in.</p>
+      <p class="jr-qr-warn" data-qr-warn hidden>Địa chỉ đang là máy cá nhân: điện thoại của khách sẽ không mở được mã này.</p>
+      <div class="jr-actions"><button type="button" class="jr-btn jr-btn-solid" data-print>In các mã QR</button></div>
+    </section>
+    <section class="jr-qr-grid" data-qr-grid aria-label="Mã QR từng di tích"></section>
+  </main>
+  <script src="assets/vendor/qrcode-generator/qrcode.js" defer></script>
+  <script src="web/journey-store.js" defer></script>
+  <script src="web/ma-qr.js" defer></script>
+</body>
+</html>

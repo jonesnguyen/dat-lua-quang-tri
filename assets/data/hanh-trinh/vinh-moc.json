@@ -1,0 +1,108 @@
+{
+  "id": "vinh-moc",
+  "name": "Địa đạo Vịnh Mốc và hệ thống làng hầm Vĩnh Linh",
+  "short": "Vịnh Mốc",
+  "rank": "Di tích quốc gia đặc biệt",
+  "tagline": "Ngôi làng trong lòng đất đỏ",
+  "place": "Xã Cửa Tùng, tỉnh Quảng Trị",
+  "hero": {
+    "image": "assets/images/vinh-moc.webp",
+    "alt": "Đường hầm đất đỏ được chiếu sáng ấm, hai bên tường có khung ảnh và ô cửa nhỏ",
+    "caption": "Lối đi trong địa đạo"
+  },
+  "stats": [
+    { "value": "3", "label": "Tầng hầm" },
+    { "value": "17", "label": "Em bé chào đời" },
+    { "value": "2014", "label": "Quốc gia đặc biệt" }
+  ],
+  "story": {
+    "video": null,
+    "scenes": [
+      {
+        "kicker": "1965",
+        "title": "Tiền đồn dưới mưa bom",
+        "text": "Từ năm 1965, Vĩnh Linh ở tuyến đầu trở thành mục tiêu đánh phá hàng đầu; bình quân mỗi người dân chịu hơn 7 tấn bom đạn. Khẩu hiệu của họ: “Một tấc không đi, một li không rời”.",
+        "say": "Từ năm 1965, Vĩnh Linh ở tuyến đầu trở thành mục tiêu đánh phá hàng đầu. Bình quân mỗi người dân chịu hơn bảy tấn bom đạn. Khẩu hiệu của họ: một tấc không đi, một li không rời."
+      },
+      {
+        "kicker": "18/2/1966",
+        "title": "Đào xuyên đất đỏ",
+        "text": "Bằng công cụ thô sơ, người dân bỏ ra hơn 18.000 ngày công đào đất đá đỏ bazan. Ngày 18/2/1966, địa đạo Vịnh Mốc hoàn thành với hầm trục chính dài hơn 2.000 m.",
+        "say": "Bằng công cụ thô sơ, người dân bỏ ra hơn mười tám nghìn ngày công đào đất đá đỏ ba-dan. Ngày 18 tháng 2 năm 1966, địa đạo Vịnh Mốc hoàn thành với hầm trục chính dài hơn hai nghìn mét.",
+        "image": "assets/images/vinh-moc.webp"
+      },
+      {
+        "kicker": "3 tầng",
+        "title": "Ba tầng sinh tồn",
+        "text": "Tầng 1 sâu 12–15 m để chiến đấu; tầng 2 sâu 18 m để sinh hoạt, họp Đảng ủy, Ủy ban; tầng 3 sâu 22–23 m làm kho hậu cần chi viện cho đảo Cồn Cỏ.",
+        "say": "Tầng một sâu mười hai đến mười lăm mét để chiến đấu. Tầng hai sâu mười tám mét để sinh hoạt, họp Đảng ủy, Ủy ban. Tầng ba sâu hai mươi hai đến hai mươi ba mét làm kho hậu cần chi viện cho đảo Cồn Cỏ."
+      },
+      {
+        "kicker": "17 em bé",
+        "title": "Sự sống trong lòng đất",
+        "text": "Gần 2.000 ngày đêm, địa đạo che chở hơn 1.200 cư dân mà không một ai bị thương. 17 em bé đã chào đời an toàn trong căn hầm hộ sinh.",
+        "say": "Gần hai nghìn ngày đêm, địa đạo che chở hơn một nghìn hai trăm cư dân mà không một ai bị thương. Mười bảy em bé đã chào đời an toàn trong căn hầm hộ sinh."
+      },
+      {
+        "kicker": "2014",
+        "title": "Công trình độc đáo",
+        "text": "Năm 2014, Địa đạo Vịnh Mốc và hệ thống làng hầm Vĩnh Linh được xếp hạng di tích quốc gia đặc biệt, minh chứng cho trí tuệ sáng tạo và lòng quả cảm bám đất giữ làng.",
+        "image": "assets/images/vinh-moc.webp"
+      }
+    ]
+  },
+  "timeline": [
+    { "year": 1965, "when": "Năm 1965", "title": "Mưa bom xuống Vĩnh Linh", "text": "Mỹ phát động chiến tranh phá hoại miền Bắc; Đặc khu Vĩnh Linh ở tiền đồn tuyến đầu, mỗi người dân hứng hơn 7 tấn bom đạn. Đầu năm 1965, địa đạo bắt đầu được đào." },
+    { "year": 1966.13, "when": "18/2/1966", "title": "Hoàn thành địa đạo", "text": "Dưới sự chỉ huy của đồn trưởng đồn công an vũ trang 140 Lê Xuân Vy, hơn 18.000 ngày công đào đất đá đỏ bazan tạo nên hầm trục chính dài hơn 2.000 m." },
+    { "year": 1968, "when": "Gần 2.000 ngày đêm", "title": "Ngôi làng dưới lòng đất", "text": "Địa đạo che chở hơn 1.200 cư dân mà không ai bị thương; 17 em bé chào đời trong căn hầm hộ sinh (trong tổng số 60 em bé sinh ra tại hệ thống làng hầm Vĩnh Linh). Tầng 3 làm kho hậu cần chi viện cho đảo Cồn Cỏ." },
+    { "year": 2014.99, "when": "31/12/2014", "title": "Quốc gia đặc biệt", "text": "Xếp hạng di tích quốc gia đặc biệt theo Quyết định số 2408/QĐ-TTg." }
+  ],
+  "mystery": {
+    "question": "Làm sao hơn 1.200 người sống gần 2.000 ngày đêm dưới mưa bom mà không ai bị thương?",
+    "intro": "Bình quân mỗi người dân Vĩnh Linh chịu hơn 7 tấn bom đạn, vậy mà ở Vịnh Mốc không ai bị thương. Hãy tìm 3 manh mối về độ sâu, lòng đất và cách tổ chức cuộc sống.",
+    "clues": [
+      { "id": "do-sau", "label": "Độ sâu", "text": "Địa đạo có 3 tầng: sâu 12–15 m, 18 m và 22–23 m.", "foundIn": ["story:2"] },
+      { "id": "long-dat", "label": "Lòng đất", "text": "Hơn 18.000 ngày công đào đất đá đỏ bazan, tạo hầm trục chính dài hơn 2.000 m.", "foundIn": ["timeline:1", "story:1"] },
+      { "id": "to-chuc", "label": "Tổ chức cuộc sống", "text": "Mỗi tầng một việc: chiến đấu, sinh hoạt và hội họp, kho hậu cần; có cả căn hầm hộ sinh.", "foundIn": ["story:3", "timeline:2"] }
+    ],
+    "choices": [
+      "Vì Vĩnh Linh không bị ném bom",
+      "Vì người dân sơ tán hết ra đảo Cồn Cỏ",
+      "Vì địa đạo đào sâu nhiều tầng trong đất đỏ bazan, tổ chức đủ chỗ chiến đấu, sinh hoạt và hậu cần"
+    ],
+    "answer": 2,
+    "explain": "Địa đạo sâu tới 22–23 m trong đất đỏ bazan, chia 3 tầng cho chiến đấu, sinh hoạt và hậu cần. Nhờ vậy, gần 2.000 ngày đêm, hơn 1.200 cư dân được che chở mà không ai bị thương."
+  },
+  "cards": [
+    { "kind": "Nhân vật", "title": "Lê Xuân Vy", "text": "Đồn trưởng đồn công an vũ trang 140, chỉ huy việc đào địa đạo." },
+    { "kind": "Con số", "title": "Hơn 7 tấn bom đạn", "text": "Bình quân mỗi người dân Vĩnh Linh phải hứng chịu trong chiến tranh phá hoại." },
+    { "kind": "Hiện vật", "title": "Căn hầm hộ sinh", "text": "Nơi 17 em bé chào đời an toàn, trong tổng số 60 em bé sinh ra tại hệ thống làng hầm Vĩnh Linh." },
+    { "kind": "Địa danh", "title": "Đảo Cồn Cỏ", "text": "Tầng 3 của địa đạo là kho hậu cần chi viện cho đảo Cồn Cỏ anh hùng." }
+  ],
+  "quiz": {
+    "level1": [
+      { "q": "Địa đạo Vịnh Mốc có mấy tầng?", "choices": ["3 tầng", "2 tầng", "5 tầng"], "answer": 0, "explain": "3 tầng: sâu 12–15 m, 18 m và 22–23 m." },
+      { "q": "Có bao nhiêu em bé chào đời trong địa đạo Vịnh Mốc?", "choices": ["60", "17", "13"], "answer": 1, "explain": "17 em bé chào đời trong địa đạo Vịnh Mốc; 60 là tổng số em bé sinh ra tại cả hệ thống làng hầm Vĩnh Linh." },
+      { "q": "Địa đạo được đào trong loại đất đá nào?", "choices": ["Đá vôi", "Đất phù sa", "Đất đá đỏ bazan"], "answer": 2, "explain": "Hơn 18.000 ngày công đào đất đá đỏ bazan." },
+      { "q": "Ai chỉ huy việc đào địa đạo Vịnh Mốc?", "choices": ["Võ Bẩm", "Lê Xuân Vy", "Lê Trực"], "answer": 1, "explain": "Đồn trưởng đồn công an vũ trang 140 Lê Xuân Vy." },
+      { "q": "Tầng 3 của địa đạo làm kho hậu cần chi viện cho đâu?", "choices": ["Đảo Cồn Cỏ", "Liên khu 5", "Thành cổ Quảng Trị"], "answer": 0, "explain": "Tầng 3 sâu 22–23 m là kho hậu cần chi viện cho đảo Cồn Cỏ." }
+    ],
+    "pairs": [
+      { "a": "12–15 m", "b": "tầng chiến đấu" },
+      { "a": "18 m", "b": "tầng sinh hoạt, họp Đảng ủy, Ủy ban" },
+      { "a": "22–23 m", "b": "kho hậu cần chi viện đảo Cồn Cỏ" },
+      { "a": "17", "b": "em bé chào đời trong địa đạo" }
+    ],
+    "level3": [
+      { "q": "Khẩu hiệu “Một tấc không đi, một li không rời” thể hiện điều gì?", "choices": ["Lệnh sơ tán toàn bộ dân khỏi Vĩnh Linh", "Kỷ luật hành quân của Đoàn 559", "Quyết tâm bám đất, giữ làng của quân dân Vĩnh Linh"], "answer": 2, "explain": "Khẩu hiệu thể hiện quyết tâm bám đất giữ làng; mỗi làng xã là “một pháo đài”." },
+      { "q": "Vì sao địa đạo Vịnh Mốc không chỉ là nơi trú ẩn?", "choices": ["Vì còn là nơi chiến đấu và kho hậu cần chi viện cho đảo Cồn Cỏ", "Vì là nơi ký Hiệp định Giơ-ne-vơ", "Vì là bến phà đưa hàng qua sông"], "answer": 0, "explain": "Tầng 1 để chiến đấu, tầng 3 là kho hậu cần chi viện cho đảo Cồn Cỏ." },
+      { "q": "17 em bé ra đời an toàn trong lòng đất nói lên điều gì?", "choices": ["Địa đạo được xây sau chiến tranh", "Sức sống diệu kỳ và sự sống được bảo vệ giữa chiến tranh", "Vĩnh Linh không bị đánh phá"], "answer": 1, "explain": "Tài liệu xem địa đạo là minh chứng cho sức sống diệu kỳ, trí tuệ sáng tạo và lòng quả cảm của nhân dân." }
+    ]
+  },
+  "askAI": [
+    "Cuộc sống trong địa đạo Vịnh Mốc diễn ra như thế nào?",
+    "Vì sao Địa đạo Vịnh Mốc được đánh giá là công trình độc đáo?",
+    "Địa đạo chi viện cho đảo Cồn Cỏ ra sao?"
+  ],
+  "source": "Tài liệu Giáo dục địa phương tỉnh Quảng Trị lớp 11"
+}

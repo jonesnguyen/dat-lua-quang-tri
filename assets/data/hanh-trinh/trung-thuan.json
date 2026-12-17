@@ -1,0 +1,111 @@
+{
+  "id": "trung-thuan",
+  "name": "Chiến khu Trung Thuần",
+  "short": "Trung Thuần",
+  "rank": "Di tích quốc gia",
+  "tagline": "Nơi khởi nguồn ngọn lửa cách mạng",
+  "place": "Thung lũng Trung Thuần, xã Trung Thuần, tỉnh Quảng Trị",
+  "hero": {
+    "image": "assets/images/trung-thuan.webp",
+    "alt": "Cổng tam quan mái ngói đỏ của Khu di tích lịch sử văn hóa Chiến khu Trung Thuần, nằm giữa cánh đồng nước",
+    "caption": "Cổng di tích"
+  },
+  "stats": [
+    { "value": "1945", "label": "Thành lập" },
+    { "value": "34", "label": "Chiến sĩ tự vệ" },
+    { "value": "1995", "label": "Xếp hạng" }
+  ],
+  "story": {
+    "video": null,
+    "scenes": [
+      {
+        "kicker": "Trung Thuần",
+        "title": "Thung lũng giữa núi cao",
+        "text": "Ở vùng thượng nguồn sông Gianh có một thung lũng khép kín hình chữ U, rộng khoảng 150 km², được núi cao bao bọc. Đỉnh Chóp Chài cao gần 1.000 m.",
+        "say": "Ở vùng thượng nguồn sông Gianh có một thung lũng khép kín hình chữ U, rộng khoảng 150 ki-lô-mét vuông, được núi cao bao bọc. Đỉnh Chóp Chài cao gần một nghìn mét.",
+        "image": "assets/images/trung-thuan.webp"
+      },
+      {
+        "kicker": "3/1945",
+        "title": "Quyết định lịch sử",
+        "text": "Cuối thế kỷ XIX, nơi đây là căn cứ Cần Vương của cụ Lê Trực. Tháng 3/1945, Phủ ủy Quảng Trạch họp bất thường, quyết định thành lập Chiến khu Trung Thuần và chọn Khe Ngang làm trung tâm.",
+        "say": "Cuối thế kỷ mười chín, nơi đây là căn cứ Cần Vương của cụ Lê Trực. Tháng ba năm 1945, Phủ ủy Quảng Trạch họp bất thường, quyết định thành lập Chiến khu Trung Thuần và chọn Khe Ngang làm trung tâm."
+      },
+      {
+        "kicker": "23/8/1945",
+        "title": "34 chiến sĩ tự vệ",
+        "text": "Chiến khu tôi rèn lực lượng tự vệ vũ trang đầu tiên gồm 34 chiến sĩ. Sáng 23/8/1945, trung đội tự vệ tiến về đình Lũ Phong, cùng nhân dân giành chính quyền ở phủ lỵ Quảng Trạch.",
+        "say": "Chiến khu tôi rèn lực lượng tự vệ vũ trang đầu tiên gồm 34 chiến sĩ. Sáng ngày 23 tháng 8 năm 1945, trung đội tự vệ tiến về đình Lũ Phong, cùng nhân dân giành chính quyền ở phủ lỵ Quảng Trạch."
+      },
+      {
+        "kicker": "1971",
+        "title": "Căn cứ không thể chiếm",
+        "text": "Suốt 9 năm kháng chiến chống Pháp, giặc chưa một lần chiếm được chiến khu. Năm 1971, tại vực Sỉa Trâu, Thượng tướng Hoàng Văn Thái làm lễ xuất quân Chiến dịch Đường 9 – Nam Lào.",
+        "say": "Suốt chín năm kháng chiến chống Pháp, giặc chưa một lần chiếm được chiến khu. Năm 1971, tại vực Sỉa Trâu, Thượng tướng Hoàng Văn Thái làm lễ xuất quân Chiến dịch Đường chín, Nam Lào."
+      },
+      {
+        "kicker": "1991",
+        "title": "Hai cây ngô đồng",
+        "text": "Năm 1991, Trung tướng Đồng Sỹ Nguyên về thăm chiến khu xưa và trồng hai cây ngô đồng, nay đã thành cổ thụ. Năm 1995, Trung Thuần được xếp hạng di tích quốc gia, nôi tiền khởi nghĩa của vùng đất này.",
+        "image": "assets/images/trung-thuan.webp"
+      }
+    ]
+  },
+  "timeline": [
+    { "year": 1885, "when": "Cuối thế kỷ XIX", "title": "Căn cứ Cần Vương", "text": "Thung lũng dưới đỉnh Chóp Chài là căn cứ của cụ Lê Trực. Trước đó, đất này đã có dấu tích người Việt cổ và người Chăm." },
+    { "year": 1945.2, "when": "Tháng 3/1945", "title": "Thành lập chiến khu", "text": "Phủ ủy Quảng Trạch triệu tập hội nghị bất thường, quyết định thành lập Chiến khu Trung Thuần để chuẩn bị lực lượng tiến tới Tổng khởi nghĩa. Đồng chí Đồng Sỹ Nguyên cùng các đồng chí tiền khởi nghĩa trực tiếp chọn Khe Ngang làm trung tâm chiến khu." },
+    { "year": 1945.64, "when": "23/8/1945", "title": "Tiến về phủ lỵ", "text": "Sáng 23/8/1945, trung đội tự vệ từ chiến khu tiến về đình Lũ Phong, lãnh đạo quần chúng nhân dân giành chính quyền tại phủ lỵ Quảng Trạch thành công." },
+    { "year": 1947, "end": 1954, "when": "9 năm chống Pháp", "title": "Căn cứ không bị chiếm", "text": "Trung Thuần là chiến khu của Đại đội 365. Suốt 9 năm kháng chiến chống Pháp, giặc Pháp chưa một lần chiếm được chiến khu, giữ vững an toàn khu cho cán bộ cách mạng." },
+    { "year": 1971, "when": "Năm 1971", "title": "Xuất quân Đường 9 – Nam Lào", "text": "Tại vực Sỉa Trâu, Thượng tướng Hoàng Văn Thái làm lễ xuất quân Chiến dịch Đường 9 – Nam Lào. Đại tướng Võ Nguyên Giáp chọn nơi đây họp hội nghị tổng kết chiến thắng." },
+    { "year": 1991, "when": "Năm 1991", "title": "Hai cây ngô đồng", "text": "Trung tướng Đồng Sỹ Nguyên về thăm lại chiến khu xưa và tự tay trồng hai cây ngô đồng lưu niệm, nay đã trở thành cổ thụ." },
+    { "year": 1995, "when": "Năm 1995", "title": "Di tích quốc gia", "text": "Chiến khu Trung Thuần được xếp hạng Di tích lịch sử cấp quốc gia." }
+  ],
+  "mystery": {
+    "question": "Vì sao thung lũng Trung Thuần được chọn làm chiến khu?",
+    "intro": "Bạn là một thành viên trong đoàn cán bộ tiền khởi nghĩa năm 1945, cần chọn nơi xây dựng căn cứ cách mạng. Hãy tìm 3 manh mối về địa hình, lịch sử vùng đất và con người.",
+    "clues": [
+      { "id": "dia-hinh", "label": "Địa hình", "text": "Thung lũng khép kín hình chữ U, rộng khoảng 150 km², được núi cao bao bọc; đỉnh Chóp Chài cao gần 1.000 m.", "foundIn": ["story:0"] },
+      { "id": "lich-su", "label": "Lịch sử vùng đất", "text": "Cuối thế kỷ XIX, thung lũng dưới đỉnh Chóp Chài đã là căn cứ Cần Vương của cụ Lê Trực.", "foundIn": ["timeline:0"] },
+      { "id": "con-nguoi", "label": "Con người", "text": "Đồng chí Đồng Sỹ Nguyên cùng các đồng chí tiền khởi nghĩa trực tiếp chọn Khe Ngang làm trung tâm chiến khu.", "foundIn": ["timeline:1"] }
+    ],
+    "choices": [
+      "Thung lũng khép kín được núi cao bao bọc, hội tụ đủ “thiên thời, địa lợi, nhân hòa”",
+      "Nằm sát trung tâm đô thị, thuận tiện liên lạc với phủ lỵ",
+      "Có hệ thống giao thông hiện đại để tiếp tế"
+    ],
+    "answer": 0,
+    "explain": "Tài liệu viết: thung lũng Trung Thuần khép kín hình chữ U, được núi cao bao bọc, hội tụ đầy đủ yếu tố “thiên thời, địa lợi, nhân hòa”. Cán bộ tiền khởi nghĩa, trong đó có đồng chí Đồng Sỹ Nguyên, trực tiếp chọn Khe Ngang làm trung tâm."
+  },
+  "cards": [
+    { "kind": "Nhân vật", "title": "Đồng Sỹ Nguyên", "text": "Cùng các đồng chí tiền khởi nghĩa chọn Khe Ngang làm trung tâm chiến khu. Sau này là Trung tướng, vị tướng Trường Sơn huyền thoại. Năm 1991 về thăm và trồng hai cây ngô đồng." },
+    { "kind": "Nhân vật", "title": "Cụ Lê Trực", "text": "Cuối thế kỷ XIX, thung lũng dưới đỉnh Chóp Chài là căn cứ Cần Vương của cụ." },
+    { "kind": "Địa danh", "title": "Vực Sỉa Trâu", "text": "Nơi Thượng tướng Hoàng Văn Thái làm lễ xuất quân Chiến dịch Đường 9 – Nam Lào năm 1971." },
+    { "kind": "Câu chữ", "title": "Trên cổng chiến khu", "text": "“Không có gì quý hơn độc lập, tự do.”" }
+  ],
+  "quiz": {
+    "level1": [
+      { "q": "Chiến khu Trung Thuần nằm trong thung lũng có hình dạng gì?", "choices": ["Hình chữ V, ven sông lớn", "Hình chữ U, khép kín", "Bằng phẳng như đồng bằng"], "answer": 1, "explain": "Thung lũng Trung Thuần khép kín hình chữ U, rộng khoảng 150 km²." },
+      { "q": "Đỉnh núi nào cao gần 1.000 m bao bọc chiến khu?", "choices": ["Khe Hó", "Cà Roòng", "Chóp Chài"], "answer": 2, "explain": "Đỉnh Chóp Chài cao gần 1.000 m. Khe Hó và Cà Roòng thuộc hệ thống Đường Trường Sơn." },
+      { "q": "Khe nào được chọn làm trung tâm chiến khu?", "choices": ["Khe Ngang", "Khe Gát", "Khe Hó"], "answer": 0, "explain": "Các đồng chí tiền khởi nghĩa trực tiếp chọn Khe Ngang làm trung tâm chiến khu." },
+      { "q": "Ai cùng các đồng chí tiền khởi nghĩa chọn Khe Ngang làm trung tâm chiến khu, sau này trở thành Trung tướng?", "choices": ["Võ Bẩm", "Đồng Sỹ Nguyên", "Lê Xuân Vy"], "answer": 1, "explain": "Đồng chí Đồng Sỹ Nguyên, sau này là Trung tướng, vị tướng Trường Sơn huyền thoại." },
+      { "q": "Lực lượng tự vệ vũ trang đầu tiên của chiến khu gồm bao nhiêu chiến sĩ?", "choices": ["13", "17", "34"], "answer": 2, "explain": "Chiến khu tôi rèn và huấn luyện lực lượng tự vệ vũ trang đầu tiên gồm 34 chiến sĩ." }
+    ],
+    "pairs": [
+      { "a": "34", "b": "chiến sĩ tự vệ vũ trang đầu tiên" },
+      { "a": "Khe Ngang", "b": "trung tâm chiến khu" },
+      { "a": "Đình Lũ Phong", "b": "nơi trung đội tự vệ tiến về sáng 23/8/1945" },
+      { "a": "Vực Sỉa Trâu", "b": "lễ xuất quân Chiến dịch Đường 9 – Nam Lào" }
+    ],
+    "level3": [
+      { "q": "Sự kiện nào cho thấy vai trò của Trung Thuần còn tiếp nối sau kháng chiến chống Pháp?", "choices": ["Hội nghị bất thường của Phủ ủy Quảng Trạch", "Lễ xuất quân Chiến dịch Đường 9 – Nam Lào năm 1971 tại vực Sỉa Trâu", "Trung đội tự vệ tiến về đình Lũ Phong"], "answer": 1, "explain": "Năm 1971, Thượng tướng Hoàng Văn Thái làm lễ xuất quân tại vực Sỉa Trâu; Đại tướng Võ Nguyên Giáp chọn nơi đây họp tổng kết chiến thắng. Hai sự kiện còn lại diễn ra năm 1945." },
+      { "q": "Suốt 9 năm chống Pháp, giặc chưa một lần chiếm được Trung Thuần. Điều đó có ý nghĩa gì với cán bộ cách mạng?", "choices": ["Chiến khu giữ vững an toàn khu cho cán bộ cách mạng", "Cán bộ chuyển hết về vùng đô thị", "Chiến khu trở thành trung tâm thương mại"], "answer": 0, "explain": "Tài liệu viết chiến khu là căn cứ địa an toàn, giữ vững an toàn khu cho cán bộ cách mạng." },
+      { "q": "Vì sao Chiến khu Trung Thuần gắn với hình ảnh “vị tướng Trường Sơn huyền thoại”?", "choices": ["Vì đây là điểm xuất phát của Đoàn 559 năm 1959", "Vì gắn với thân thế, sự nghiệp cách mạng của Trung tướng Đồng Sỹ Nguyên", "Vì Thượng tướng Hoàng Văn Thái trồng hai cây ngô đồng ở đây"], "answer": 1, "explain": "Di tích gắn liền với thân thế, sự nghiệp cách mạng của Trung tướng Đồng Sỹ Nguyên. Điểm xuất phát của Đoàn 559 là Khe Hó; người trồng hai cây ngô đồng là Trung tướng Đồng Sỹ Nguyên." }
+    ]
+  },
+  "askAI": [
+    "Tại sao thực dân Pháp không chiếm được Chiến khu Trung Thuần?",
+    "Hai cây ngô đồng ở Trung Thuần có ý nghĩa gì?",
+    "Vì sao Trung Thuần được gọi là nôi tiền khởi nghĩa?"
+  ],
+  "source": "Tài liệu Giáo dục địa phương tỉnh Quảng Bình lớp 10"
+}

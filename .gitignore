@@ -1,0 +1,16 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+
+# Bản sao trang cũ (trước khi tối ưu bản đồ), chỉ để đối chiếu trên máy
+.ban-goc/
+
+# Mô hình AI ngoại tuyến (hàng GB), tải bằng: npm run ai:model
+models/*.gguf
+models/*.part
+
+# File khóa tạm của Word/PowerPoint khi đang mở tài liệu
+~$*

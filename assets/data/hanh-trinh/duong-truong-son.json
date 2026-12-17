@@ -1,0 +1,111 @@
+{
+  "id": "duong-truong-son",
+  "name": "Hệ thống Đường Trường Sơn – Đường Hồ Chí Minh",
+  "short": "Trường Sơn",
+  "rank": "Di tích quốc gia đặc biệt",
+  "tagline": "Con đường huyền thoại xuyên dãy Trường Sơn",
+  "place": "Trải qua 11 tỉnh thành từ Nghệ An đến Bình Phước; tại Quảng Trị đi qua nhiều xã từ Thượng Trạch, Phong Nha đến Khe Sanh, Lao Bảo, Hướng Lập",
+  "hero": {
+    "image": "assets/images/duong-truong-son.webp",
+    "alt": "Đường nhựa xuyên qua đồi núi xanh của dãy Trường Sơn, một bên là ta-luy bê tông",
+    "caption": "Tuyến đường hôm nay"
+  },
+  "stats": [
+    { "value": "1959", "label": "Đoàn 559 ra đời" },
+    { "value": "~20.000 km", "label": "Đường ô tô" },
+    { "value": "2013", "label": "Quốc gia đặc biệt" }
+  ],
+  "story": {
+    "video": null,
+    "scenes": [
+      {
+        "kicker": "19/5/1959",
+        "title": "Đoàn 559 ra đời",
+        "text": "Tháng 1/1959, Hội nghị Trung ương Đảng lần thứ 15 xác định nhiệm vụ giải phóng miền Nam. Ngày 19/5/1959, Đoàn công tác quân sự đặc biệt, Đoàn 559, được thành lập do Thượng tá Võ Bẩm chỉ huy.",
+        "say": "Tháng 1 năm 1959, Hội nghị Trung ương Đảng lần thứ 15 xác định nhiệm vụ giải phóng miền Nam. Ngày 19 tháng 5 năm 1959, Đoàn công tác quân sự đặc biệt, Đoàn 559, được thành lập do Thượng tá Võ Bẩm chỉ huy."
+      },
+      {
+        "kicker": "Khe Hó",
+        "title": "Đi không dấu, nấu không khói",
+        "text": "Mùa hạ năm 1959, từ Khe Hó (Quảng Trị), bộ đội phát tuyến đường đầu tiên với kỷ luật nghiêm ngặt: “Đi không dấu, nấu không khói, nói không tiếng”. Ngày 13/8/1959, chuyến hàng đầu tiên được bàn giao cho Liên khu 5.",
+        "say": "Mùa hạ năm 1959, từ Khe Hó ở Quảng Trị, bộ đội phát tuyến đường đầu tiên với kỷ luật nghiêm ngặt: đi không dấu, nấu không khói, nói không tiếng. Ngày 13 tháng 8 năm 1959, chuyến hàng đầu tiên được bàn giao cho Liên khu 5.",
+        "image": "assets/images/duong-truong-son.webp"
+      },
+      {
+        "kicker": "16 năm",
+        "title": "Từ gùi thồ đến mạng lưới",
+        "text": "Qua 16 năm, từ gùi thồ thô sơ, tuyến đường thành mạng lưới đa tuyến liên hoàn: gần 20.000 km đường ô tô, 1.400 km đường ống xăng dầu, 3.000 km đường ngụy trang kín và 500 km đường sông.",
+        "say": "Qua mười sáu năm, từ gùi thồ thô sơ, tuyến đường thành mạng lưới đa tuyến liên hoàn: gần hai mươi nghìn ki-lô-mét đường ô tô, một nghìn bốn trăm ki-lô-mét đường ống xăng dầu, ba nghìn ki-lô-mét đường ngụy trang kín và năm trăm ki-lô-mét đường sông."
+      },
+      {
+        "kicker": "Xuân 1975",
+        "title": "Thần tốc, thần tốc hơn nữa",
+        "text": "Mùa Xuân 1975, mệnh lệnh của Đại tướng Võ Nguyên Giáp “Thần tốc, thần tốc hơn nữa. Táo bạo, táo bạo hơn nữa” được truyền qua mạng thông tin tải ba Trường Sơn tới các quân đoàn tiến về giải phóng Sài Gòn."
+      },
+      {
+        "kicker": "Hôm nay",
+        "title": "Nơi các anh nằm lại",
+        "text": "Nghĩa trang Liệt sĩ Quốc gia Trường Sơn ở Gio Linh là nơi an nghỉ của hơn 10.000 liệt sĩ. Năm 2013, hệ thống Đường Trường Sơn – Đường Hồ Chí Minh được xếp hạng di tích quốc gia đặc biệt.",
+        "say": "Nghĩa trang Liệt sĩ Quốc gia Trường Sơn ở Gio Linh là nơi an nghỉ của hơn mười nghìn liệt sĩ. Năm 2013, hệ thống Đường Trường Sơn, Đường Hồ Chí Minh được xếp hạng di tích quốc gia đặc biệt.",
+        "image": "assets/images/duong-truong-son.webp"
+      }
+    ]
+  },
+  "timeline": [
+    { "year": 1959.0, "when": "Tháng 1/1959", "title": "Hội nghị Trung ương 15", "text": "Hội nghị Trung ương Đảng lần thứ 15 xác định nhiệm vụ giải phóng miền Nam bằng bạo lực cách mạng." },
+    { "year": 1959.38, "when": "19/5/1959", "title": "Thành lập Đoàn 559", "text": "Bộ Chính trị và Quân ủy Trung ương quyết định thành lập Đoàn công tác quân sự đặc biệt (Đoàn 559) do Thượng tá Võ Bẩm chỉ huy. Ngày sinh Chủ tịch Hồ Chí Minh trở thành ngày truyền thống của Bộ đội Trường Sơn." },
+    { "year": 1959.45, "end": 1959.6, "when": "Mùa hạ 1959", "title": "Mở đường từ Khe Hó", "text": "Từ điểm xuất phát Khe Hó (Quảng Trị), bộ đội Trường Sơn phát tuyến đường đầu tiên với kỷ luật “Đi không dấu, nấu không khói, nói không tiếng”." },
+    { "year": 1959.62, "when": "13/8/1959", "title": "Chuyến hàng đầu tiên", "text": "Chuyến hàng đầu tiên được bàn giao cho Liên khu 5." },
+    { "year": 1960, "end": 1975, "when": "16 năm", "title": "Mạng lưới khổng lồ", "text": "Gần 20.000 km đường ô tô, 1.400 km đường ống xăng dầu từ Nghệ An vào Bình Phước, 3.000 km đường ngụy trang kín và 500 km đường sông." },
+    { "year": 1975.2, "when": "Xuân 1975", "title": "Mệnh lệnh thần tốc", "text": "Mệnh lệnh “Thần tốc, thần tốc hơn nữa. Táo bạo, táo bạo hơn nữa” của Đại tướng Võ Nguyên Giáp truyền qua mạng thông tin tải ba Trường Sơn đến các quân đoàn chủ lực." },
+    { "year": 2013.94, "when": "9/12/2013", "title": "Quốc gia đặc biệt", "text": "Xếp hạng Di tích quốc gia đặc biệt theo Quyết định số 2383/QĐ-TTg." }
+  ],
+  "mystery": {
+    "question": "Phương châm “đi không dấu, nấu không khói, nói không tiếng” nhằm mục đích gì?",
+    "intro": "Những ngày đầu mở đường, bộ đội Trường Sơn sống theo một kỷ luật rất lạ. Hãy tìm 3 manh mối về đơn vị, nhiệm vụ và kỷ luật của họ.",
+    "clues": [
+      { "id": "don-vi", "label": "Đơn vị", "text": "Đoàn 559 là “Đoàn công tác quân sự đặc biệt” do Bộ Chính trị và Quân ủy Trung ương thành lập.", "foundIn": ["timeline:1"] },
+      { "id": "nhiem-vu", "label": "Nhiệm vụ", "text": "Đoàn mở tuyến đường vận tải chiến lược dọc dãy Trường Sơn để chi viện binh lực, vũ khí cho chiến trường miền Nam.", "foundIn": ["story:0"] },
+      { "id": "ky-luat", "label": "Kỷ luật", "text": "Từ Khe Hó, bộ đội phát tuyến đường đầu tiên với kỷ luật: “Đi không dấu, nấu không khói, nói không tiếng”.", "foundIn": ["story:1", "timeline:2"] }
+    ],
+    "choices": [
+      "Để tiết kiệm lương thực trên đường hành quân",
+      "Để giữ cho tuyến đường chi viện không bị đối phương phát hiện",
+      "Để giữ gìn vệ sinh rừng núi"
+    ],
+    "answer": 1,
+    "explain": "Đoàn 559 là đơn vị đặc biệt mở tuyến vận tải chiến lược chi viện miền Nam. Không để lại dấu chân, khói bếp hay tiếng nói là cách giữ cho con đường không bị phát hiện trong những ngày đầu."
+  },
+  "cards": [
+    { "kind": "Nhân vật", "title": "Thượng tá Võ Bẩm", "text": "Chỉ huy Đoàn 559 khi mới thành lập ngày 19/5/1959." },
+    { "kind": "Nhân vật", "title": "Đại tướng Võ Nguyên Giáp", "text": "Mùa Xuân 1975, mệnh lệnh “Thần tốc, thần tốc hơn nữa” của Đại tướng truyền qua mạng thông tin Trường Sơn." },
+    { "kind": "Địa danh", "title": "Khe Hó", "text": "Điểm xuất phát tuyến đường đầu tiên ở Quảng Trị, mùa hạ năm 1959." },
+    { "kind": "Địa danh", "title": "Nghĩa trang Trường Sơn", "text": "Nghĩa trang Liệt sĩ Quốc gia Trường Sơn tại Gio Linh, nơi an nghỉ của hơn 10.000 liệt sĩ Bộ đội Trường Sơn và thanh niên xung phong." }
+  ],
+  "quiz": {
+    "level1": [
+      { "q": "Đoàn 559 được thành lập vào ngày nào?", "choices": ["13/8/1959", "20/7/1954", "19/5/1959"], "answer": 2, "explain": "Ngày 19/5/1959, cũng là ngày sinh Chủ tịch Hồ Chí Minh, trở thành ngày truyền thống Bộ đội Trường Sơn." },
+      { "q": "Ai chỉ huy Đoàn 559 khi mới thành lập?", "choices": ["Thượng tá Võ Bẩm", "Đồng Sỹ Nguyên", "Lê Xuân Vy"], "answer": 0, "explain": "Thượng tá Võ Bẩm chỉ huy Đoàn 559." },
+      { "q": "Điểm xuất phát của tuyến đường đầu tiên ở Quảng Trị tên là gì?", "choices": ["Khe Ngang", "Khe Hó", "Khe Sanh"], "answer": 1, "explain": "Khe Hó. Khe Ngang là trung tâm Chiến khu Trung Thuần." },
+      { "q": "Chuyến hàng đầu tiên trên tuyến đường được bàn giao cho đâu?", "choices": ["Đặc khu Vĩnh Linh", "Đảo Cồn Cỏ", "Liên khu 5"], "answer": 2, "explain": "Ngày 13/8/1959, chuyến hàng đầu tiên được bàn giao cho Liên khu 5." },
+      { "q": "Nghĩa trang Liệt sĩ Quốc gia Trường Sơn nằm ở đâu?", "choices": ["Gio Linh (Quảng Trị)", "Phong Nha", "Lao Bảo"], "answer": 0, "explain": "Nghĩa trang tại Gio Linh (Quảng Trị), nơi an nghỉ của hơn 10.000 liệt sĩ." }
+    ],
+    "pairs": [
+      { "a": "Đoàn 559", "b": "đơn vị mở đường, thành lập 19/5/1959" },
+      { "a": "Khe Hó", "b": "điểm xuất phát tuyến đường đầu tiên" },
+      { "a": "1.400 km", "b": "đường ống xăng dầu" },
+      { "a": "Liên khu 5", "b": "nơi nhận chuyến hàng đầu tiên" }
+    ],
+    "level3": [
+      { "q": "Mùa Xuân 1975, mệnh lệnh “Thần tốc, thần tốc hơn nữa” đến các quân đoàn bằng cách nào?", "choices": ["Qua giàn loa phóng thanh bờ Bắc sông Bến Hải", "Qua mạng thông tin tải ba Trường Sơn", "Qua những chuyến tàu không số từ Cảng Gianh"], "answer": 1, "explain": "Mệnh lệnh được truyền qua mạng thông tin tải ba Trường Sơn đến các quân đoàn chủ lực." },
+      { "q": "Con số nào cho thấy rõ nhất Đường Trường Sơn đã thành mạng lưới đa tuyến, không chỉ là một con đường?", "choices": ["Hơn 10.000 liệt sĩ an nghỉ ở Gio Linh", "Chuyến hàng đầu tiên ngày 13/8/1959", "Gần 20.000 km đường ô tô, 1.400 km ống xăng dầu, 500 km đường sông"], "answer": 2, "explain": "Đường ô tô, đường ống xăng dầu, đường ngụy trang và đường sông tạo thành mạng lưới đa tuyến liên hoàn." },
+      { "q": "Hai di tích nào khác trong triển lãm cũng nằm trong mạch chi viện Trường Sơn?", "choices": ["Bến phà Gianh và Hang Tám Cô (Đường 20 Quyết Thắng)", "Thành cổ Quảng Trị và Hiền Lương", "Địa đạo Vịnh Mốc và Thành cổ Quảng Trị"], "answer": 0, "explain": "Bến phà Gianh thuộc hệ thống Di tích Đường Trường Sơn; Đường 20 Quyết Thắng nối Đông Trường Sơn sang Tây Trường Sơn." }
+    ]
+  },
+  "askAI": [
+    "Vì sao ngày 19/5 là ngày truyền thống Bộ đội Trường Sơn?",
+    "Đường Hồ Chí Minh đi qua những xã nào của Quảng Trị?",
+    "Đường Trường Sơn góp phần thế nào vào chiến thắng mùa Xuân 1975?"
+  ],
+  "source": "Tài liệu Giáo dục địa phương tỉnh Quảng Trị lớp 11"
+}

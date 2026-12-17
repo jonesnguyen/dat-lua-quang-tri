@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Trang giáo viên — Đất lửa Quảng Trị</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%238d2424' width='32' height='32'/%3E%3Crect fill='%23c6ae80' x='14' y='4' width='4' height='24'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="web/app.css">
+</head>
+<body>
+  <header class="top"><strong>Đất lửa Quảng Trị · Giáo viên</strong><a href="./">Triển lãm</a><a href="kiem-tra.html">Bài kiểm tra</a><a href="ma-qr.html">In mã QR</a><a href="#" id="logout" class="hidden">Đăng xuất</a></header>
+  <main class="wrap" style="max-width:1100px">
+    <form id="login" class="card" style="max-width:420px;margin:40px auto">
+      <h1>Đăng nhập</h1>
+      <label for="pw">Mật khẩu giáo viên</label>
+      <input id="pw" type="password" autocomplete="current-password" required>
+      <p><button class="btn" type="submit">Vào trang quản lý</button></p>
+      <p class="error hidden" id="login-error" role="alert"></p>
+    </form>
+
+    <div id="app" class="hidden">
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="overview" aria-selected="true">Tổng quan</button>
+        <button role="tab" data-tab="attempts">Kết quả làm bài</button>
+        <button role="tab" data-tab="questions">Ngân hàng câu hỏi</button>
+        <button role="tab" data-tab="classes">Lớp</button>
+        <button role="tab" data-tab="board">Bảng vàng</button>
+        <button role="tab" data-tab="chats">Câu hỏi chatbot</button>
+      </div>
+      <p class="error hidden" id="app-error" role="alert"></p>
+      <section id="tab"></section>
+    </div>
+  </main>
+  <script src="web/config.js"></script>
+  <script src="web/common.js"></script>
+  <script src="web/giao-vien.js"></script>
+</body>
+</html>

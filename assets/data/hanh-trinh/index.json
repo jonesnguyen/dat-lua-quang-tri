@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "note": "Danh mục Hành trình khám phá lịch sử. Mỗi di tích có một file <id>.json cùng thư mục. Nội dung rút từ index.html (Tài liệu Giáo dục địa phương), sửa phải đối chiếu tài liệu gốc.",
+  "sites": [
+    { "id": "trung-thuan", "name": "Chiến khu Trung Thuần", "short": "Trung Thuần", "region": "bac", "rank": "Di tích quốc gia · 1995", "tagline": "Nơi khởi nguồn ngọn lửa cách mạng" },
+    { "id": "ben-pha-gianh", "name": "Bến phà Gianh", "short": "Phà Gianh", "region": "bac", "rank": "Di tích quốc gia · 1998", "tagline": "Yết hầu giao thông trên dòng sông Gianh" },
+    { "id": "hang-tam", "name": "Hang Tám Cô", "short": "Hang Tám Cô", "region": "bac", "rank": "Đường 20 Quyết Thắng", "tagline": "Khúc tráng ca bất tử của tuổi trẻ" },
+    { "id": "duong-truong-son", "name": "Đường Trường Sơn – Đường Hồ Chí Minh", "short": "Trường Sơn", "region": "nam", "rank": "Quốc gia đặc biệt · 2013", "tagline": "Con đường huyền thoại xuyên dãy Trường Sơn" },
+    { "id": "thanh-co", "name": "Thành cổ Quảng Trị", "short": "Thành cổ", "region": "nam", "rank": "Quốc gia đặc biệt · 2013", "tagline": "81 ngày đêm thà hy sinh chứ không chịu mất thành" },
+    { "id": "hien-luong", "name": "Đôi bờ Hiền Lương – Bến Hải", "short": "Hiền Lương", "region": "nam", "rank": "Quốc gia đặc biệt · 2013", "tagline": "Đôi bờ giới tuyến, một khát vọng thống nhất" },
+    { "id": "vinh-moc", "name": "Địa đạo Vịnh Mốc", "short": "Vịnh Mốc", "region": "nam", "rank": "Quốc gia đặc biệt · 2014", "tagline": "Ngôi làng trong lòng đất đỏ" }
+  ],
+  "routes": [
+    {
+      "id": "chi-vien",
+      "name": "Mạch máu chi viện",
+      "lead": "Từ bến phà “yết hầu” trên sông Gianh, qua Đường 20 Quyết Thắng, tới hệ thống Đường Trường Sơn – Đường Hồ Chí Minh.",
+      "stops": ["ben-pha-gianh", "hang-tam", "duong-truong-son"]
+    },
+    {
+      "id": "khat-vong-hoa-binh",
+      "name": "Ký ức chiến tranh và khát vọng hòa bình",
+      "lead": "Đôi bờ giới tuyến vĩ tuyến 17, làng hầm bờ Bắc và 81 ngày đêm Thành cổ.",
+      "stops": ["hien-luong", "vinh-moc", "thanh-co"]
+    },
+    {
+      "id": "dau-chan-cac-vi-tuong",
+      "name": "Dấu chân các vị tướng",
+      "lead": "Chiến khu gắn với Trung tướng Đồng Sỹ Nguyên, nơi Thượng tướng Hoàng Văn Thái làm lễ xuất quân; con đường của Đoàn 559 và mệnh lệnh thần tốc của Đại tướng Võ Nguyên Giáp.",
+      "stops": ["trung-thuan", "duong-truong-son"]
+    },
+    {
+      "id": "dat-lua",
+      "name": "Trọn hành trình Đất lửa",
+      "lead": "Đi hết bảy di tích theo trục Bắc – Nam của tỉnh để nhận chứng nhận hoàn thành Hành trình khám phá lịch sử.",
+      "stops": ["trung-thuan", "ben-pha-gianh", "hang-tam", "duong-truong-son", "thanh-co", "hien-luong", "vinh-moc"]
+    }
+  ]
+}
