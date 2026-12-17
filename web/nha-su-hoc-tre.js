@@ -256,8 +256,9 @@
     const p = J.profile;
     const field = (key, label, max, ph, auto) => `<label class="jr-share-f jr-share-${key}"><span>${label}</span>
       <input data-sf="${key}" maxlength="${max}" value="${esc(p[key])}" placeholder="${ph}" autocomplete="${auto}"></label>`;
-    const off = ready ? "" : " disabled";
-    return `<div class="jr-share" data-share-kind="${kind}" data-share-id="${esc(id)}">
+    // Nút luôn bấm được: chưa đủ điều kiện thì bấm vào sẽ báo rõ lý do ngay dưới nút (nút mờ dễ tưởng trang bị lỗi).
+    const off = ready ? "" : ' aria-disabled="true"';
+    return `<div class="jr-share${ready ? "" : " is-locked"}" data-share-kind="${kind}" data-share-id="${esc(id)}" data-share-why="${ready ? "" : esc(why)}">
       <p class="jr-share-cap">Chia sẻ chứng nhận</p>
       <h3>${esc(title)}</h3>
       <div class="jr-share-fields">
@@ -276,6 +277,11 @@
 
   function shareFromBox(box, how) {
     const msg = box.querySelector("[data-share-msg]");
+    if (box.dataset.shareWhy) {
+      msg.textContent = box.dataset.shareWhy;
+      msg.classList.add("is-err");
+      return;
+    }
     const val = (k) => box.querySelector(`[data-sf="${k}"]`).value.trim().replace(/\s+/g, " ");
     const prof = { name: val("name"), className: val("className"), school: val("school") };
     const bad = (prof.name.match(/\p{L}/gu) || []).length < 2 ? ["name", "Em ghi họ và tên (ít nhất 2 chữ cái)."]

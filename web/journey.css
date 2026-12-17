@@ -454,6 +454,7 @@ body.jr-playing .dl-chat-fab { display: none; }
 .jr-sec-dark .jr-share-f input { border-color: rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .08); color: #fff; }
 .jr-share-f input:focus-visible { border-color: var(--gold-2); outline: 2px solid var(--gold-2); outline-offset: 1px; }
 .jr-share .jr-actions { margin-top: .9rem; }
+.jr-share.is-locked [data-share-go] { opacity: .6; }
 .jr-share [data-share-msg] { margin: .6rem 0 0; }
 .jr-share [data-share-msg].is-err { color: var(--red); font-weight: 600; }
 .jr-sec-dark .jr-share [data-share-msg].is-err { color: #ffb4a8; }
