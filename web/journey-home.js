@@ -1,18 +1,15 @@
-// Phần "Hành trình khám phá lịch sử" trên trang triển lãm: chọn di tích, tóm tắt dấu ấn và huy hiệu, tuyến khám phá trên
-// bản đồ, và trạng thái dấu ấn cạnh nút "Bắt đầu hành trình khám phá" ở mỗi di tích. Cần web/journey-store.js và map.js.
+// Phần "Hành trình khám phá lịch sử" trên trang triển lãm: chọn di tích, tóm tắt dấu ấn và huy hiệu, trạng thái dấu ấn
+// cạnh nút "Bắt đầu hành trình khám phá" ở mỗi di tích, và mở bản đồ theo địa chỉ. Cần web/journey-store.js và map.js
+// (danh sách tuyến khám phá nằm trong bản đồ).
 (function () {
   const J = window.DLQT_JOURNEY;
   if (!J) return;
   const { esc } = J;
   const sitesBox = document.querySelector("[data-journey-sites]");
   const mineBox = document.querySelector("[data-journey-mine]");
-  const routesBox = document.querySelector("[data-routes]");
   const ctas = [...document.querySelectorAll(".journey-cta[data-journey]")];
   let index = null;
-  let activeRoute = null;
   let coverMap = new Map(); // ảnh nền từng ô di tích, có sau khi tải xong dữ liệu các di tích
-
-  const shortName = (sid) => index.sites.find((s) => s.id === sid)?.short || sid;
 
   function renderSites() {
     if (!sitesBox) return;
@@ -52,47 +49,15 @@
     }
   }
 
-  function renderRoutes() {
-    if (!routesBox) return;
-    routesBox.innerHTML = `
-      <h3 class="routes-title">Tuyến khám phá</h3>
-      <p class="routes-lead">Các di tích được nối thành tuyến. Chọn một tuyến để xem trên bản đồ, đi qua từng điểm và ghi dấu ấn.</p>
-      <div class="routes-list">${index.routes.map((r) => {
-        const p = J.routeProgress(r);
-        const on = r.id === activeRoute;
-        return `<article class="route-card${p.complete ? " is-complete" : ""}${on ? " is-active" : ""}">
-          <h4>${esc(r.name)}</h4>
-          <p>${esc(r.lead)}</p>
-          <p class="route-stops">${r.stops.map((sid) => `<a href="di-tich.html?id=${esc(sid)}"${J.hasStamp(sid) ? ' class="is-done"' : ""}>${esc(shortName(sid))}</a>`).join('<span aria-hidden="true">→</span>')}</p>
-          <div class="route-actions">
-            <button type="button" data-route="${esc(r.id)}" aria-pressed="${on}">${on ? "Đang hiện trên bản đồ" : "Xem tuyến trên bản đồ"}</button>
-            <span>${p.done}/${p.total} dấu ấn</span>
-          </div>
-        </article>`;
-      }).join("")}</div>`;
-  }
-
-  function showRoute(rid, scroll = true) {
+  function showRoute(rid) {
     const r = index.routes.find((x) => x.id === rid);
-    if (!r || !window.DLQT_MAP) return;
-    activeRoute = rid;
-    renderRoutes();
-    window.DLQT_MAP.showRoute(r.stops, r.name, { scroll });
+    if (r) window.DLQT_MAP?.showRoute(r.stops, r.name);
   }
-
-  routesBox?.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-route]");
-    if (!b) return;
-    if (b.dataset.route === activeRoute) { window.DLQT_MAP?.clearRoute(); return; }
-    showRoute(b.dataset.route);
-  });
-  window.addEventListener("dlqt:route-cleared", () => { activeRoute = null; if (index) renderRoutes(); });
 
   function renderAll() {
     renderSites();
     renderMine();
     renderCtas();
-    renderRoutes();
   }
 
   J.index().then((idx) => {
@@ -102,7 +67,7 @@
     J.covers().then((m) => { coverMap = m; renderSites(); });
   }).catch((err) => console.warn("Không tải được dữ liệu hành trình:", err)).then(() => {
     // Từ trang hành trình: ?tuyen=<mã tuyến> vẽ tuyến, ?bay=<mã di tích> bay tới ghim.
-    // Làm sau khi các thẻ tuyến đã hiện, nếu không chúng đẩy bản đồ ra khỏi màn hình.
+    // Làm sau khi các ô di tích đã hiện, nếu không chúng đẩy bản đồ ra khỏi màn hình.
     const params = new URLSearchParams(location.search);
     if (params.has("tuyen") && index) showRoute(params.get("tuyen"));
     else if (params.has("bay")) window.DLQT_MAP?.flyTo(params.get("bay"));
@@ -121,7 +86,7 @@
       else window.addEventListener("load", done, { once: true });
     });
     loaded.then(() => document.fonts?.ready).then(() => {
-      if (!touched) document.querySelector("[data-map]")?.scrollIntoView({ block: "center" });
+      if (!touched) document.querySelector("[data-map]")?.scrollIntoView({ block: "start" });
     });
   }
 })();

@@ -22,7 +22,7 @@ nha-su-hoc-tre.html        Dấu ấn lịch sử, Huy hiệu, Bảng vàng, ch�
 ma-qr.html                 In mã QR đặt tại di tích
 style.css                  Giao diện trang triển lãm
 main.js                    Mã trang: mục lục, tìm kiếm, xem ảnh, đánh dấu câu ôn tập
-map.js                     Bản đồ tổng quan và nút "Xem trên bản đồ"; tọa độ 7 di tích nằm ở đầu file
+map.js                     Bản đồ lịch sử (danh sách, tuyến, thẻ di tích, dòng thời gian) và nút "Xem trên bản đồ"; tọa độ 7 di tích ở đầu file
 assets/images/             Ảnh di tích (.webp dùng trên trang, .jpg là bản gốc)
 assets/data/               quang-tri.geojson: ranh giới tỉnh đã rút gọn (khoảng 12 KB)
 assets/data/hanh-trinh/    Nội dung Hành trình khám phá lịch sử: index.json (danh mục, tuyến) và mỗi di tích một file
@@ -112,7 +112,7 @@ Sửa file `assets/data/hanh-trinh/<mã di tích>.json` rồi tải lại trang 
 2. `map.js`: thêm tọa độ vào `places`.
 3. `assets/data/hanh-trinh/`: chép một file `.json` có sẵn thành `<mã>.json` rồi thay nội dung; thêm di tích vào `sites` của `index.json` theo đúng thứ tự trên trang, và vào `stops` của tuyến nếu có.
 4. `db/cau-hoi-kiem-tra/<mã>.json`: 30 câu của bài kiểm tra.
-5. Chạy `npm test`. Vài test ghi sẵn số lượng (7 di tích, 210 câu trắc nghiệm, 15 mục, 11 ảnh): sửa theo số mới. Test đạt thì chạy `npm run db:seed`.
+5. Chạy `npm test`. Vài test ghi sẵn số lượng (7 di tích, 210 câu trắc nghiệm, 15 mục, 12 ảnh): sửa theo số mới. Test đạt thì chạy `npm run db:seed`.
 
 Thẻ ở trang chủ, ghim bản đồ, ô dấu ấn, điểm tối đa và mã QR tự có thêm di tích mới. Riêng mốc sao của ba huy hiệu đặt cố định ở `BADGES` trong `web/journey-store.js`.
 
@@ -180,7 +180,13 @@ Muốn giữ trang ở GitHub Pages: mở `web/config.js`, điền địa chỉ 
 
 Số Lighthouse đo trên máy, chạy 3 lần mỗi bản. Máy đo có phần mềm diệt virus chèn thêm 189 KB vào mỗi trang, nên con số thật sẽ khác. Khi trang đã lên mạng, nên đo lại bằng [PageSpeed Insights](https://pagespeed.web.dev/) để đưa vào báo cáo KHKT.
 
-Ngoài ra: gom ghim bằng Leaflet.markercluster (khớp với mục v0.9 trong báo cáo), nút "Toàn tỉnh" trên bản đồ, dùng `ResizeObserver` thay cho các hẹn giờ, chỉ đường mặc định mở Google Maps (vẽ lộ trình trên trang bằng máy chủ OSRM dùng thử là tùy chọn).
+### Giao diện bản đồ
+
+Mục `#ban-do` lấy bản đồ làm trung tâm: cột trái là 7 di tích (lọc Bắc/Nam, quốc gia đặc biệt) và các tuyến khám phá; bấm ghim mở thẻ di tích có ảnh, số liệu, mốc lịch sử; dải dưới lọc sự kiện theo giai đoạn và nút "Kể theo thời gian" đi qua từng sự kiện. Mốc lịch sử, ảnh và tuyến lấy từ `assets/data/hanh-trinh/`, sửa ở đó là bản đồ đổi theo; giai đoạn khai báo ở `PERIODS` đầu `map.js`. Nền bản đồ lấy từ máy chủ Esri nên cần có mạng.
+
+Ảnh Bến phà Gianh (`assets/images/ben-pha-gianh.webp`) lấy từ Báo Thanh Niên, có ghi nguồn; cần xin phép hoặc thay bằng ảnh tự chụp.
+
+Ngoài ra: gom những ghim đè lên nhau bằng Leaflet.markercluster (khớp với mục v0.9 trong báo cáo), nút "Toàn tỉnh" trên bản đồ, dùng `ResizeObserver` thay cho các hẹn giờ, chỉ đường mặc định mở Google Maps (vẽ lộ trình trên trang bằng máy chủ OSRM dùng thử là tùy chọn).
 
 ## An toàn và chi phí
 

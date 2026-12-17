@@ -6,8 +6,10 @@
   "tagline": "Yết hầu giao thông trên dòng sông Gianh",
   "place": "Sông Gianh, nối bờ Bắc (phường Bắc Gianh) và bờ Nam (xã Bắc Trạch), tỉnh Quảng Trị",
   "hero": {
-    "figure": "2.191",
-    "unit": "trận đánh phá từ 1965 đến cuối 1972"
+    "image": "assets/images/ben-pha-gianh.webp",
+    "alt": "Tượng đài Chiến thắng sông Gianh trong công viên tưởng niệm Bến phà Gianh, phía sau là đền thờ, sông Gianh và cầu Gianh",
+    "caption": "Công viên tưởng niệm Bến phà Gianh (Báo Thanh Niên)",
+    "credit": "Báo Thanh Niên"
   },
   "stats": [
     { "value": "2.191", "label": "Trận đánh phá" },
@@ -44,7 +46,8 @@
         "kicker": "Hôm nay",
         "title": "Công viên tưởng niệm",
         "text": "Bến phà Gianh là di tích quốc gia từ năm 1998. Khu Bến phà Gianh II được nâng cấp thành công viên tưởng niệm rộng 3 ha, có đền thờ, nhà trưng bày và mô hình tàu không số bằng gỗ chạy buồm.",
-        "say": "Bến phà Gianh là di tích quốc gia từ năm 1998. Khu Bến phà Gianh hai được nâng cấp thành công viên tưởng niệm rộng ba héc-ta, có đền thờ, nhà trưng bày và mô hình tàu không số bằng gỗ chạy buồm."
+        "say": "Bến phà Gianh là di tích quốc gia từ năm 1998. Khu Bến phà Gianh hai được nâng cấp thành công viên tưởng niệm rộng ba héc-ta, có đền thờ, nhà trưng bày và mô hình tàu không số bằng gỗ chạy buồm.",
+        "image": "assets/images/ben-pha-gianh.webp"
       }
     ]
   },

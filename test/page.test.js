@@ -22,7 +22,7 @@ test("index.html nhẹ, không còn ảnh base64 hay mã bản đồ nội tuy�
 
 test("mọi ảnh trỏ tới file có thật, có kích thước, chỉ ảnh đầu tải ngay", () => {
   const imgs = [...html.matchAll(/<img\s[^>]*src="(assets\/[^"]+)"[^>]*>/g)];
-  assert.equal(imgs.length, 11);
+  assert.equal(imgs.length, 12);
   for (const [tag, src] of imgs) {
     assert.ok(exists(src), `thiếu ${src}`);
     assert.match(tag, /\swidth="\d+" height="\d+"/, `ảnh ${src} thiếu width/height`);

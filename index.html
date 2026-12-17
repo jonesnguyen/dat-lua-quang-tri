@@ -268,11 +268,13 @@
         </article>
 
         <article class="exhibit reverse" id="ben-pha-gianh">
-          <div class="plate" data-mark="02">
-            <span class="plate-kicker">Hiện vật 02 · Mặt sông</span>
-            <p class="plate-figure">2.191</p>
-            <p class="plate-unit">trận đánh phá. Trung bình 1,1 tấn bom trên mỗi mét vuông mặt nước.</p>
-          </div>
+          <figure class="media frame">
+            <img src="assets/images/ben-pha-gianh.webp" width="1200" height="675" alt="Tượng đài Chiến thắng sông Gianh 5/8/1964 trong công viên tưởng niệm Bến phà Gianh nhìn từ trên cao, phía sau là đền thờ, mô hình tàu, sông Gianh và cầu Gianh" loading="lazy" decoding="async" data-zoom>
+            <figcaption>
+              <span>02</span>
+              <span>Công viên tưởng niệm · Ảnh: Báo Thanh Niên</span>
+            </figcaption>
+          </figure>
           <div class="label">
             <p class="kicker">Quảng Trị · Di tích quốc gia 1998</p>
             <h3>Bến phà Gianh</h3>
@@ -623,16 +625,13 @@
       </div>
     </section>
 
-    <section class="section" id="ban-do">
-      <div class="wrap">
-        <div class="section-head">
-          <p class="room-no">Bản đồ</p>
-          <h2>Tỉnh Quảng Trị &amp; đường tới từng di tích</h2>
-        </div>
-        <p class="prose map-lead">Ranh giới đỏ là tỉnh Quảng Trị sau sáp nhập (Quảng Bình + Quảng Trị cũ). Nhấp ghim để mở chỉ đường trên Google Maps hoặc vẽ thử lộ trình ngay trên bản đồ. Các ghim gần nhau được gom thành một vòng số, phóng to để tách ra. Ở mỗi di tích có nút “Xem trên bản đồ” để bay tới đúng ghim.</p>
-        <div class="routes" id="tuyen-kham-pha" data-routes></div>
-        <div class="sitemap sitemap-wide" data-map="overview"></div>
+    <section class="section map-section" id="ban-do">
+      <div class="wrap map-head">
+        <p class="room-no">Bản đồ</p>
+        <h2>Tỉnh Quảng Trị &amp; đường tới từng di tích</h2>
+        <p class="map-lead">Chọn di tích, giai đoạn lịch sử hoặc tuyến khám phá. Đường đỏ là ranh giới tỉnh Quảng Trị sau sáp nhập (Quảng Bình + Quảng Trị cũ).</p>
       </div>
+      <div class="sitemap" data-map="overview"></div>
     </section>
 
     <section class="section" id="danh-muc" style="padding-top: 0">
@@ -781,9 +780,9 @@
 
   <!-- Mã trang chạy ngay; mã bản đồ chỉ tải Leaflet khi cuộn gần tới bản đồ hoặc bấm "Xem trên bản đồ" -->
   <script src="main.js" defer></script>
-  <script src="map.js" defer></script>
   <!-- Hành trình khám phá lịch sử: dấu ấn, huy hiệu, tuyến khám phá; tiến trình chỉ lưu trên máy người dùng -->
   <script src="web/journey-store.js" defer></script>
+  <script src="map.js" defer></script>
   <script src="web/journey-home.js" defer></script>
   <!-- Chatbot AI và nút làm bài kiểm tra (cần máy chủ Node.js, xem README.md) -->
   <script src="web/config.js" defer></script>
