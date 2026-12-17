@@ -594,10 +594,20 @@ body.jr-playing .dl-chat-fab { display: none; }
 
 /* ---------- In ---------- */
 @page chung-nhan { size: A4 landscape; margin: 12mm; }
+/* ---------- Chân trang: sứ mệnh và đơn vị thực hiện ---------- */
+.jr-foot { padding: 2.2rem 0 2rem; background: var(--night); color: rgba(251, 248, 243, .88); border-top: 2px solid var(--red); }
+.jr-foot p { margin: 0; }
+.jr-foot-brand { display: flex; align-items: center; gap: .6rem; margin-bottom: .8rem !important; font: 700 1.3rem/1.1 var(--serif); color: #fff; }
+.jr-foot-brand .jr-brand-mark { width: 1.8rem; height: 1.8rem; }
+.jr-foot-brand .jr-brand-mark::after { inset: .36rem; }
+.jr-foot-mission { max-width: 46rem; font-size: 1rem; line-height: 1.6; }
+.jr-foot-legal { margin-top: 1rem !important; padding-top: .9rem; border-top: 1px solid rgba(251, 248, 243, .12); font-size: .82rem; line-height: 1.6; color: rgba(251, 248, 243, .6); }
+@media (max-width: 640px) { .jr-foot { padding-bottom: 5.5rem; } } /* chừa chỗ cho nút hướng dẫn viên AI và nút cuộn trang */
+
 @media print {
   #chung-nhan { page: chung-nhan; }
   body.jr-print-cert .jr-cert { max-width: none; padding: 2.6rem 3rem; }
-  .jr-top, .jr-toasts, .jr-skip, .dl-chat-fab, .dl-chat, .jr-no-print { display: none !important; }
+  .jr-top, .jr-toasts, .jr-skip, .dl-chat-fab, .dl-chat, .jr-no-print, .jr-foot { display: none !important; }
   body.jr-page { background: #fff; }
   .jr-steps { display: none !important; }
   /* Ẩn cả khối bọc: khối rỗng đứng trước chứng nhận sẽ làm thừa một trang trắng */
