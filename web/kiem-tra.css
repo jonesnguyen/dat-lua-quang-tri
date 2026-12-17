@@ -1,0 +1,76 @@
+/* Trang Bài kiểm tra (kiem-tra.html): cùng thanh trên cùng, kiểu chữ và ô chọn với trang Các di tích (journey.css),
+   mỗi ô và dải đầu trang lấy ảnh của di tích làm nền. Câu hỏi, lựa chọn, điểm vẫn dùng app.css. */
+
+/* ---------- Chọn di tích ---------- */
+.kt-pick { padding: 3rem 0 4rem; }
+.kt-pick h1 { margin: 0 0 .4rem; font: 800 clamp(2.2rem, 6vw, 4rem)/1.18 var(--serif); text-transform: uppercase; text-wrap: balance; }
+.kt-pick .jr-eyebrow { color: var(--red); }
+.kt-pick .jr-lead { margin: 0 0 1.6rem; }
+.kt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.kt-grid .kt-all { grid-column: 1 / -1; }
+
+.kt-card { position: relative; isolation: isolate; display: flex; flex-direction: column; gap: .3rem; height: 100%; min-height: 16rem; padding: 1.2rem 1.2rem 1rem; overflow: hidden; background: var(--night); color: #fff; text-decoration: none; border-bottom: 4px solid var(--red); border-radius: 8px; transition: transform .2s, box-shadow .2s; }
+.kt-card::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(23, 16, 14, .5) 0%, rgba(23, 16, 14, .1) 26%, rgba(23, 16, 14, .8) 52%, rgba(23, 16, 14, .96) 100%); }
+.kt-card:hover { transform: translateY(-3px); box-shadow: 0 16px 30px rgba(200, 32, 43, .25); }
+.kt-card:hover .kt-bg img { transform: scale(1.06); }
+.kt-all .kt-card { min-height: 13rem; }
+.kt-all .kt-card::after { background: linear-gradient(90deg, rgba(23, 16, 14, .92) 0%, rgba(23, 16, 14, .6) 55%, rgba(23, 16, 14, .35) 100%); }
+
+/* Nền ảnh: một ảnh phủ kín ô, hoặc ghép nhiều ảnh cho đề tổng hợp */
+.kt-bg { position: absolute; inset: 0; z-index: -2; display: block; }
+.kt-bg img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s ease; }
+.kt-mosaic { display: grid; grid-template-columns: repeat(6, 1fr); }
+.kt-mosaic img { min-width: 0; }
+
+/* Di tích chưa có ảnh: con số tiêu biểu trên nền lửa, như trang hành trình */
+.kt-plate { position: absolute; inset: 0; z-index: -2; display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-start; padding: 1rem 1.1rem; text-align: right; color: var(--gold-2); background: radial-gradient(ellipse 80% 70% at 85% 100%, rgba(255, 106, 43, .55), transparent 62%), radial-gradient(ellipse 60% 50% at 90% 0, rgba(200, 32, 43, .45), transparent 60%), linear-gradient(160deg, #120b09, var(--night-2)); }
+.kt-plate b { font: 800 clamp(3.6rem, 9vw, 5.4rem)/.9 var(--serif); opacity: .9; text-shadow: 0 0 40px rgba(255, 106, 43, .45); }
+.kt-plate small { max-width: 14rem; font: 600 .78rem/1.3 var(--sans); color: var(--smoke); }
+@media (min-width: 641px) { .kt-card .kt-plate small { display: none; } } /* ô hẹp: chữ nhỏ đè lên tên di tích; dải đầu đề vẫn ghi đủ */
+
+.kt-card-no { font: 800 2.2rem/1 var(--serif); color: var(--gold-2); text-shadow: 0 2px 12px rgba(0, 0, 0, .5); }
+.kt-card-text { display: flex; flex-direction: column; gap: .3rem; margin-top: auto; }
+.kt-card-text strong { font: 700 1.45rem/1.2 var(--serif); text-transform: uppercase; text-shadow: 0 2px 14px rgba(0, 0, 0, .6); }
+.kt-card-text small { color: var(--smoke); font-size: .88rem; line-height: 1.45; }
+.kt-card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem .8rem; padding-top: .6rem; border-top: 1px solid rgba(255, 255, 255, .18); font-size: .82rem; color: var(--smoke); }
+.kt-card-go { padding: .3rem .6rem; background: var(--red); color: #fff; border-radius: 4px; font-weight: 700; }
+.kt-card:hover .kt-card-go, .kt-card:focus-visible .kt-card-go { background: var(--gold-2); color: var(--night); }
+.kt-all .kt-card-text { max-width: 34rem; }
+
+#past h2 { margin: 2.4rem 0 .6rem; font: 700 1.6rem/1.2 var(--serif); text-transform: uppercase; }
+
+/* ---------- Dải đầu trang của đề và kết quả ---------- */
+.kt-hero { position: relative; isolation: isolate; display: grid; align-items: end; min-height: min(52vh, 440px); overflow: hidden; background: var(--night); color: #fff; }
+.kt-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(23, 16, 14, .85) 0%, rgba(23, 16, 14, .35) 70%), linear-gradient(180deg, rgba(23, 16, 14, .2) 30%, rgba(23, 16, 14, .95) 100%); }
+.kt-hero .kt-plate { justify-content: center; padding: 1rem 4%; }
+.kt-hero .kt-plate b { font-size: clamp(5rem, 16vw, 12rem); }
+.kt-hero .kt-plate small { max-width: 20rem; font-size: clamp(.85rem, 1.6vw, 1.1rem); }
+.kt-hero.is-short { min-height: min(36vh, 300px); }
+.kt-hero-in { position: relative; padding: 5rem 0 2.2rem; }
+.kt-hero h1 { max-width: 20ch; margin: 0; font: 800 clamp(2.3rem, 6.5vw, 4.6rem)/1.12 var(--serif); text-transform: uppercase; text-wrap: balance; text-shadow: 0 0 42px rgba(255, 106, 43, .3); }
+.kt-hero-lead { max-width: 40rem; margin: .8rem 0 0; color: var(--smoke); font-size: 1.05rem; }
+
+/* ---------- Câu hỏi và kết quả ---------- */
+.kt-body { max-width: 860px; padding: 1.4rem 0 4rem; }
+.kt-body h2 { margin: 2rem 0 .6rem; font: 700 1.6rem/1.2 var(--serif); text-transform: uppercase; }
+.kt-body .card { border-radius: 8px; }
+.kt-body .score { border-bottom: 4px solid var(--red); }
+.kt-body .actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.kt-body .submit-bar { z-index: 30; border-top: 2px solid var(--red); }
+
+/* Nút cuộn trang (cuon-trang.js) đứng trên thanh Gửi bài để không che nút */
+.kt-page:has(#quiz:not(.hidden)) .dl-scroll { bottom: 92px; }
+
+@media (max-width: 640px) {
+  .kt-pick { padding: 2rem 0 3rem; }
+  .kt-card { min-height: 13.5rem; }
+  .kt-mosaic { grid-template-columns: repeat(3, 1fr); }
+  .kt-hero { min-height: 0; }
+  .kt-hero-in { padding: 4.5rem 0 1.8rem; }
+  .kt-hero .kt-plate { justify-content: flex-start; opacity: .4; }
+  .kt-body { padding-top: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kt-card, .kt-bg img { transition: none; }
+  .kt-card:hover, .kt-card:hover .kt-bg img { transform: none; }
+}

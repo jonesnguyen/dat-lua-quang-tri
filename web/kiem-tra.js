@@ -10,7 +10,45 @@
   const ALL_NAME = "Tổng hợp 7 di tích";
   const params = new URLSearchParams(location.search);
   const exhibitBase = "./"; // liên kết [mục](#id) trỏ về trang triển lãm
+  const DATA_DIR = "assets/data/hanh-trinh/";
   let current = null;
+
+  // Ảnh và lời giới thiệu của từng di tích lấy từ dữ liệu Hành trình khám phá lịch sử (assets/data/hanh-trinh/),
+  // nên thêm ảnh cho di tích ở đó là bài kiểm tra cũng có. Không tải được thì vẫn làm bài bình thường, chỉ không có ảnh.
+  let sitesPromise = null;
+  function loadSites() {
+    sitesPromise ??= (async () => {
+      const getJson = (file) => fetch(DATA_DIR + file).then((res) => (res.ok ? res.json() : Promise.reject(new Error(res.status))));
+      const index = await getJson("index.json");
+      const full = await Promise.all(index.sites.map((s) => getJson(`${s.id}.json`).catch(() => ({}))));
+      return new Map(index.sites.map((s, i) => [s.id, { ...s, hero: full[i].hero || {} }]));
+    })().catch(() => new Map());
+    return sitesPromise;
+  }
+  const pad = (n) => String(n).padStart(2, "0");
+
+  /** Nền của ô di tích hoặc dải đầu trang: ảnh di tích; di tích chưa có ảnh thì con số tiêu biểu; đề tổng hợp ghép ảnh các di tích. */
+  function backdrop(sites, id, { eager = false } = {}) {
+    const img = (src) => `<img src="${esc(src)}" alt="" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
+    if (id === ALL) {
+      const photos = [...sites.values()].map((s) => s.hero.image).filter(Boolean).slice(0, 6);
+      return photos.length ? `<span class="kt-bg kt-mosaic" aria-hidden="true">${photos.map(img).join("")}</span>` : "";
+    }
+    const hero = sites.get(id)?.hero || {};
+    if (hero.image) return `<span class="kt-bg" aria-hidden="true">${img(hero.image)}</span>`;
+    if (hero.figure) return `<span class="kt-plate" aria-hidden="true"><b>${esc(hero.figure)}</b><small>${esc(hero.unit || "")}</small></span>`;
+    return "";
+  }
+
+  /** Dải đầu trang của đề và trang kết quả, cùng kiểu với trang hành trình của di tích. */
+  function hero(sites, id, { eyebrow, title, lead = "", extra = "" }) {
+    return `${backdrop(sites, id || ALL, { eager: true })}
+      <div class="jr-wrap kt-hero-in">
+        <p class="jr-eyebrow"><span>Bài kiểm tra</span>${esc(eyebrow)}</p>
+        <h1 id="quiz-title">${esc(title)}</h1>
+        ${lead ? `<p class="kt-hero-lead">${esc(lead)}</p>` : ""}${extra}
+      </div>`;
+  }
 
   const show = (id) => ["loading", "setup", "quiz", "result"].forEach((s) => $("#" + s).classList.toggle("hidden", s !== id));
   const err = (el, msg) => { el.textContent = msg; el.classList.toggle("hidden", !msg); };
@@ -34,7 +72,7 @@
   // ---------- Mở trang ----------
   async function init() {
     try {
-      if (params.get("bai")) { renderResult(await api(`/api/quiz/${encodeURIComponent(params.get("bai"))}`)); return; }
+      if (params.get("bai")) { await renderResult(await api(`/api/quiz/${encodeURIComponent(params.get("bai"))}`)); return; }
       if (params.get("ditich")) { await startQuiz(params.get("ditich")); return; }
     } catch (e) {
       await renderSetup(e.message);
@@ -48,13 +86,18 @@
     show("setup");
     renderPast();
     try {
-      const { monuments, perTest } = await api("/api/monuments");
+      const [{ monuments, perTest }, sites] = await Promise.all([api("/api/monuments"), loadSites()]);
       $("#setup-lead").textContent = `Chọn một di tích để làm bài. Mỗi đề rút ngẫu nhiên ${perTest.mcq} câu trắc nghiệm, gửi bài là có điểm ngay.`;
       const total = monuments.reduce((s, m) => s + m.mcq, 0);
-      const card = (id, name, count) => `<li><a class="pick" href="?ditich=${esc(id)}"><strong>${esc(name)}</strong>
-        <span class="muted">${Math.min(perTest.mcq, count)} câu ngẫu nhiên trong ${count} câu</span><span class="pick-go">Làm bài →</span></a></li>`;
-      $("#picks").innerHTML = monuments.filter((m) => m.mcq).map((m) => card(m.id, m.name, m.mcq)).join("")
-        + (total ? card(ALL, ALL_NAME, total) : "");
+      const card = (id, no, name, tagline, count) => `<li${id === ALL ? ' class="kt-all"' : ""}><a class="kt-card" href="?ditich=${esc(id)}">
+          ${backdrop(sites, id)}
+          <span class="kt-card-no">${no}</span>
+          <span class="kt-card-text"><strong>${esc(name)}</strong>${tagline ? `<small>${esc(tagline)}</small>` : ""}</span>
+          <span class="kt-card-foot"><span>${Math.min(perTest.mcq, count)} câu ngẫu nhiên trong ${count} câu</span><span class="kt-card-go">Làm bài →</span></span>
+        </a></li>`;
+      const list = monuments.filter((m) => m.mcq);
+      $("#picks").innerHTML = list.map((m, i) => card(m.id, pad(i + 1), m.name, sites.get(m.id)?.tagline, m.mcq)).join("")
+        + (total ? card(ALL, "★", ALL_NAME, "Câu hỏi rút từ cả bảy di tích", total) : "");
       if (!total) err($("#setup-error"), message || "Chưa có câu hỏi. Thầy cô chạy npm run db:init và npm run db:seed trên máy chủ.");
     } catch (e) {
       err($("#setup-error"), message || e.message);
@@ -63,11 +106,18 @@
 
   // ---------- Làm bài ----------
   async function startQuiz(site) {
-    current = await api("/api/quiz/start", { method: "POST", body: { monumentId: site === ALL ? null : site } });
+    const [quiz, sites] = await Promise.all([
+      api("/api/quiz/start", { method: "POST", body: { monumentId: site === ALL ? null : site } }),
+      loadSites(),
+    ]);
+    current = quiz;
     const name = current.monumentName || ALL_NAME;
     document.title = `Kiểm tra: ${name} — Đất lửa Quảng Trị`;
-    $("#quiz-title").textContent = name;
-    $("#quiz-lead").textContent = `Đề gồm ${current.questions.length} câu rút ngẫu nhiên. Mỗi câu chọn một đáp án, làm xong bấm “Gửi bài” để máy chấm điểm.`;
+    $("#quiz-hero").innerHTML = hero(sites, current.monumentId, {
+      eyebrow: sites.get(current.monumentId)?.rank || "Bảy di tích Quảng Trị",
+      title: name,
+      lead: `Đề gồm ${current.questions.length} câu rút ngẫu nhiên. Mỗi câu chọn một đáp án, làm xong bấm “Gửi bài” để máy chấm điểm.`,
+    });
     $("#questions").innerHTML = current.questions.map((q, i) => `
       <fieldset class="card" data-q="${q.id}">
         <legend class="sr-only">Câu ${i + 1}</legend>
@@ -106,7 +156,7 @@
         .catch((e2) => { if (e2.status === 409) return api(path); throw e2; });
       rememberAttempt(r);
       history.replaceState(null, "", `?bai=${encodeURIComponent(r.attemptId)}`); // tải lại trang thì vẫn thấy kết quả, không sinh đề mới
-      renderResult(r);
+      await renderResult(r);
     } catch (e2) {
       err($("#quiz-error"), e2.message);
     } finally { btn.disabled = false; btn.textContent = "Gửi bài"; }
@@ -114,13 +164,14 @@
 
   // ---------- Kết quả ----------
   const comment = (s) => (s >= 9 ? "Xuất sắc!" : s >= 7 ? "Tốt lắm!" : s >= 5 ? "Đạt. Em xem lại các câu chưa đúng nhé." : "Em đọc lại phần tư liệu rồi làm đề khác nhé.");
-  function renderResult(r) {
+  async function renderResult(r) {
     const s = r.score;
     const name = r.monumentName || ALL_NAME;
+    const sites = await loadSites();
     document.title = `Kết quả: ${name} — Đất lửa Quảng Trị`;
     $("#result").innerHTML = `
-      <h1>Kết quả</h1>
-      <p class="lead">${esc(name)}</p>
+      <header class="kt-hero is-short">${hero(sites, r.monumentId, { eyebrow: "Kết quả", title: name })}</header>
+      <div class="jr-wrap kt-body">
       <div class="card score">
         <div><div class="big">${s.score10 == null ? "…" : num(s.score10)}</div><div class="muted">điểm / 10</div></div>
         <div>Đúng <strong>${s.mcqCorrect ?? 0}/${s.mcqTotal ?? 0}</strong> câu trắc nghiệm
@@ -134,7 +185,8 @@
           <p class="q-text">${esc(q.prompt)}</p>
           ${q.choices.map((c, j) => `<div class="choice ${j === q.answer_index ? "correct" : j === q.choice_index ? "wrong" : ""}">${"ABCDEF"[j]}. ${esc(c)}${j === q.choice_index ? " <em>(em chọn)</em>" : ""}${j === q.answer_index ? " <em>(đáp án đúng)</em>" : ""}</div>`).join("")}
           ${q.explanation ? `<div class="explain">${md(q.explanation, { linkBase: exhibitBase })}</div>` : ""}
-        </div>`).join("")}`;
+        </div>`).join("")}
+      </div>`;
     show("result");
     scrollTo(0, 0);
   }
