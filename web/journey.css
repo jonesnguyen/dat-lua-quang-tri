@@ -441,6 +441,11 @@ body.jr-playing .dl-chat-fab { display: none; }
 .jr-cert-name { display: inline-block; min-width: 60%; padding: 0 .5rem .2rem; border-bottom: 1px dashed var(--ink-soft); font: 700 clamp(1.8rem, 5vw, 2.6rem)/1.2 var(--serif) !important; overflow-wrap: anywhere; }
 .jr-cert-school { font-weight: 600; overflow-wrap: anywhere; }
 .jr-cert-imgnote { max-width: 40rem; margin: .8rem auto 0; color: var(--muted); font-size: .88rem; text-align: center; }
+.jr-btn-fb { background: #1877f2; color: #fff; }
+.jr-btn-fb:hover:not(:disabled) { background: #0f66d8; color: #fff; }
+.jr-cert-link { max-width: 40rem; margin: .6rem auto 0; font-size: .88rem; text-align: center; overflow-wrap: anywhere; }
+.jr-cert-link .jr-btn { margin-left: .4rem; vertical-align: middle; }
+.jr-cert-link[hidden] { display: none; }
 .jr-cert-img { max-width: 40rem; margin: 1rem auto 0; }
 .jr-cert-img img { display: block; width: 100%; height: auto; border-radius: 6px; box-shadow: 0 14px 34px rgba(23, 16, 14, .18); }
 .jr-cert-img figcaption { margin-top: .4rem; color: var(--muted); font-size: .8rem; text-align: center; }

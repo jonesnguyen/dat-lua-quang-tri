@@ -42,7 +42,7 @@
     document.querySelectorAll(".tabs [data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
     showErr("");
     tab.innerHTML = '<p class="muted">Đang tải…</p>';
-    ({ overview, attempts, questions, board, chats })[name]().catch((e) => showErr(e.message));
+    ({ overview, attempts, questions, board, certs, chats })[name]().catch((e) => showErr(e.message));
   }
 
   // ---------- Tổng quan ----------
@@ -207,6 +207,25 @@
       link.download = "bang-vang.csv";
       link.click();
     };
+  }
+
+  // ---------- Chứng nhận học sinh chia sẻ lên Facebook ----------
+  async function certs() {
+    const { certificates } = await api("/chung-nhan");
+    tab.innerHTML = `<p class="muted">Mỗi lần học sinh bấm "Chia sẻ lên Facebook", máy chủ tạo một trang chứng nhận công khai (ai có liên kết đều xem được họ tên, lớp, trường).
+        Trang báo máy tìm kiếm không đưa vào kết quả. <strong>Gỡ</strong>: trang báo "đã được gỡ", ảnh không còn, họ tên bị xóa khỏi máy chủ;
+        bài đã đăng trên Facebook có thể vẫn còn ảnh cũ do Facebook lưu.</p>
+      <p class="muted">${certificates.length} chứng nhận</p>
+      <table class="list"><thead><tr><th>Họ và tên</th><th>Lớp</th><th>Trường</th><th>Chứng nhận</th><th>Huy hiệu</th><th>Ngày hoàn thành</th><th>Tạo lúc</th><th></th></tr></thead><tbody>
+      ${certificates.map((c, i) => `<tr><td>${esc(c.name)}</td><td>${esc(c.class_name)}</td><td>${esc(c.school)}</td><td>${esc(c.title)}</td><td>${esc(c.badge)}</td>
+        <td>${esc(c.done_on.split("-").reverse().join("/"))}</td><td>${fmt(c.created_at)}</td>
+        <td><a class="btn small ghost" href="/chung-nhan/${encodeURIComponent(c.slug)}" target="_blank" rel="noopener">Xem</a> <button class="btn small ghost" data-cdel="${i}">Gỡ</button></td></tr>`).join("")
+        || '<tr><td colspan="8" class="muted">Chưa có học sinh nào chia sẻ chứng nhận.</td></tr>'}</tbody></table>`;
+    tab.querySelectorAll("[data-cdel]").forEach((b) => (b.onclick = async () => {
+      const c = certificates[b.dataset.cdel];
+      if (!window.confirm(`Gỡ chứng nhận của ${c.name} (${c.class_name}, ${c.school})? Trang chứng nhận và ảnh sẽ không xem được nữa.`)) return;
+      try { await api(`/chung-nhan/${c.id}`, { method: "DELETE" }); await certs(); } catch (er) { showErr(er.message); }
+    }));
   }
 
   // ---------- Chatbot ----------

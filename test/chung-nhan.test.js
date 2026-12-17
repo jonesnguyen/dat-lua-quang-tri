@@ -1,0 +1,163 @@
+// Chứng nhận Nhà sử học trẻ chia sẻ lên Facebook: câu chữ, ảnh vẽ trên máy chủ, trang có thẻ Open Graph, thầy cô gỡ.
+// Phần gọi API chạy trên một cơ sở dữ liệu tạm (tạo rồi xóa ngay) ở PostgreSQL trên máy; không có PostgreSQL thì bỏ qua.
+import "dotenv/config";
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import pg from "pg";
+import { ROOT } from "../server/site.js";
+import { certContent, footerFor, readJourneyIndex, renderCertPng } from "../server/cert-image.js";
+
+const idx = readJourneyIndex();
+const pngSize = (buf) => ({ png: buf.subarray(1, 4).toString() === "PNG", width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) });
+const student = { name: "Nguyễn Thị Thu Hà", className: "10A1", school: "THPT Đông Hà", badge: "Người am hiểu", date: "2026-12-17" };
+
+test("câu chữ chứng nhận: di tích, tuyến, cả hành trình; ảnh không ghi điểm số", () => {
+  const s = certContent({ ...student, kind: "site", id: "thanh-co" });
+  assert.equal(s.title, "Hoàn thành hành trình Thành cổ Quảng Trị");
+  assert.equal(s.who, "Lớp 10A1 · Trường THPT Đông Hà");
+  assert.equal(s.meta, "Huy hiệu: Người am hiểu · Ngày 17/12/2026");
+  assert.doesNotMatch(s.meta, /điểm/);
+  const r = certContent({ ...student, kind: "route", id: "chi-vien", className: "Lớp 11B", school: "Trường THCS Gio Linh" });
+  assert.equal(r.title, "Hoàn thành tuyến “Mạch máu chi viện”");
+  assert.equal(r.who, "Lớp 11B · Trường THCS Gio Linh", "đã ghi sẵn Lớp, Trường thì không lặp lại");
+  assert.equal(r.sites.length, 3);
+  const all = certContent({ ...student, kind: "route", id: "dat-lua" });
+  assert.equal(all.title, "Hoàn thành Hành trình khám phá lịch sử");
+  assert.equal(all.sites.length, idx.sites.length);
+  // Trang web soạn cùng câu chữ (web/nha-su-hoc-tre.js), để ảnh tải về và ảnh trên Facebook giống nhau
+  const web = fs.readFileSync(path.join(ROOT, "web", "nha-su-hoc-tre.js"), "utf8");
+  for (const piece of [": giải mã bí mật, vượt thử thách và ghi Dấu ấn lịch sử.", "Hoàn thành Hành trình khám phá lịch sử", "đã hoàn thành tìm hiểu tuyến “"]) {
+    assert.ok(web.includes(piece), piece);
+  }
+  assert.equal(footerFor("http://localhost:8080"), "Triển lãm số Đất lửa Quảng Trị");
+  assert.equal(footerFor("https://vidu.edu.vn"), "Triển lãm số Đất lửa Quảng Trị · vidu.edu.vn");
+});
+
+test("máy chủ vẽ ảnh chứng nhận 1600×1000 và ảnh Facebook 1910×1000", () => {
+  const c = { ...student, kind: "route", id: "dat-lua" };
+  assert.deepEqual(pngSize(renderCertPng(c)), { png: true, width: 1600, height: 1000 });
+  assert.deepEqual(pngSize(renderCertPng(c, { variant: "share", origin: "https://vidu.edu.vn" })), { png: true, width: 1910, height: 1000 });
+});
+
+// ---------- API và trang chứng nhận, trên cơ sở dữ liệu tạm ----------
+const url = new URL(process.env.DATABASE_URL || "postgres://datlua:datlua@localhost:5432/datlua");
+const dbName = `datlua_cn_${process.pid}`;
+const admin = new pg.Client({ connectionString: url.href, connectionTimeoutMillis: 3000 });
+let skip = false;
+if (!["localhost", "127.0.0.1"].includes(url.hostname)) {
+  skip = "DATABASE_URL không phải máy cục bộ";
+} else {
+  try {
+    await admin.connect();
+    await admin.query(`CREATE DATABASE ${dbName}`);
+  } catch (err) {
+    skip = `không dùng được PostgreSQL (${err.code || err.message})`;
+  }
+}
+
+test("chia sẻ lên Facebook: tạo trang có ảnh, tiêu đề mang họ tên; thầy cô gỡ được", { skip }, async () => {
+  url.pathname = `/${dbName}`;
+  Object.assign(process.env, {
+    DATABASE_URL: url.href, DATABASE_SSL: "false", TEACHER_PASSWORD: "mat-khau-thu", PUBLIC_URL: "https://vidu.edu.vn/",
+  });
+  const { createApp } = await import("../server/index.js");
+  const { pool } = await import("../server/db.js");
+  const server = createApp().listen(0);
+  after(async () => {
+    server.close();
+    await pool.end();
+    await admin.query(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`);
+    await admin.end();
+  });
+  await new Promise((r) => server.once("listening", r));
+  const root = `http://127.0.0.1:${server.address().port}`;
+  const call = async (method, p, body, token) => {
+    const res = await fetch(root + p, {
+      method,
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: body && JSON.stringify(body),
+    });
+    return { status: res.status, body: await res.json() };
+  };
+  const share = (extra = {}) => call("POST", "/api/chung-nhan", { ...student, kind: "site", id: "thanh-co", ...extra });
+  const get = async (p) => {
+    const res = await fetch(root + p);
+    return { status: res.status, type: res.headers.get("content-type") || "", buf: Buffer.from(await res.arrayBuffer()) };
+  };
+
+  const early = await share();
+  assert.equal(early.status, 503, "chưa tạo bảng thì báo rõ");
+  assert.match(early.body.error, /db:init/);
+  await pool.query(fs.readFileSync(path.join(ROOT, "db", "schema.sql"), "utf8"));
+
+  // Kiểm tra dữ liệu
+  assert.match((await share({ name: "A" })).body.error, /họ và tên/);
+  assert.match((await share({ className: "" })).body.error, /lớp/);
+  assert.match((await share({ school: "" })).body.error, /trường/);
+  assert.equal((await share({ id: "khong-co" })).status, 400, "di tích không có thật");
+  assert.equal((await share({ kind: "route", id: "thanh-co" })).status, 400, "mã di tích không phải mã tuyến");
+  assert.equal((await share({ badge: "Siêu nhân" })).status, 400, "chỉ nhận ba huy hiệu có thật");
+  assert.equal((await share({ date: "2099-01-01" })).status, 400, "ngày trong tương lai");
+  assert.equal((await share({ title: "Chữ tùy ý" })).status, 200, "chữ tùy ý bị bỏ qua, máy chủ tự soạn câu chữ");
+  assert.match((await share({ name: "Nguyễn vcl" })).body.error, /chưa phù hợp/);
+
+  const first = await share();
+  assert.equal(first.status, 200);
+  assert.match(first.body.url, /^https:\/\/vidu\.edu\.vn\/chung-nhan\/[A-Za-z0-9]{10}$/, "địa chỉ theo PUBLIC_URL");
+  const again = await share();
+  assert.equal(again.body.slug, first.body.slug, "cùng chứng nhận thì dùng lại một trang");
+  const other = await share({ kind: "route", id: "dat-lua", name: "<b>Lê \"Văn\" An</b>" });
+  assert.notEqual(other.body.slug, first.body.slug);
+
+  // Trang chứng nhận: thẻ Open Graph cho Facebook
+  const pg1 = await get(`/chung-nhan/${first.body.slug}`);
+  assert.equal(pg1.status, 200);
+  const html = pg1.buf.toString();
+  const meta = (prop) => html.match(new RegExp(`<meta (?:property|name)="${prop}" content="([^"]*)"`))?.[1];
+  assert.equal(meta("og:title"), "Chứng nhận: Nguyễn Thị Thu Hà hoàn thành hành trình khám phá di tích Thành cổ Quảng Trị");
+  assert.equal(meta("og:url"), first.body.url);
+  assert.equal(meta("og:image"), `${first.body.url}-facebook.png`);
+  assert.equal(meta("og:image:width"), "1910");
+  assert.equal(meta("og:image:height"), "1000");
+  assert.equal(meta("og:type"), "website");
+  assert.equal(meta("og:locale"), "vi_VN");
+  assert.match(meta("og:description"), /^Em Nguyễn Thị Thu Hà \(Lớp 10A1 · Trường THPT Đông Hà\) đã hoàn thành hành trình khám phá di tích Thành cổ/);
+  assert.equal(meta("twitter:card"), "summary_large_image");
+  assert.equal(meta("robots"), "noindex, follow", "không đưa họ tên học sinh lên máy tìm kiếm");
+  assert.match(html, /<title>Chứng nhận: Nguyễn Thị Thu Hà/);
+  assert.match(html, /facebook\.com\/sharer\/sharer\.php\?u=https%3A%2F%2Fvidu\.edu\.vn%2Fchung-nhan%2F/);
+
+  const xss = (await get(`/chung-nhan/${other.body.slug}`)).buf.toString();
+  assert.ok(!xss.includes("<b>Lê"), "họ tên hiện dưới dạng chữ");
+  assert.match(xss, /&lt;b&gt;Lê &quot;Văn&quot; An&lt;\/b&gt;/);
+  assert.match(xss, /hoàn thành trọn Hành trình khám phá lịch sử 7 di tích/);
+
+  // Ảnh
+  const img = await get(`/chung-nhan/${first.body.slug}.png`);
+  assert.equal(img.type, "image/png");
+  assert.deepEqual(pngSize(img.buf), { png: true, width: 1600, height: 1000 });
+  const fb = await get(`/chung-nhan/${first.body.slug}-facebook.png`);
+  assert.deepEqual(pngSize(fb.buf), { png: true, width: 1910, height: 1000 });
+  assert.equal((await get("/chung-nhan/khongcoday")).status, 404);
+  assert.equal((await get("/chung-nhan/khongcoday.png")).status, 404);
+  assert.equal((await get("/chung-nhan/../.env")).status, 404);
+
+  // Thầy cô xem danh sách và gỡ
+  const teacher = (method, p) => call(method, `/api/teacher${p}`, undefined, "mat-khau-thu");
+  assert.equal((await call("GET", "/api/teacher/chung-nhan")).status, 401);
+  const list = (await teacher("GET", "/chung-nhan")).body.certificates;
+  assert.equal(list.length, 2);
+  const mine = list.find((c) => c.slug === first.body.slug);
+  assert.equal(mine.title, "Hoàn thành hành trình Thành cổ Quảng Trị");
+  assert.equal((await teacher("DELETE", `/chung-nhan/${mine.id}`)).status, 200);
+  assert.equal((await teacher("DELETE", `/chung-nhan/${mine.id}`)).status, 404);
+  const gone = await get(`/chung-nhan/${first.body.slug}`);
+  assert.equal(gone.status, 410);
+  assert.ok(!gone.buf.toString().includes("Thu Hà"), "trang đã gỡ không còn họ tên");
+  assert.equal((await get(`/chung-nhan/${first.body.slug}-facebook.png`)).status, 410, "ảnh đã vẽ sẵn cũng không còn");
+  assert.equal((await share()).status, 410, "đã gỡ thì không tạo lại được");
+  const row = (await pool.query("SELECT name, class_name, school FROM shared_certificates WHERE slug = $1", [first.body.slug])).rows[0];
+  assert.deepEqual(row, { name: "", class_name: "", school: "" });
+});

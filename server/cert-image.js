@@ -1,0 +1,137 @@
+// Chứng nhận Nhà sử học trẻ Quảng Trị trên máy chủ: soạn câu chữ và vẽ ảnh PNG cho trang chia sẻ Facebook.
+// Ảnh vẽ bằng đúng hàm draw() của web/anh-chung-nhan.js (trình duyệt cũng dùng), phông chữ để sẵn trong assets/fonts.
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
+import { ROOT } from "./site.js";
+
+const FONT_DIR = path.join(ROOT, "assets", "fonts");
+// Mỗi độ đậm một tên riêng: thư viện vẽ không tự chọn đúng tệp khi nhiều độ đậm chung một tên họ phông.
+const FONTS = [
+  ["BarlowCondensed-ExtraBold.ttf", "DLQT Serif 800"],
+  ["BarlowCondensed-Bold.ttf", "DLQT Serif 700"],
+  ["BeVietnamPro-Regular.ttf", "DLQT Sans 400"],
+  ["BeVietnamPro-SemiBold.ttf", "DLQT Sans 600"],
+  ["BeVietnamPro-Bold.ttf", "DLQT Sans 700"],
+];
+function fontFor(weight, family) {
+  if (family.includes("Barlow")) return `"DLQT Serif ${Number(weight) >= 800 ? 800 : 700}"`;
+  const w = Number(weight);
+  return `"DLQT Sans ${w >= 700 ? 700 : w >= 600 ? 600 : 400}"`;
+}
+
+export const BADGE_NAMES = ["Người khám phá", "Người am hiểu", "Nhà sử học trẻ"];
+
+let painter = null;
+/** Nạp phông và hàm vẽ một lần. Chạy file của trang trong vùng riêng (vm), chỉ đưa cho nó một đối tượng window rỗng. */
+function loadPainter() {
+  if (painter) return painter;
+  for (const [file, family] of FONTS) GlobalFonts.registerFromPath(path.join(FONT_DIR, file), family);
+  const sandbox = { window: {}, Math, Promise, Error, setTimeout };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, "web", "anh-chung-nhan.js"), "utf8"), sandbox, { filename: "anh-chung-nhan.js" });
+  painter = sandbox.window.DLQT_CERT_IMAGE;
+  painter.fontFor = fontFor;
+  return painter;
+}
+
+let journeyIndex = null;
+export function readJourneyIndex() {
+  journeyIndex ??= JSON.parse(fs.readFileSync(path.join(ROOT, "assets", "data", "hanh-trinh", "index.json"), "utf8"));
+  return journeyIndex;
+}
+
+// Giống web/nha-su-hoc-tre.js: "10A1" → "Lớp 10A1", "THPT Đông Hà" → "Trường THPT Đông Hà".
+const classLabel = (c) => (/^lớp(\s|$)/iu.test(c) ? c : `Lớp ${c}`);
+const schoolLabel = (s) => (/^trường(\s|$)/iu.test(s) ? s : `Trường ${s}`);
+const viDate = (iso) => iso.split("-").reverse().join("/");
+
+/** Có chứng nhận này không: { kind: "site" | "route", id }. */
+export function certTargetExists(kind, id, idx = readJourneyIndex()) {
+  return kind === "site" ? idx.sites.some((s) => s.id === id) : kind === "route" ? idx.routes.some((r) => r.id === id) : false;
+}
+
+/**
+ * Câu chữ của chứng nhận, khớp với certData() trong web/nha-su-hoc-tre.js. Ảnh không ghi điểm số.
+ * c: { kind, id, name, className, school, badge, date: "YYYY-MM-DD" }
+ */
+export function certContent(c, idx = readJourneyIndex()) {
+  const site = (sid) => idx.sites.find((s) => s.id === sid);
+  let sites;
+  let title;
+  let sentence;
+  let what;
+  if (c.kind === "site") {
+    const s = site(c.id);
+    sites = [s];
+    title = `Hoàn thành hành trình ${s.name}`;
+    sentence = `đã hoàn thành hành trình khám phá di tích ${s.name}: giải mã bí mật, vượt thử thách và ghi Dấu ấn lịch sử.`;
+    what = `hành trình khám phá di tích ${s.name}`;
+  } else {
+    const route = idx.routes.find((r) => r.id === c.id);
+    sites = route.stops.map(site).filter(Boolean);
+    const all = sites.length === idx.sites.length;
+    title = all ? "Hoàn thành Hành trình khám phá lịch sử" : `Hoàn thành tuyến “${route.name}”`;
+    sentence = all
+      ? `đã hoàn thành “${route.name}”, ghi Dấu ấn lịch sử tại cả ${sites.length} di tích của Đất lửa Quảng Trị.`
+      : `đã hoàn thành tìm hiểu tuyến “${route.name}”, ghi Dấu ấn lịch sử tại ${sites.length} di tích: ${sites.map((s) => s.name).join(", ")}.`;
+    what = all ? `trọn Hành trình khám phá lịch sử ${sites.length} di tích Đất lửa Quảng Trị` : `tuyến khám phá “${route.name}”`;
+  }
+  const who = [c.className && classLabel(c.className), c.school && schoolLabel(c.school)].filter(Boolean).join(" · ");
+  return {
+    title, sentence, who, what, sites,
+    meta: [c.badge && `Huy hiệu: ${c.badge}`, `Ngày ${viDate(c.date)}`].filter(Boolean).join(" · "),
+  };
+}
+
+/** Dòng cuối ảnh: tên triển lãm, kèm địa chỉ trang khi chạy trên mạng thật. */
+export function footerFor(origin) {
+  let host = "";
+  try {
+    host = new URL(origin).host;
+  } catch { /* không có địa chỉ */ }
+  const local = !host || /^(localhost|127\.|0\.0\.0\.0|\[::1\]|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host);
+  return `Triển lãm số Đất lửa Quảng Trị${local ? "" : ` · ${host}`}`;
+}
+
+export const CERT_SIZE = { width: 1600, height: 1000 };
+// Ảnh Facebook hiện khi đăng liên kết: khung ngang 1,91 : 1 (1910×1000) để Facebook không cắt mất đầu, chân chứng nhận.
+export const SHARE_SIZE = { width: 1910, height: 1000 };
+
+/**
+ * Vẽ ảnh PNG. variant "cert": đúng ảnh chứng nhận 1600×1000 (như ảnh tải về trên trang);
+ * "share": chứng nhận đặt giữa nền đỏ 1910×1000 cho bản xem trước của Facebook.
+ */
+export function renderCertPng(c, { origin = "", variant = "cert" } = {}) {
+  const p = loadPainter();
+  const content = certContent(c);
+  const d = {
+    kicker: "Nhà sử học trẻ Quảng Trị", title: content.title, name: c.name, who: content.who, sentence: content.sentence,
+    seals: content.sites.map((s) => s.short), meta: content.meta, footer: footerFor(origin),
+  };
+  if (variant !== "share") {
+    const canvas = createCanvas(p.width, p.height);
+    p.draw(canvas.getContext("2d"), d);
+    return canvas.toBuffer("image/png");
+  }
+  const { width: W, height: H } = SHARE_SIZE;
+  const canvas = createCanvas(W, H);
+  const ctx = canvas.getContext("2d");
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, "#a3161f");
+  bg.addColorStop(1, "#6e0d13");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+  const scale = 0.94;
+  ctx.save();
+  ctx.translate((W - p.width * scale) / 2, (H - p.height * scale) / 2);
+  ctx.scale(scale, scale);
+  ctx.shadowColor = "rgba(0, 0, 0, .35)";
+  ctx.shadowBlur = 30;
+  ctx.fillStyle = "#fffaf0";
+  ctx.fillRect(0, 0, p.width, p.height);
+  ctx.shadowColor = "transparent";
+  p.draw(ctx, d);
+  ctx.restore();
+  return canvas.toBuffer("image/png");
+}

@@ -110,6 +110,24 @@ BEGIN
   END IF;
 END $$;
 
+-- Chứng nhận học sinh tự bấm chia sẻ lên Facebook: mỗi dòng là một trang công khai /chung-nhan/<slug>.
+-- Câu chữ và ảnh do máy chủ soạn, vẽ từ các cột này. Thầy cô gỡ thì xóa họ tên, lớp, trường, giữ dòng trống
+-- để cùng chứng nhận ấy không tạo lại được.
+CREATE TABLE IF NOT EXISTS shared_certificates (
+  id            SERIAL PRIMARY KEY,
+  slug          TEXT NOT NULL UNIQUE,
+  content_hash  TEXT NOT NULL UNIQUE,            -- cùng người, cùng chứng nhận, cùng ngày thì dùng lại một trang
+  kind          TEXT NOT NULL CHECK (kind IN ('site', 'route')),
+  target        TEXT NOT NULL,                   -- mã di tích hoặc mã tuyến
+  name          TEXT NOT NULL,
+  class_name    TEXT NOT NULL,
+  school        TEXT NOT NULL,
+  badge         TEXT NOT NULL,
+  done_on       DATE NOT NULL,
+  removed       BOOLEAN NOT NULL DEFAULT false,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- Nhật ký chatbot (ẩn danh) để thống kê cho báo cáo KHKT
 CREATE TABLE IF NOT EXISTS chat_logs (
   id                 BIGSERIAL PRIMARY KEY,

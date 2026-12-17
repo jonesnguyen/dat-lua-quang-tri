@@ -1,5 +1,7 @@
-// Ảnh chứng nhận để chia sẻ lên Facebook, Zalo…: vẽ bằng canvas ngay trên máy người học, không gửi gì lên máy chủ.
-// Dùng ở trang Nhà sử học trẻ Quảng Trị (web/nha-su-hoc-tre.js): window.DLQT_CERT_IMAGE.make(dữ liệu) → Promise<Blob PNG>.
+// Ảnh chứng nhận để chia sẻ lên Facebook, Zalo…
+// - Trên trang Nhà sử học trẻ Quảng Trị (web/nha-su-hoc-tre.js): window.DLQT_CERT_IMAGE.make(dữ liệu) → Promise<Blob PNG>, vẽ ngay trên máy người học.
+// - Máy chủ dùng chung hàm draw() này (server/cert-image.js) để vẽ ảnh cho trang chứng nhận chia sẻ lên Facebook,
+//   nên ảnh tải về và ảnh Facebook hiện khi đăng liên kết giống hệt nhau.
 // Khổ 1600×1000: Facebook hiện trọn ảnh ngang này trên bảng tin, không cắt.
 (function () {
   const W = 1600;
@@ -18,7 +20,9 @@
     return Promise.race([Promise.all(jobs).catch(() => {}), new Promise((r) => setTimeout(r, 3000))]);
   }
 
-  const setFont = (ctx, weight, size, family) => { ctx.font = `${weight} ${size}px ${family}`; };
+  // Máy chủ (server/cert-image.js) đặt fontFor để chọn đúng tệp phông theo độ đậm.
+  const api = { fontFor: null };
+  const setFont = (ctx, weight, size, family) => { ctx.font = `${weight} ${size}px ${api.fontFor?.(weight, family) || family}`; };
   const spacing = (ctx, px) => { if ("letterSpacing" in ctx) ctx.letterSpacing = `${px}px`; };
 
   /** Thu nhỏ chữ cho vừa bề ngang (họ tên dài). */
@@ -84,14 +88,10 @@
   }
 
   /**
+   * Vẽ chứng nhận vào ô W×H bắt đầu từ góc trên trái của ctx.
    * d: { kicker, title, name, who, sentence, seals: [tên ngắn], meta, footer }
    */
-  async function make(d) {
-    await loadFonts([d.kicker, d.title, d.name, d.who, d.sentence, d.meta, d.footer, ...d.seals].join(" "));
-    const canvas = document.createElement("canvas");
-    canvas.width = W;
-    canvas.height = H;
-    const ctx = canvas.getContext("2d");
+  function draw(ctx, d) {
     const cx = W / 2;
     const maxW = 1240;
 
@@ -171,9 +171,16 @@
     ctx.fillStyle = C.muted;
     fit(ctx, d.footer, 400, 22, SANS, maxW);
     ctx.fillText(d.footer, cx, H - 64);
+  }
 
+  async function make(d) {
+    await loadFonts([d.kicker, d.title, d.name, d.who, d.sentence, d.meta, d.footer, ...d.seals].join(" "));
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    draw(canvas.getContext("2d"), d);
     return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Trình duyệt không tạo được ảnh."))), "image/png"));
   }
 
-  window.DLQT_CERT_IMAGE = { make, width: W, height: H };
+  window.DLQT_CERT_IMAGE = Object.assign(api, { make, draw, width: W, height: H });
 })();

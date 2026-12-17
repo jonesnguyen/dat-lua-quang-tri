@@ -7,6 +7,8 @@ import { query } from "../db.js";
 import { draftMcqs, reloadKnowledge, aiInfo, AiUnavailableError } from "../ai.js";
 import { loadResult } from "./quiz.js";
 import { seed } from "../../db/seed.js";
+import { forgetCertImages } from "./certificate.js";
+import { certContent, certTargetExists } from "../cert-image.js";
 
 export const teacherRouter = Router();
 
@@ -174,6 +176,25 @@ teacherRouter.delete("/bang-vang/:id", wrap(async (req, res) => {
             points = 0, stars = 0, stamps = 0
       WHERE id = $1 AND NOT removed`, [boardId(req)]);
   if (!r.rowCount) return res.status(404).json({ error: NOT_FOUND });
+  res.json({ ok: true });
+}));
+
+// ----- Chứng nhận học sinh đã chia sẻ lên Facebook -----
+teacherRouter.get("/chung-nhan", wrap(async (_req, res) => {
+  const r = await query(
+    `SELECT id, slug, kind, target, name, class_name, school, badge, to_char(done_on, 'YYYY-MM-DD') AS done_on, created_at
+       FROM shared_certificates WHERE NOT removed ORDER BY created_at DESC, id DESC LIMIT 2000`);
+  const title = (c) => (certTargetExists(c.kind, c.target) ? certContent({ ...c, id: c.target, date: c.done_on }).title : c.target);
+  res.json({ certificates: r.rows.map((c) => ({ ...c, title: title(c) })) });
+}));
+
+// Gỡ: trang chứng nhận báo "đã được gỡ", ảnh không tải được nữa; xóa họ tên, lớp, trường.
+teacherRouter.delete("/chung-nhan/:id", wrap(async (req, res) => {
+  const r = await query(
+    `UPDATE shared_certificates SET removed = true, name = '', class_name = '', school = ''
+      WHERE id = $1 AND NOT removed RETURNING slug`, [boardId(req)]);
+  if (!r.rowCount) return res.status(404).json({ error: "Không tìm thấy chứng nhận này." });
+  forgetCertImages(r.rows[0].slug);
   res.json({ ok: true });
 }));
 

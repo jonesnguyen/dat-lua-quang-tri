@@ -401,9 +401,14 @@
     const p = J.profile;
     const doneAt = Math.max(...sites.map((s) => J.peek(s.id)?.stampAt || 0));
     const where = c.kind === "site" ? ` · ${J.starText(J.stars(c.id))}` : " trên tuyến";
+    const day = new Date(doneAt || Date.now());
     return {
-      ...c, sites, title, sentence, name: p.name, who: whoLine(p, true),
+      ...c, sites, title, sentence, name: p.name, className: p.className, school: p.school, who: whoLine(p, true),
+      badge: badge.index > 0 ? badge.name : "",
+      date: `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`,
       meta: `Huy hiệu: ${badge.name} · ${num(pts)} điểm${where} · Ngày ${J.date(doneAt)}`,
+      // Ảnh chia sẻ không ghi điểm số (giống ảnh máy chủ vẽ cho Facebook)
+      imgMeta: [badge.index > 0 && `Huy hiệu: ${badge.name}`, `Ngày ${J.date(doneAt)}`].filter(Boolean).join(" · "),
     };
   }
 
@@ -422,15 +427,18 @@
         <p class="jr-cert-note">Chứng nhận học tập của triển lãm số Đất lửa Quảng Trị, tạo từ tiến trình trên máy của người học.</p>
       </div>
       <div class="jr-actions jr-no-print" style="justify-content:center">
+        <button type="button" class="jr-btn jr-btn-fb" data-cert-fb${d.name && d.className && d.school ? "" : " disabled"}>Chia sẻ lên Facebook</button>
         <button type="button" class="jr-btn jr-btn-gold" data-cert-img="download"${d.name ? "" : " disabled"}>Tải ảnh chứng nhận</button>
         ${canShareFiles ? `<button type="button" class="jr-btn jr-btn-solid" data-cert-img="share"${d.name ? "" : " disabled"}>Chia sẻ ảnh</button>` : ""}
         <button type="button" class="jr-btn jr-btn-line" data-print>In chứng nhận</button>
         <button type="button" class="jr-btn jr-btn-line" data-edit-profile>${d.name ? "Sửa họ tên, lớp, trường" : "Ghi họ tên, lớp, trường"}</button>
         <button type="button" class="jr-btn jr-btn-line" data-cert-close>Đóng</button>
       </div>
-      <p class="jr-cert-imgnote jr-no-print" data-cert-img-msg role="status">${d.name
-        ? "Ảnh chứng nhận tạo ngay trên máy này, không gửi lên máy chủ. Tải ảnh về rồi đăng lên Facebook như một ảnh bình thường."
-        : "Ghi họ tên, lớp, trường để có ảnh chứng nhận chia sẻ lên Facebook."}</p>
+      <p class="jr-cert-imgnote jr-no-print" data-cert-img-msg role="status">${d.name && d.className && d.school
+        ? "“Chia sẻ lên Facebook” tạo một trang chứng nhận công khai mang họ tên, lớp, trường của em: bài đăng hiện ảnh chứng nhận và tiêu đề có tên em. “Tải ảnh” thì ảnh tạo ngay trên máy này, không gửi đi đâu."
+        : d.name ? "Ghi thêm lớp, trường để chia sẻ chứng nhận lên Facebook. Ảnh chứng nhận vẫn tải về được."
+          : "Ghi họ tên, lớp, trường để có ảnh chứng nhận chia sẻ lên Facebook."}</p>
+      <p class="jr-cert-link jr-no-print" data-cert-link hidden></p>
       <figure class="jr-cert-img jr-no-print" data-cert-img-box hidden>
         <img alt="Ảnh chứng nhận để chia sẻ: ${esc(d.title)}, trao cho em ${esc(d.name)}" width="1600" height="1000">
         <figcaption>Ảnh chứng nhận để chia sẻ (1600 × 1000)</figcaption>
@@ -456,7 +464,7 @@
   function prepareImage(d) {
     if (!d.name || !window.DLQT_CERT_IMAGE) return;
     const data = { kicker: "Nhà sử học trẻ Quảng Trị", title: d.title, name: d.name, who: d.who, sentence: d.sentence,
-      seals: d.sites.map((s) => s.short), meta: d.meta, footer: footerText() };
+      seals: d.sites.map((s) => s.short), meta: d.imgMeta, footer: footerText() };
     const key = JSON.stringify(data);
     if (img.key !== key) {
       img.key = key;
@@ -514,7 +522,52 @@
     a.remove();
     msg().textContent = `Đã tải ảnh “${name}”. Mở Facebook, tạo bài viết, bấm “Ảnh/video” rồi chọn ảnh này.`;
   }
+  // ---------- Chia sẻ lên Facebook bằng liên kết ----------
+  // Máy chủ tạo trang /chung-nhan/<mã> có thẻ Open Graph (ảnh, tiêu đề mang họ tên), rồi mở hộp chia sẻ của Facebook.
+  const shared = new Map(); // khóa chứng nhận → địa chỉ trang đã tạo
+  async function shareFacebook() {
+    const d = cert && certData(cert, J.badge(totals().stars));
+    const msg = $("[data-cert-img-msg]");
+    if (!d?.name || !d.className || !d.school) return;
+    // Đã ghi dấu ấn thì ít nhất có 1 sao, tức có huy hiệu.
+    const body = { kind: d.kind, id: d.id, name: d.name, className: d.className, school: d.school, badge: d.badge || "Người khám phá", date: d.date };
+    const key = JSON.stringify(body);
+    // Mở sẵn cửa sổ ngay trong cú bấm, kẻo trình duyệt chặn cửa sổ bật lên khi chờ máy chủ trả lời.
+    const win = window.open("", "_blank");
+    if (win) {
+      win.opener = null;
+      win.document.write('<p style="font:16px system-ui;padding:24px">Đang tạo chứng nhận để chia sẻ…</p>');
+    }
+    msg.textContent = "Đang tạo trang chứng nhận để chia sẻ…";
+    try {
+      let url = shared.get(key);
+      if (!url) {
+        if (!window.DLQT?.api) throw new Error("Trang này chưa kết nối máy chủ.");
+        url = (await window.DLQT.api("/api/chung-nhan", { method: "POST", body })).url;
+        shared.set(key, url);
+      }
+      const fb = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
+      if (win) win.location.href = fb; else window.location.href = fb;
+      msg.textContent = "Đã mở Facebook. Viết vài dòng rồi bấm Đăng: bài viết hiện ảnh chứng nhận và tên em.";
+      const box = $("[data-cert-link]");
+      box.innerHTML = `Liên kết chứng nhận: <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>
+        <button type="button" class="jr-btn jr-btn-line jr-btn-sm" data-cert-copy="${esc(url)}">Sao chép liên kết</button>`;
+      box.hidden = false;
+    } catch (err) {
+      if (win) win.close();
+      msg.textContent = err.status
+        ? err.message
+        : "Chưa kết nối được máy chủ nên chưa tạo được trang chia sẻ. Em bấm “Tải ảnh chứng nhận” rồi đăng ảnh lên Facebook nhé.";
+    }
+  }
+
   app.addEventListener("click", (e) => {
+    if (e.target.closest("[data-cert-fb]")) { shareFacebook(); return; }
+    const cp = e.target.closest("[data-cert-copy]");
+    if (cp) {
+      navigator.clipboard?.writeText(cp.dataset.certCopy).then(() => { cp.textContent = "Đã sao chép"; }, () => {});
+      return;
+    }
     const c = e.target.closest("[data-cert], [data-cert-site]");
     if (c) {
       cert = c.dataset.cert ? { kind: "route", id: c.dataset.cert } : { kind: "site", id: c.dataset.certSite };

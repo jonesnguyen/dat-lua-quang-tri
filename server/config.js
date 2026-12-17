@@ -88,4 +88,9 @@ export const config = {
   // Mỗi đề: 10 câu trắc nghiệm rút ngẫu nhiên, máy chấm ngay.
   quizMcqCount: int("QUIZ_MCQ_COUNT", 10),
   trustProxy: process.env.TRUST_PROXY === "true",
+  // Địa chỉ công khai của trang (vd https://datluaquangtri.vn). Facebook dùng để lấy ảnh và tiêu đề chứng nhận chia sẻ.
+  // Bỏ trống thì lấy theo địa chỉ trình duyệt đang mở (sau nginx thì cần TRUST_PROXY=true để nhận đúng https).
+  publicUrl: (process.env.PUBLIC_URL || "").trim().replace(/\/+$/, ""),
+  // Không bắt buộc: mã ứng dụng Facebook, chỉ để công cụ kiểm tra chia sẻ của Facebook khỏi nhắc.
+  facebookAppId: (process.env.FACEBOOK_APP_ID || "").trim(),
 };

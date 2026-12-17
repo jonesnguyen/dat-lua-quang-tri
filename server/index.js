@@ -8,6 +8,7 @@ import { chatRouter } from "./routes/chat.js";
 import { quizRouter } from "./routes/quiz.js";
 import { teacherRouter } from "./routes/teacher.js";
 import { boardRouter } from "./routes/board.js";
+import { certApiRouter, certPageRouter } from "./routes/certificate.js";
 import { aiInfo, preloadAi } from "./ai.js";
 import { stopLocal } from "./local-llm.js";
 
@@ -50,6 +51,7 @@ export function createApp() {
   app.use("/api", chatRouter);
   app.use("/api", quizRouter);
   app.use("/api", boardRouter);
+  app.use("/api", certApiRouter);
   app.use("/api/teacher", teacherRouter);
   app.use("/api", (_req, res) => res.status(404).json({ error: "Không có API này." }));
 
@@ -67,6 +69,8 @@ export function createApp() {
   for (const page of ["di-tich", "nha-su-hoc-tre", "ma-qr"]) {
     app.get([`/${page}`, `/${page}.html`], (_req, res) => res.sendFile(path.join(ROOT, `${page}.html`)));
   }
+  // Trang chứng nhận chia sẻ lên Facebook (có ảnh, tiêu đề mang họ tên học sinh)
+  app.use(certPageRouter);
   app.get(["/kiem-tra", "/kiem-tra.html"], (_req, res) => res.sendFile(path.join(ROOT, "web", "kiem-tra.html")));
   app.get(["/giao-vien", "/giao-vien.html"], (_req, res) => res.sendFile(path.join(ROOT, "web", "giao-vien.html")));
 
