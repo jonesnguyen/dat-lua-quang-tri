@@ -31,6 +31,19 @@ test("câu chữ chứng nhận: di tích, tuyến, cả hành trình; ảnh kh�
   for (const piece of [": giải mã bí mật, vượt thử thách và ghi Dấu ấn lịch sử.", "Hoàn thành Hành trình khám phá lịch sử", "đã hoàn thành tìm hiểu tuyến “"]) {
     assert.ok(web.includes(piece), piece);
   }
+  // Dấu ấn lịch sử, Huy hiệu, Bảng vàng
+  const st = certContent({ ...student, kind: "stamps", id: "dau-an", sites: ["thanh-co", "vinh-moc"] });
+  assert.equal(st.sentence, "đã ghi Dấu ấn lịch sử tại 2 di tích: Thành cổ Quảng Trị, Địa đạo Vịnh Mốc.");
+  assert.equal(st.doing, "ghi Dấu ấn lịch sử tại 2 di tích");
+  const bd = certContent({ ...student, kind: "badge", id: "2", sites: idx.sites.map((s) => s.id) });
+  assert.equal(bd.title, "Huy hiệu nhà sử học trẻ “Người am hiểu”");
+  assert.match(bd.sentence, /tại cả 7 di tích của Đất lửa Quảng Trị\.$/);
+  const bv = certContent({ ...student, kind: "board", id: "bang-vang", sites: ["thanh-co"], rank: 3, total: 1250 });
+  assert.equal(bv.sentence, "được ghi tên trên Bảng vàng tuổi trẻ Quảng Trị, xếp hạng 3 trên 1.250 bạn, đạt Huy hiệu “Người am hiểu” và ghi Dấu ấn lịch sử tại 1 di tích.");
+  assert.equal(bv.doing, "xếp hạng 3 Bảng vàng tuổi trẻ Quảng Trị");
+  for (const piece of ["đã đạt Huy hiệu nhà sử học trẻ “", "được ghi tên trên Bảng vàng tuổi trẻ Quảng Trị, xếp hạng ", "đã ghi Dấu ấn lịch sử tại "]) {
+    assert.ok(web.includes(piece), piece);
+  }
   assert.equal(footerFor("http://localhost:8080"), "Triển lãm số Đất lửa Quảng Trị");
   assert.equal(footerFor("https://vidu.edu.vn"), "Triển lãm số Đất lửa Quảng Trị · vidu.edu.vn");
 });
@@ -144,11 +157,41 @@ test("chia sẻ lên Facebook: tạo trang có ảnh, tiêu đề mang họ tên
   assert.equal((await get("/chung-nhan/khongcoday.png")).status, 404);
   assert.equal((await get("/chung-nhan/../.env")).status, 404);
 
+  // Chứng nhận Dấu ấn lịch sử, Huy hiệu
+  const stamps = await share({ kind: "stamps", id: "dau-an", sites: ["vinh-moc", "thanh-co"] });
+  assert.equal(stamps.status, 200);
+  const stHtml = (await get(`/chung-nhan/${stamps.body.slug}`)).buf.toString();
+  assert.match(stHtml, /og:title" content="Chứng nhận: Nguyễn Thị Thu Hà ghi Dấu ấn lịch sử tại 2 di tích"/);
+  assert.match(stHtml, /Thành cổ Quảng Trị, Địa đạo Vịnh Mốc/, "di tích xếp theo thứ tự trên trang");
+  assert.equal((await share({ kind: "stamps", id: "dau-an", sites: [] })).status, 400, "chưa có dấu ấn");
+  assert.equal((await share({ kind: "stamps", id: "dau-an", sites: ["khong-co"] })).status, 400);
+  assert.equal((await share({ kind: "badge", id: "2", sites: ["thanh-co"], badge: "Người khám phá" })).status, 400, "bậc huy hiệu phải khớp tên");
+  const badge = await share({ kind: "badge", id: "2", sites: ["thanh-co"] });
+  assert.equal(badge.status, 200, JSON.stringify(badge.body));
+  assert.match((await get(`/chung-nhan/${badge.body.slug}`)).buf.toString(), /og:title" content="Chứng nhận: Nguyễn Thị Thu Hà đạt Huy hiệu nhà sử học trẻ “Người am hiểu”"/);
+  assert.equal(pngSize((await get(`/chung-nhan/${badge.body.slug}-facebook.png`)).buf).width, 1910);
+
+  // Chứng nhận Bảng vàng: họ tên, lớp, trường, hạng lấy từ Bảng vàng trên máy chủ
+  const tokA = "a".repeat(64);
+  const tokB = "b".repeat(64);
+  const join = (token, name, points, stars) => call("POST", "/api/bang-vang", { token, name, className: "11B", school: "THPT Gio Linh", points, stars, stamps: 2 });
+  await join(tokA, "Trần Văn Bình", 400, 8);
+  await join(tokB, "Lê Thị Cúc", 300, 3);
+  assert.equal((await share({ kind: "board", id: "bang-vang", sites: ["thanh-co"] })).status, 400, "chưa ghi tên lên Bảng vàng");
+  assert.equal((await share({ kind: "board", id: "bang-vang", sites: ["thanh-co"], token: "c".repeat(64) })).status, 400);
+  const board = await share({ kind: "board", id: "bang-vang", sites: ["thanh-co", "vinh-moc", "hien-luong"], token: tokB, name: "Tên giả mạo" });
+  assert.equal(board.status, 200);
+  const bvHtml = (await get(`/chung-nhan/${board.body.slug}`)).buf.toString();
+  assert.match(bvHtml, /og:title" content="Chứng nhận: Lê Thị Cúc xếp hạng 2 Bảng vàng tuổi trẻ Quảng Trị"/);
+  assert.match(bvHtml, /xếp hạng 2 trên 2 bạn, đạt Huy hiệu “Người khám phá” và ghi Dấu ấn lịch sử tại 2 di tích/, "huy hiệu, số dấu ấn theo Bảng vàng");
+  assert.ok(!bvHtml.includes("Tên giả mạo"));
+
   // Thầy cô xem danh sách và gỡ
   const teacher = (method, p) => call(method, `/api/teacher${p}`, undefined, "mat-khau-thu");
   assert.equal((await call("GET", "/api/teacher/chung-nhan")).status, 401);
   const list = (await teacher("GET", "/chung-nhan")).body.certificates;
-  assert.equal(list.length, 2);
+  assert.equal(list.length, 5);
+  assert.ok(list.some((c) => c.title === "Bảng vàng tuổi trẻ Quảng Trị"));
   const mine = list.find((c) => c.slug === first.body.slug);
   assert.equal(mine.title, "Hoàn thành hành trình Thành cổ Quảng Trị");
   assert.equal((await teacher("DELETE", `/chung-nhan/${mine.id}`)).status, 200);

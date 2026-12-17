@@ -117,8 +117,8 @@ CREATE TABLE IF NOT EXISTS shared_certificates (
   id            SERIAL PRIMARY KEY,
   slug          TEXT NOT NULL UNIQUE,
   content_hash  TEXT NOT NULL UNIQUE,            -- cùng người, cùng chứng nhận, cùng ngày thì dùng lại một trang
-  kind          TEXT NOT NULL CHECK (kind IN ('site', 'route')),
-  target        TEXT NOT NULL,                   -- mã di tích hoặc mã tuyến
+  kind          TEXT NOT NULL,                   -- site, route, stamps (Dấu ấn), badge (Huy hiệu), board (Bảng vàng)
+  target        TEXT NOT NULL,                   -- mã di tích, mã tuyến, "dau-an", bậc huy hiệu 1–3, "bang-vang"
   name          TEXT NOT NULL,
   class_name    TEXT NOT NULL,
   school        TEXT NOT NULL,
@@ -127,6 +127,12 @@ CREATE TABLE IF NOT EXISTS shared_certificates (
   removed       BOOLEAN NOT NULL DEFAULT false,
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+-- Thêm cho chứng nhận Dấu ấn, Huy hiệu, Bảng vàng (chạy lại trên máy đã có bảng cũng được)
+ALTER TABLE shared_certificates ADD COLUMN IF NOT EXISTS sites TEXT NOT NULL DEFAULT '';  -- mã di tích đã ghi dấu ấn, cách nhau dấu phẩy
+ALTER TABLE shared_certificates ADD COLUMN IF NOT EXISTS rank INT;                       -- hạng trên Bảng vàng lúc chia sẻ
+ALTER TABLE shared_certificates ADD COLUMN IF NOT EXISTS total INT;
+ALTER TABLE shared_certificates DROP CONSTRAINT IF EXISTS shared_certificates_kind_check;
+ALTER TABLE shared_certificates ADD CONSTRAINT shared_certificates_kind_check CHECK (kind IN ('site', 'route', 'stamps', 'badge', 'board'));
 
 -- Nhật ký chatbot (ẩn danh) để thống kê cho báo cáo KHKT
 CREATE TABLE IF NOT EXISTS chat_logs (

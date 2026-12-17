@@ -5,7 +5,7 @@ import { z } from "zod";
 import { config } from "../config.js";
 import { query } from "../db.js";
 import { cleanText, isRude } from "../board-text.js";
-import { BADGE_NAMES, CERT_SIZE, SHARE_SIZE, certContent, certTargetExists, renderCertPng } from "../cert-image.js";
+import { BADGE_NAMES, CERT_KINDS, CERT_SIZE, SHARE_SIZE, badgeForStars, certContent, certTargetExists, readJourneyIndex, renderCertPng } from "../cert-image.js";
 
 // Chứng nhận chia sẻ lên Facebook.
 // - Học sinh bấm "Chia sẻ lên Facebook": máy gửi họ tên, lớp, trường, chứng nhận nào, huy hiệu, ngày hoàn thành.
@@ -25,17 +25,25 @@ const limiter = rateLimit({
 });
 
 const text = (min, max) => z.string().transform(cleanText).pipe(z.string().min(min).max(max));
-const today = () => new Date().toISOString().slice(0, 10);
+const siteIds = new Set(readJourneyIndex().sites.map((s) => s.id));
 const Cert = z.object({
-  kind: z.enum(["site", "route"]),
-  id: z.string().regex(/^[a-z0-9-]{2,60}$/),
+  kind: z.enum(CERT_KINDS),
+  id: z.string().regex(/^[a-z0-9-]{1,60}$/),
   name: text(2, 60).refine((s) => (s.match(/\p{L}/gu) || []).length >= 2),
   className: text(1, 30),
   school: text(2, 100).refine((s) => /\p{L}/u.test(s)),
   badge: z.enum(BADGE_NAMES),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
     .refine((d) => !Number.isNaN(Date.parse(d)) && d >= "2024-01-01" && d <= new Date(Date.now() + 86400000).toISOString().slice(0, 10)),
+  // Dấu ấn lịch sử, Huy hiệu, Bảng vàng: các di tích đã ghi dấu ấn (hiện thành con dấu trên ảnh)
+  sites: z.array(z.string()).max(siteIds.size).optional()
+    .refine((a) => !a || (new Set(a).size === a.length && a.every((s) => siteIds.has(s)))),
+  // Bảng vàng: chuỗi của máy đã ghi tên, để máy chủ lấy đúng họ tên và hạng đang lưu
+  token: z.string().regex(/^[0-9a-f]{32,64}$/).optional(),
 });
+const ORDER_SITES = [...siteIds];
+const LIVE = "NOT hidden AND NOT removed AND points > 0"; // giống server/routes/board.js
+const ORDER = "points DESC, stars DESC, updated_at, id";
 const FIELD_ERRORS = {
   name: "Em ghi họ và tên (2–60 ký tự, có chữ cái) trước khi chia sẻ.",
   className: "Em ghi lớp (tối đa 30 ký tự) trước khi chia sẻ.",
@@ -58,25 +66,44 @@ certApiRouter.post("/chung-nhan", limiter, async (req, res) => {
   if (!p.success) return res.status(400).json({ error: FIELD_ERRORS[p.error.issues[0]?.path[0]] || BAD_REQUEST });
   const c = p.data;
   if (!certTargetExists(c.kind, c.id)) return res.status(400).json({ error: BAD_REQUEST });
-  if (isRude(c.name, c.className, c.school)) {
-    return res.status(400).json({ error: "Họ tên, lớp hoặc trường có từ chưa phù hợp. Em sửa lại rồi chia sẻ nhé." });
-  }
-  // Cùng một chứng nhận (cùng người, cùng ngày) bấm chia sẻ nhiều lần thì dùng lại một trang.
-  const hash = crypto.createHash("sha256")
-    .update(JSON.stringify([c.kind, c.id, c.name, c.className, c.school, c.badge, c.date])).digest("hex");
+  const many = ["stamps", "badge", "board"].includes(c.kind);
+  c.sites = many ? ORDER_SITES.filter((s) => c.sites?.includes(s)) : [];
+  if (many && !c.sites.length) return res.status(400).json({ error: "Em cần ghi ít nhất một Dấu ấn lịch sử để nhận chứng nhận này." });
+  if (c.kind === "badge" && c.badge !== BADGE_NAMES[Number(c.id) - 1]) return res.status(400).json({ error: BAD_REQUEST });
+  c.rank = null;
+  c.total = null;
   try {
+    if (c.kind === "board") {
+      // Họ tên, lớp, trường, hạng, huy hiệu lấy từ Bảng vàng trên máy chủ, không lấy theo máy gửi.
+      if (!c.token) return res.status(400).json({ error: "Em ghi tên lên Bảng vàng trước rồi mới nhận chứng nhận Bảng vàng." });
+      const b = await query(
+        `SELECT name, class_name, school, stars, stamps, rank, total FROM (
+           SELECT *, ROW_NUMBER() OVER (ORDER BY ${ORDER})::int AS rank, COUNT(*) OVER ()::int AS total
+             FROM honor_board WHERE ${LIVE}) t
+          WHERE token_hash = $1`, [crypto.createHash("sha256").update(c.token).digest("hex")]);
+      const row = b.rows[0];
+      if (!row) return res.status(400).json({ error: "Tên của em chưa hiện trên Bảng vàng (chưa có điểm, đang ẩn hoặc đã gỡ), nên chưa nhận được chứng nhận Bảng vàng." });
+      Object.assign(c, { name: row.name, className: row.class_name, school: row.school, rank: row.rank, total: row.total,
+        badge: badgeForStars(row.stars) || c.badge, sites: c.sites.slice(0, row.stamps) });
+    }
+    if (isRude(c.name, c.className, c.school)) {
+      return res.status(400).json({ error: "Họ tên, lớp hoặc trường có từ chưa phù hợp. Em sửa lại rồi chia sẻ nhé." });
+    }
+    // Cùng một chứng nhận (cùng người, cùng ngày) bấm chia sẻ nhiều lần thì dùng lại một trang.
+    const hash = crypto.createHash("sha256")
+      .update(JSON.stringify([c.kind, c.id, c.name, c.className, c.school, c.badge, c.date, c.sites, c.rank, c.total])).digest("hex");
     const r = await query(
-      `INSERT INTO shared_certificates (slug, content_hash, kind, target, name, class_name, school, badge, done_on)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+      `INSERT INTO shared_certificates (slug, content_hash, kind, target, name, class_name, school, badge, done_on, sites, rank, total)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
        ON CONFLICT (content_hash) DO UPDATE SET content_hash = EXCLUDED.content_hash
        RETURNING slug, removed`,
-      [newSlug(), hash, c.kind, c.id, c.name, c.className, c.school, c.badge, c.date]);
+      [newSlug(), hash, c.kind, c.id, c.name, c.className, c.school, c.badge, c.date, c.sites.join(","), c.rank, c.total]);
     const row = r.rows[0];
     if (row.removed) return res.status(410).json({ error: "Thầy cô đã gỡ chứng nhận chia sẻ này. Em hỏi thầy cô nhé." });
     const url = `${originOf(req)}/chung-nhan/${row.slug}`;
     res.json({ slug: row.slug, url, image: `${url}.png` });
   } catch (err) {
-    if (err.code === "42P01") return res.status(503).json({ error: NO_TABLE });
+    if (err.code === "42P01" || err.code === "42703" || err.code === "23514") return res.status(503).json({ error: NO_TABLE });
     throw err;
   }
 });
@@ -88,9 +115,10 @@ async function findCert(slug) {
   if (!SLUG.test(slug)) return null;
   const r = await query(
     `SELECT slug, kind, target AS id, name, class_name AS "className", school, badge,
-            to_char(done_on, 'YYYY-MM-DD') AS date, removed
+            to_char(done_on, 'YYYY-MM-DD') AS date, removed, sites, rank, total
        FROM shared_certificates WHERE slug = $1`, [slug]);
   const row = r.rows[0];
+  if (row) row.sites = row.sites ? row.sites.split(",") : [];
   if (!row || (!row.removed && !certTargetExists(row.kind, row.id))) return null;
   return row;
 }
@@ -179,7 +207,7 @@ certPageRouter.get("/chung-nhan/:file", async (req, res, next) => {
 
   const c = certContent(row);
   const url = `${origin}/chung-nhan/${slug}`;
-  const ogTitle = `Chứng nhận: ${row.name} hoàn thành ${c.what}`;
+  const ogTitle = `Chứng nhận: ${row.name} ${c.doing}`;
   const desc = `Em ${row.name}${c.who ? ` (${c.who})` : ""} ${c.sentence} Nhà sử học trẻ Quảng Trị – Triển lãm số Đất lửa Quảng Trị.`;
   const alt = `Chứng nhận Nhà sử học trẻ Quảng Trị trao cho em ${row.name}: ${c.title}`;
   const share = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;

@@ -182,9 +182,9 @@ teacherRouter.delete("/bang-vang/:id", wrap(async (req, res) => {
 // ----- Chứng nhận học sinh đã chia sẻ lên Facebook -----
 teacherRouter.get("/chung-nhan", wrap(async (_req, res) => {
   const r = await query(
-    `SELECT id, slug, kind, target, name, class_name, school, badge, to_char(done_on, 'YYYY-MM-DD') AS done_on, created_at
+    `SELECT id, slug, kind, target, name, class_name, school, badge, to_char(done_on, 'YYYY-MM-DD') AS done_on, created_at, sites, rank, total
        FROM shared_certificates WHERE NOT removed ORDER BY created_at DESC, id DESC LIMIT 2000`);
-  const title = (c) => (certTargetExists(c.kind, c.target) ? certContent({ ...c, id: c.target, date: c.done_on }).title : c.target);
+  const title = (c) => (certTargetExists(c.kind, c.target) ? certContent({ ...c, id: c.target, date: c.done_on, sites: c.sites ? c.sites.split(",") : [] }).title : c.target);
   res.json({ certificates: r.rows.map((c) => ({ ...c, title: title(c) })) });
 }));
 

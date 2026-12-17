@@ -9,7 +9,7 @@
   const $ = (sel) => app.querySelector(sel);
   const num = (n) => Number(n).toLocaleString("vi-VN");
   let index = null;
-  let cert = null; // chứng nhận đang mở: { kind: "route" | "site", id }
+  let cert = null; // chứng nhận đang mở: { kind: "route" | "site" | "stamps" | "badge" | "board", id }
 
   J.index().then((idx) => {
     index = idx;
@@ -85,12 +85,8 @@
           </form>
         </div>
         <p class="jr-board-msg" data-board-msg role="status"></p>
-        <div class="jr-board-tabs" data-board-tabs hidden>
-          <button type="button" data-tab="students" aria-pressed="true">Cá nhân</button>
-          <button type="button" data-tab="classes" aria-pressed="false">Lớp</button>
-          <button type="button" data-tab="schools" aria-pressed="false">Trường</button>
-        </div>
         <div class="jr-board-list" data-board-list><p class="jr-small">Đang tải Bảng vàng…</p></div>
+        <div data-board-share></div>
       </div></section>
       <div data-more></div>`;
   }
@@ -129,11 +125,17 @@
         <div class="jr-sec-head"><p class="jr-no">Phần ghi nhận</p><h2>Dấu ấn lịch sử</h2>
           <p>Giải mã bí mật và vượt Cấp 1 ở một di tích để ghi một dấu ấn. Viền vàng là bạn đã quét mã QR tại di tích.</p></div>
         <ol class="jr-stamps">${index.sites.map(stampHtml).join("")}</ol>
+        ${shareBoxHtml("stamps", "dau-an", {
+          title: t.stamps ? `Chứng nhận Dấu ấn lịch sử: ${t.stamps}/${n} di tích` : "Chứng nhận Dấu ấn lịch sử",
+          ready: t.stamps > 0, why: "Ghi ít nhất một Dấu ấn lịch sử để nhận chứng nhận này." })}
       </div></section>
       <section class="jr-sec jr-sec-alt" id="huy-hieu"><div class="jr-wrap">
         <div class="jr-sec-head"><p class="jr-no">Phần thưởng</p><h2>Huy hiệu nhà sử học trẻ</h2>
           <p>Mỗi cấp thử thách vượt qua ở một di tích được một sao. Gom đủ sao để lên huy hiệu.</p></div>
         <ol class="jr-badges">${J.BADGES.slice(1).map((b, i) => badgeHtml(b, i + 1, t.stars)).join("")}</ol>
+        ${shareBoxHtml("badge", String(badge.index), {
+          title: badge.index ? `Chứng nhận Huy hiệu “${badge.name}”` : "Chứng nhận Huy hiệu nhà sử học trẻ",
+          ready: badge.index > 0 && t.stamps > 0, why: "Ghi Dấu ấn lịch sử đầu tiên để nhận huy hiệu và chứng nhận." })}
       </div></section>`;
 
     const c = cert && certData(cert, badge);
@@ -177,18 +179,12 @@
   }
 
   // ---------- Bảng vàng tuổi trẻ Quảng Trị ----------
-  const board = { data: null, tab: "students" };
+  const board = { data: null };
   let editing = false; // đã ghi tên và đang sửa họ tên, lớp, trường
 
   function bindBoard() {
     fillForm();
     $("[data-board-form]").addEventListener("submit", submitBoard);
-    $("[data-board-tabs]").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-tab]");
-      if (!b) return;
-      board.tab = b.dataset.tab;
-      renderBoard();
-    });
   }
 
   /** Điền sẵn họ tên, lớp, trường đã lưu trên máy này. */
@@ -243,11 +239,72 @@
     $("[data-board-send]").textContent = me ? "Cập nhật Bảng vàng" : "Ghi tên lên Bảng vàng";
     $("[data-profile-save]").hidden = Boolean(me);
     $("[data-edit-cancel]").hidden = !me;
+    // Chứng nhận Bảng vàng: chỉ vẽ lại khi có thay đổi, để không mất chữ đang gõ khi máy tự gửi điểm.
+    const ready = Boolean(me?.rank) && !me.hidden;
+    const why = !me ? "Ghi tên lên Bảng vàng ở trên để nhận chứng nhận Bảng vàng."
+      : me.hidden ? "Tên của bạn đang tạm ẩn trên bảng, chờ thầy cô xem lại."
+        : "Có điểm là tên bạn hiện trên bảng và nhận được chứng nhận.";
+    const html = shareBoxHtml("board", "bang-vang", {
+      title: ready ? `Chứng nhận Bảng vàng: hạng ${num(me.rank)}/${num(me.total)}` : "Chứng nhận Bảng vàng tuổi trẻ Quảng Trị", ready, why });
+    const box = $("[data-board-share]");
+    if (box.dataset.html !== html) { box.dataset.html = html; box.innerHTML = html; }
+  }
+
+  // ---------- Ô chia sẻ chứng nhận ở mục Dấu ấn, Huy hiệu, Bảng vàng ----------
+  // Ghi họ tên, lớp, trường ngay tại chỗ (không cần mã lớp, số thứ tự), rồi chia sẻ lên Facebook, tải ảnh hoặc xem chứng nhận.
+  function shareBoxHtml(kind, id, { title, ready, why }) {
+    const p = J.profile;
+    const field = (key, label, max, ph, auto) => `<label class="jr-share-f jr-share-${key}"><span>${label}</span>
+      <input data-sf="${key}" maxlength="${max}" value="${esc(p[key])}" placeholder="${ph}" autocomplete="${auto}"></label>`;
+    const off = ready ? "" : " disabled";
+    return `<div class="jr-share" data-share-kind="${kind}" data-share-id="${esc(id)}">
+      <p class="jr-share-cap">Chia sẻ chứng nhận</p>
+      <h3>${esc(title)}</h3>
+      <div class="jr-share-fields">
+        ${field("name", "Họ và tên", 60, "Ví dụ: Nguyễn Văn An", "name")}
+        ${field("className", "Lớp", 30, "Ví dụ: 10A1", "off")}
+        ${field("school", "Trường", 100, "Ví dụ: THPT Đông Hà", "organization")}
+      </div>
+      <div class="jr-actions">
+        <button type="button" class="jr-btn jr-btn-fb" data-share-go="fb"${off}>Chia sẻ lên Facebook</button>
+        <button type="button" class="jr-btn jr-btn-gold" data-share-go="img"${off}>Tải ảnh chứng nhận</button>
+        <button type="button" class="jr-btn jr-btn-line" data-share-go="view"${off}>Xem chứng nhận</button>
+      </div>
+      <p class="jr-small" data-share-msg role="status">${ready ? "Họ tên, lớp, trường lưu trên máy này và in lên chứng nhận." : esc(why)}</p>
+    </div>`;
+  }
+
+  function shareFromBox(box, how) {
+    const msg = box.querySelector("[data-share-msg]");
+    const val = (k) => box.querySelector(`[data-sf="${k}"]`).value.trim().replace(/\s+/g, " ");
+    const prof = { name: val("name"), className: val("className"), school: val("school") };
+    const bad = (prof.name.match(/\p{L}/gu) || []).length < 2 ? ["name", "Em ghi họ và tên (ít nhất 2 chữ cái)."]
+      : !prof.className ? ["className", "Em ghi lớp, ví dụ 10A1."]
+        : !/\p{L}/u.test(prof.school) || prof.school.length < 2 ? ["school", "Em ghi tên trường, ví dụ THPT Đông Hà."] : null;
+    if (bad) {
+      msg.textContent = bad[1];
+      msg.classList.add("is-err");
+      box.querySelector(`[data-sf="${bad[0]}"]`).focus();
+      return;
+    }
+    const before = J.profile;
+    const changed = ["name", "className", "school"].some((k) => before[k] !== prof[k]);
+    if (changed) J.setProfile(prof);
+    if (!editing) fillForm();
+    // Đã ghi tên lên Bảng vàng mà sửa họ tên, lớp, trường: cập nhật luôn trên bảng.
+    const update = changed && J.board ? () => J.joinBoard() : null;
+    cert = { kind: box.dataset.shareKind, id: box.dataset.shareId };
+    render();
+    if (how === "fb") shareFacebook(update);
+    else {
+      update?.().catch(() => {});
+      if (how === "img") useImage("download");
+    }
+    document.getElementById("chung-nhan")?.scrollIntoView();
   }
 
   function showBoard(data) {
     board.data = data;
-    $("[data-board-tabs]").hidden = false;
     renderBoard();
   }
 
@@ -303,10 +360,8 @@
   }
 
   function renderBoard() {
-    const tab = board.tab;
-    const rows = board.data[tab] || [];
+    const rows = board.data.students || [];
     const me = J.board;
-    app.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tab === tab)));
     if (!rows.length) {
       $("[data-board-list]").innerHTML = '<p class="jr-board-empty">Chưa có ai trên Bảng vàng. Hãy là người đầu tiên!</p>';
       return;
@@ -322,38 +377,16 @@
         <td class="jr-hide-s">${num(r.stamps)}</td>
         <td><strong>${num(r.points)}</strong></td></tr>`;
     };
-    let head;
-    let body;
-    if (tab === "students") {
-      head = ["Học sinh", "Huy hiệu", "Dấu ấn"];
-      body = rows.map((r, i) => studentRow(r, i + 1, me?.id === r.id)).join("");
-      // Ngoài top: thêm hàng của mình ở cuối, đúng hạng.
-      if (me?.rank > rows.length && !rows.some((r) => r.id === me.id)) {
-        const p = J.profile;
-        body += '<tr class="jr-board-gap" aria-hidden="true"><td colspan="5">⋯</td></tr>'
-          + studentRow({ name: p.name, className: p.className, school: p.school, points: me.points, stars: me.stars, stamps: me.stamps }, me.rank, true);
-      }
-    } else if (tab === "classes") {
-      head = ["Lớp", "Số bạn", "Dấu ấn"];
-      body = rows.map((r, i) => {
-        const on = me && r.schoolKey === me.schoolKey && r.classKey === me.classKey;
-        return `<tr${on ? ' class="is-mine"' : ""}>${place(i + 1)}
-          <th scope="row">${esc(classLabel(r.className))}${mine(on, "Lớp bạn")}${sub(r.school)}</th>
-          <td>${num(r.students)}</td><td class="jr-hide-s">${num(r.stamps)}</td><td><strong>${num(r.points)}</strong></td></tr>`;
-      }).join("");
-    } else {
-      head = ["Trường", "Số bạn", "Số lớp"];
-      body = rows.map((r, i) => {
-        const on = me && r.schoolKey === me.schoolKey;
-        return `<tr${on ? ' class="is-mine"' : ""}>${place(i + 1)}
-          <th scope="row">${esc(r.school)}${mine(on, "Trường bạn")}</th>
-          <td>${num(r.students)}</td><td class="jr-hide-s">${num(r.classes)}</td><td><strong>${num(r.points)}</strong></td></tr>`;
-      }).join("");
+    let body = rows.map((r, i) => studentRow(r, i + 1, me?.id === r.id)).join("");
+    // Ngoài top: thêm hàng của mình ở cuối, đúng hạng.
+    if (me?.rank > rows.length && !rows.some((r) => r.id === me.id)) {
+      const p = J.profile;
+      body += '<tr class="jr-board-gap" aria-hidden="true"><td colspan="5">⋯</td></tr>'
+        + studentRow({ name: p.name, className: p.className, school: p.school, points: me.points, stars: me.stars, stamps: me.stamps }, me.rank, true);
     }
-    const by = { students: "cá nhân", classes: "lớp", schools: "trường" }[tab];
-    $("[data-board-list]").innerHTML = `<table class="jr-board jr-board-${tab}">
-      <caption class="sr-only">Bảng vàng tuổi trẻ Quảng Trị, xếp theo ${by}</caption>
-      <thead><tr><th scope="col">Hạng</th><th scope="col">${head[0]}</th><th scope="col">${head[1]}</th><th scope="col" class="jr-hide-s">${head[2]}</th><th scope="col">Điểm</th></tr></thead>
+    $("[data-board-list]").innerHTML = `<table class="jr-board jr-board-students">
+      <caption class="sr-only">Bảng vàng tuổi trẻ Quảng Trị</caption>
+      <thead><tr><th scope="col">Hạng</th><th scope="col">Học sinh</th><th scope="col">Huy hiệu</th><th scope="col" class="jr-hide-s">Dấu ấn</th><th scope="col">Điểm</th></tr></thead>
       <tbody>${body}</tbody></table>`;
   }
 
@@ -374,13 +407,41 @@
     </article>`;
   }
 
-  /** Nội dung chứng nhận, dùng chung cho bản in và ảnh chia sẻ. c: { kind: "route" | "site", id } */
+  /**
+   * Nội dung chứng nhận, dùng chung cho bản in và ảnh chia sẻ; khớp certContent() ở server/cert-image.js.
+   * c: { kind: "route" | "site" | "stamps" | "badge" | "board", id }
+   */
   function certData(c, badge) {
     let sites;
     let title;
     let sentence;
     let pts;
-    if (c.kind === "site") {
+    let badgeName = badge.index > 0 ? badge.name : "";
+    const many = ["stamps", "badge", "board"].includes(c.kind);
+    if (many) {
+      sites = index.sites.filter((s) => J.hasStamp(s.id));
+      if (!sites.length) return null;
+      const n = sites.length;
+      const where = n === index.sites.length ? `cả ${n} di tích của Đất lửa Quảng Trị` : `${n} di tích`;
+      pts = totals().points;
+      if (c.kind === "stamps") {
+        title = "Dấu ấn lịch sử";
+        sentence = n === index.sites.length
+          ? `đã ghi Dấu ấn lịch sử tại ${where}.`
+          : `đã ghi Dấu ấn lịch sử tại ${where}: ${sites.map((s) => s.name).join(", ")}.`;
+      } else if (c.kind === "badge") {
+        const b = J.BADGES[Number(c.id)];
+        if (!b || Number(c.id) < 1 || totals().stars < b.min) return null;
+        badgeName = b.name;
+        title = `Huy hiệu nhà sử học trẻ “${b.name}”`;
+        sentence = `đã đạt Huy hiệu nhà sử học trẻ “${b.name}” trong Hành trình khám phá lịch sử, ghi Dấu ấn lịch sử tại ${where}.`;
+      } else {
+        const me = J.board;
+        if (!me?.rank || me.hidden) return null;
+        title = "Bảng vàng tuổi trẻ Quảng Trị";
+        sentence = `được ghi tên trên Bảng vàng tuổi trẻ Quảng Trị, xếp hạng ${num(me.rank)} trên ${num(me.total)} bạn, đạt Huy hiệu “${badgeName}” và ghi Dấu ấn lịch sử tại ${where}.`;
+      }
+    } else if (c.kind === "site") {
       const s = site(c.id);
       if (!s) return null;
       sites = [s];
@@ -399,16 +460,17 @@
       pts = route.stops.reduce((sum, sid) => sum + J.points(sid), 0);
     }
     const p = J.profile;
-    const doneAt = Math.max(...sites.map((s) => J.peek(s.id)?.stampAt || 0));
-    const where = c.kind === "site" ? ` · ${J.starText(J.stars(c.id))}` : " trên tuyến";
+    // Dấu ấn, Huy hiệu, Bảng vàng: ghi ngày nhận chứng nhận (hôm nay); di tích, tuyến: ngày ghi dấu ấn cuối.
+    const doneAt = many ? Date.now() : Math.max(...sites.map((s) => J.peek(s.id)?.stampAt || 0));
+    const where = c.kind === "site" ? ` · ${J.starText(J.stars(c.id))}` : c.kind === "route" ? " trên tuyến" : "";
     const day = new Date(doneAt || Date.now());
     return {
       ...c, sites, title, sentence, name: p.name, className: p.className, school: p.school, who: whoLine(p, true),
-      badge: badge.index > 0 ? badge.name : "",
+      badge: badgeName,
       date: `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`,
-      meta: `Huy hiệu: ${badge.name} · ${num(pts)} điểm${where} · Ngày ${J.date(doneAt)}`,
+      meta: `Huy hiệu: ${badgeName || badge.name} · ${num(pts)} điểm${where} · Ngày ${J.date(doneAt)}`,
       // Ảnh chia sẻ không ghi điểm số (giống ảnh máy chủ vẽ cho Facebook)
-      imgMeta: [badge.index > 0 && `Huy hiệu: ${badge.name}`, `Ngày ${J.date(doneAt)}`].filter(Boolean).join(" · "),
+      imgMeta: [badgeName && `Huy hiệu: ${badgeName}`, `Ngày ${J.date(doneAt)}`].filter(Boolean).join(" · "),
     };
   }
 
@@ -499,7 +561,8 @@
       msg().textContent = err.message;
       return;
     }
-    const name = `chung-nhan-${d.id}-${slug(d.name) || "nha-su-hoc-tre"}.png`;
+    const what = { badge: `huy-hieu-${slug(d.badge)}`, board: "bang-vang", stamps: "dau-an" }[d.kind] || d.id;
+    const name = `chung-nhan-${what}-${slug(d.name) || "nha-su-hoc-tre"}.png`;
     if (how === "share") {
       try {
         await navigator.share({
@@ -525,13 +588,15 @@
   // ---------- Chia sẻ lên Facebook bằng liên kết ----------
   // Máy chủ tạo trang /chung-nhan/<mã> có thẻ Open Graph (ảnh, tiêu đề mang họ tên), rồi mở hộp chia sẻ của Facebook.
   const shared = new Map(); // khóa chứng nhận → địa chỉ trang đã tạo
-  async function shareFacebook() {
+  async function shareFacebook(before = null) {
     const d = cert && certData(cert, J.badge(totals().stars));
     const msg = $("[data-cert-img-msg]");
     if (!d?.name || !d.className || !d.school) return;
     // Đã ghi dấu ấn thì ít nhất có 1 sao, tức có huy hiệu.
     const body = { kind: d.kind, id: d.id, name: d.name, className: d.className, school: d.school, badge: d.badge || "Người khám phá", date: d.date };
-    const key = JSON.stringify(body);
+    if (["stamps", "badge", "board"].includes(d.kind)) body.sites = d.sites.map((s) => s.id);
+    if (d.kind === "board") body.token = J.board.token;
+    const key = JSON.stringify({ ...body, rank: J.board?.rank, total: J.board?.total });
     // Mở sẵn cửa sổ ngay trong cú bấm, kẻo trình duyệt chặn cửa sổ bật lên khi chờ máy chủ trả lời.
     const win = window.open("", "_blank");
     if (win) {
@@ -540,6 +605,7 @@
     }
     msg.textContent = "Đang tạo trang chứng nhận để chia sẻ…";
     try {
+      if (before) await before(); // cập nhật họ tên trên Bảng vàng trước khi tạo chứng nhận
       let url = shared.get(key);
       if (!url) {
         if (!window.DLQT?.api) throw new Error("Trang này chưa kết nối máy chủ.");
@@ -563,6 +629,8 @@
 
   app.addEventListener("click", (e) => {
     if (e.target.closest("[data-cert-fb]")) { shareFacebook(); return; }
+    const sg = e.target.closest("[data-share-go]");
+    if (sg) { shareFromBox(sg.closest("[data-share-kind]"), sg.dataset.shareGo); return; }
     const cp = e.target.closest("[data-cert-copy]");
     if (cp) {
       navigator.clipboard?.writeText(cp.dataset.certCopy).then(() => { cp.textContent = "Đã sao chép"; }, () => {});
