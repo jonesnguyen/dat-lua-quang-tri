@@ -128,7 +128,7 @@ export function readTestQuestions(ids = readJourneySites().map((s) => s.id), dir
 export function readExtraKnowledge(dir = path.join(ROOT, "knowledge")) {
   if (!fs.existsSync(dir)) return "";
   return fs.readdirSync(dir)
-    .filter((f) => /\.(md|txt)$/i.test(f) && f.toLowerCase() !== "readme.md")
+    .filter((f) => /\.(md|txt)$/i.test(f) && !["readme.md", "tra-loi-san.md"].includes(f.toLowerCase()))
     .sort()
     .map((f) => `\n\n=== Tài liệu: ${f} ===\n${fs.readFileSync(path.join(dir, f), "utf8").trim()}`)
     .join("");

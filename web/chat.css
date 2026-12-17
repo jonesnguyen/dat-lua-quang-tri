@@ -16,6 +16,9 @@
 .dl-msg ul{margin:4px 0;padding-left:18px}
 .dl-typing::after{content:"▍";animation:dlblink 1s steps(2) infinite}
 .dl-wait{opacity:.75;font-style:italic}
+.dl-src{margin:6px 0;padding:6px 10px;border-left:3px solid currentColor;font-size:.92em;opacity:.85}
+.dl-srcbox{margin-top:8px;font-size:.92em}
+.dl-srcbox summary{cursor:pointer;opacity:.75}
 @keyframes dlblink{50%{opacity:0}}
 .dl-chat-ctx{padding:6px 14px;font-size:13px;background:var(--gold-soft,#fff6d9);color:var(--ink-soft,#463a34);display:flex;gap:6px;align-items:center}
 .dl-chat-ctx[hidden]{display:none}

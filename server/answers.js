@@ -13,12 +13,12 @@ const NAMES = {
   "duong-truong-son": ["he thong duong truong son duong ho chi minh", "duong truong son", "duong ho chi minh", "duong mon ho chi minh", "truong son", "doan 559", "559"],
   "thanh-co": ["thanh co quang tri", "co thanh quang tri", "thanh quang tri", "thanh co", "co thanh"],
   "hien-luong": ["doi bo hien luong ben hai", "hien luong ben hai", "cau hien luong", "hien luong", "ben hai"],
-  "vinh-moc": ["dia dao vinh moc va he thong lang ham vinh linh", "dia dao vinh moc", "lang ham vinh linh", "lang ham vinh moc", "vinh moc", "dia dao"],
+  "vinh-moc": ["dia dao vinh moc va he thong lang ham vinh linh", "dia dao vinh moc", "lang ham vinh linh", "lang ham vinh moc", "vinh moc", "vinh linh", "dia dao"],
 };
 
 // Các cách nói cùng nghĩa, đổi về một từ chung trước khi so sánh. Cụm dài đặt trước cụm ngắn.
 const SAME = [
-  [/\b(ngay thang nam nao|thoi gian nao|thoi diem nao|khi nao|nam nao|ngay nao|thang nao|luc nao|bao gio|hoi nao|tu bao gio|nam may|ngay may)\b/g, " q_when "],
+  [/\b(mat bao nhieu thoi gian|trong bao lau|mat bao lau|bao lau|ngay thang nam nao|thoi gian nao|thoi diem nao|khi nao|nam nao|ngay nao|thang nao|luc nao|bao gio|hoi nao|tu bao gio|nam may|ngay may)\b/g, " q_when "],
   [/\b(nam o dau|o dau|cho nao|noi nao|dia chi|vi tri nao|o vi tri nao|xa nao|phuong nao|huyen nao|o xa nao|dau vay)\b/g, " q_where "],
   [/\b(nham muc dich gi|de lam gi|dung lam gi|co tac dung gi|chuc nang gi|co chuc nang gi|nhiem vu gi|lam nhiem vu gi)\b/g, " q_use "],
   [/\b(vi sao|tai sao|ly do gi|ly do|vi dau|sao lai|sao ma|do dau)\b/g, " q_why "],
@@ -41,7 +41,7 @@ const SAME = [
   [/\b(loa phong thanh|gian loa|cai loa|loa)\b/g, " loa "],
   [/\b(khau hieu|cau noi|phuong cham)\b/g, " khauhieu "],
   [/\b(thanh lap|lap ra|lap nen|duoc lap)\b/g, " thanhlap "],
-  [/\b(so huu|giay phep)\b/g, " $1 "],
+  [/\b(duoc dat ten la|dat ten la|dat ten|co ten la|co ten goi|co ten|duoc goi la|goi la|ten goi|mang ten)\b/g, " goiten "],
   [/\b(giong|khac nhau|khac gi|khac|so sanh|so voi)\b/g, " sosanh "],
 ];
 

@@ -9,6 +9,7 @@ import { quizRouter } from "./routes/quiz.js";
 import { teacherRouter } from "./routes/teacher.js";
 import { boardRouter } from "./routes/board.js";
 import { aiInfo, preloadAi } from "./ai.js";
+import { stopLocal } from "./local-llm.js";
 
 export function createApp() {
   const app = express();
@@ -41,7 +42,7 @@ export function createApp() {
     try {
       await pool.query("SELECT 1");
       const ai = aiInfo();
-      res.json({ ok: true, db: true, ai: ai.enabled, provider: ai.provider, model: ai.model, ...(ai.state ? { aiState: ai.state, aiDevice: ai.device } : {}) });
+      res.json({ ok: true, db: true, chat: config.chatEnabled, ai: ai.enabled, provider: ai.provider, model: ai.model, ...(ai.state ? { aiState: ai.state, aiDevice: ai.device } : {}) });
     } catch {
       res.status(503).json({ ok: false, db: false });
     }
@@ -78,7 +79,7 @@ export function createApp() {
 }
 
 if (isMainModule(import.meta.url)) {
-  createApp().listen(config.port, (err) => {
+  const server = createApp().listen(config.port, config.host, (err) => {
     if (err) {
       // Express 5 báo lỗi mở cổng qua tham số này. Trên Windows một số dải cổng bị hệ thống giữ (EACCES).
       console.error(`Không mở được cổng ${config.port} (${err.code || err.message}). Đổi PORT trong file .env, ví dụ PORT=8080.`);
@@ -88,8 +89,20 @@ if (isMainModule(import.meta.url)) {
     console.log(`Đất lửa Quảng Trị chạy tại http://localhost:${config.port}`);
     const ai = aiInfo();
     console.log(`AI: ${ai.provider === "claude" ? `Claude (${ai.model})`
-      : ai.provider === "local" ? `ngoại tuyến, mô hình ${ai.model} (đang nạp…)`
-        : "chưa bật (thêm ANTHROPIC_API_KEY vào .env, hoặc đặt tệp mô hình .gguf vào thư mục models/)"}`);
+      : ai.provider === "local" ? `chạy trên máy chủ này, mô hình ${ai.model} (đang nạp…)`
+        : ai.provider === "basic" ? "chưa có mô hình; chatbot dùng câu trả lời soạn sẵn và trích tài liệu (tải mô hình: npm run ai:model)"
+          : "đã tắt (AI_PROVIDER=off)"}`);
     preloadAi();
   });
+  // Tắt máy chủ: ngừng nhận kết nối mới, dừng tiến trình AI, đợi các yêu cầu dở tối đa 5 giây.
+  let closing = false;
+  for (const sig of ["SIGINT", "SIGTERM", "SIGBREAK"]) {
+    process.on(sig, () => {
+      if (closing) return process.exit(1);
+      closing = true;
+      stopLocal();
+      server.close(() => process.exit(0));
+      setTimeout(() => process.exit(0), 5000).unref();
+    });
+  }
 }

@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { rateLimit } from "express-rate-limit";
+import { rateLimit, ipKeyGenerator } from "express-rate-limit";
 import { z } from "zod";
 import Anthropic from "@anthropic-ai/sdk";
 import { config } from "../config.js";
@@ -8,13 +8,22 @@ import { chatStream, aiInfo, AiUnavailableError, AiBusyError } from "../ai.js";
 
 export const chatRouter = Router();
 
-const limiter = rateLimit({
-  windowMs: 10 * 60 * 1000,
-  limit: config.chatLimitPer10Min,
-  standardHeaders: "draft-8",
-  legacyHeaders: false,
-  message: { error: "Em hỏi hơi nhanh rồi. Hãy đọc lại mục liên quan và thử lại sau vài phút nhé." },
-});
+const windowMs = 10 * 60 * 1000;
+const tooFast = { error: "Em hỏi hơi nhanh rồi. Hãy đọc lại mục liên quan và thử lại sau vài phút nhé." };
+const validSession = (id) => typeof id === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(id);
+// Cả lớp thường ra mạng bằng chung một địa chỉ IP, nên đếm theo từng học sinh (mã phiên của trình duyệt).
+// Mã phiên do trình duyệt tự đặt nên vẫn cần thêm một giới hạn rộng theo IP để chặn kẻ phá.
+const limiters = [
+  rateLimit({ windowMs, limit: config.chatLimitPerIp, standardHeaders: "draft-8", legacyHeaders: false, message: tooFast }),
+  rateLimit({
+    windowMs,
+    limit: config.chatLimitPer10Min,
+    standardHeaders: false,
+    legacyHeaders: false,
+    message: tooFast,
+    keyGenerator: (req) => `${ipKeyGenerator(req.ip)}|${validSession(req.body?.sessionId) ? req.body.sessionId : ""}`,
+  }),
+];
 
 const ChatBody = z.object({
   message: z.string().trim().min(1).max(500),
@@ -39,11 +48,11 @@ function cleanHistory(history) {
   return out;
 }
 
-chatRouter.post("/chat", limiter, async (req, res) => {
+chatRouter.post("/chat", limiters, async (req, res) => {
   const parsed = ChatBody.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Câu hỏi không hợp lệ (tối đa 500 ký tự)." });
   const { message, sessionId, monumentId, history } = parsed.data;
-  if (!config.aiEnabled) return res.status(503).json({ error: "Chatbot chưa được bật trên máy chủ." });
+  if (!config.chatEnabled) return res.status(503).json({ error: "Chatbot chưa được bật trên máy chủ." });
 
   let monument = null;
   if (monumentId) {
@@ -60,9 +69,12 @@ chatRouter.post("/chat", limiter, async (req, res) => {
   const send = (obj) => {
     if (!res.writableEnded && !res.destroyed) res.write(`data: ${JSON.stringify(obj)}\n\n`);
   };
-  // Học sinh đóng khung chat hoặc rời trang: dừng sinh câu trả lời (AI ngoại tuyến nhường lượt cho bạn khác).
+  // Học sinh đóng khung chat hoặc rời trang: dừng sinh câu trả lời, nhường lượt cho bạn khác.
   const abort = new AbortController();
+  // Lúc chờ AI có thể im lặng lâu: gửi nhịp đều để nginx/Apache và mạng trường không ngắt kết nối.
+  const beat = setInterval(() => send({ ping: 1 }), 15000);
   res.on("close", () => {
+    clearInterval(beat);
     if (!res.writableEnded) abort.abort();
   });
 
@@ -71,8 +83,13 @@ chatRouter.post("/chat", limiter, async (req, res) => {
   try {
     result = await chatStream(
       { history: cleanHistory(history), message, monumentName: monument?.name, monumentId: monument?.id },
-      (t) => t && send({ t }),
-      { signal: abort.signal, onWait: (ahead) => ahead > 0 && send({ wait: ahead }) },
+      {
+        text: (t) => t && send({ t }),
+        source: (src) => send({ src }), // đoạn tài liệu liên quan, cho học sinh đọc trong lúc chờ
+        reset: () => send({ reset: 1 }), // bỏ phần chữ đã hiện, câu trả lời thay thế theo sau
+        wait: (ahead) => ahead > 0 && send({ wait: ahead }),
+      },
+      abort.signal,
     );
     if (result.refused) {
       status = "refusal";
@@ -100,7 +117,7 @@ chatRouter.post("/chat", limiter, async (req, res) => {
   query(
     `INSERT INTO chat_logs (session_id, monument_id, question, answer, model, status, input_tokens, output_tokens, cache_read_tokens)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-    [sessionId, monument?.id ?? null, message, result?.text ?? null, result?.model ?? aiInfo().model, status,
+    [sessionId, monument?.id ?? null, message, result?.text ?? null, result?.model ?? aiInfo().model ?? aiInfo().provider, status,
       result?.usage?.input_tokens ?? null, result?.usage?.output_tokens ?? null, result?.usage?.cache_read_input_tokens ?? null],
   ).catch((e) => console.error("chat log error:", e.message));
 });

@@ -139,6 +139,7 @@ Chiến khu đã huấn luyện 34 chiến sĩ tự vệ vũ trang đầu tiên.
 Tháng 4/1971, tại vực Sỉa Trâu (Trung Thuần), Thượng tướng Hoàng Văn Thái làm lễ xuất quân Chiến dịch Đường 9 – Nam Lào. Đại tướng Võ Nguyên Giáp cũng chọn nơi này để họp hội nghị tổng kết chiến thắng.
 
 ## Ý nghĩa của hai cây ngô đồng cổ thụ do Trung tướng Đồng Sỹ Nguyên trồng tại Chiến khu Trung Thuần năm 1991 là gì?
+- Hai cây ngô đồng ở Trung Thuần có ý nghĩa gì?
 - ai trồng hai cây ngô đồng
 - cây ngô đồng ở Trung Thuần trồng năm nào
 Năm 1991, Trung tướng Đồng Sỹ Nguyên về thăm lại chiến khu xưa và tự tay trồng hai cây ngô đồng làm kỷ niệm, nay đã thành cổ thụ. Hai cây nhắc tới sự gắn bó của vị tướng Trường Sơn với nơi ông từng tham gia gây dựng chiến khu trước khởi nghĩa.
@@ -163,12 +164,17 @@ Lực lượng đầu tiên gồm 34 chiến sĩ. Sáng 23/8/1945, họ tiến v
 - chiến khu Trung Thuần thời chống Pháp thế nào
 Không. Suốt 9 năm chống Pháp, giặc Pháp chưa một lần chiếm được chiến khu. Nhờ vậy Trung Thuần giữ vững là an toàn khu, nơi cán bộ cách mạng có chỗ đứng chân an toàn.
 
+## Tại sao thực dân Pháp không chiếm được Chiến khu Trung Thuần?
+- vì sao Pháp không đánh được Trung Thuần
+Tài liệu không nêu trực tiếp lý do, chỉ ghi rằng suốt 9 năm giặc Pháp chưa một lần chiếm được chiến khu. Em có thể suy ra từ địa thế: thung lũng khép kín hình chữ U, núi cao bao bọc, đỉnh Chóp Chài cao gần 1.000 m, và có lực lượng tự vệ được huấn luyện từ sớm.
+
 ## Hội nghị bất thường tháng 3/1945 do cơ quan nào triệu tập và đã quyết định điều gì?
 - Phủ ủy Quảng Trạch họp hội nghị bất thường để làm gì
 - ai quyết định thành lập chiến khu Trung Thuần
 Hội nghị do Phủ ủy Quảng Trạch triệu tập. Hội nghị quyết định thành lập Chiến khu Trung Thuần để chuẩn bị lực lượng, tiến tới Tổng khởi nghĩa giành chính quyền.
 
 ## Chiến khu Trung Thuần được xếp hạng cấp nào, vào năm nào? Vì sao nơi đây được gọi là “nôi tiền khởi nghĩa” của tỉnh Quảng Bình (nay là Quảng Trị)?
+- Vì sao Trung Thuần được gọi là nôi tiền khởi nghĩa?
 - Vì sao Chiến khu Trung Thuần được xếp hạng di tích?
 - Trung Thuần được công nhận di tích năm nào
 - ý nghĩa lịch sử của chiến khu Trung Thuần
@@ -197,6 +203,7 @@ Em nên để ý ba điều: địa thế thung lũng chữ U có núi bao quanh
 Nổi bật nhất là chiến thắng trận đầu của Hải quân nhân dân Việt Nam ngày 5/8/1964: phối hợp với quân dân địa phương bắn cháy máy bay Mỹ, bảo vệ tuyến chi viện. Từ 1965 đến cuối 1972, bến phà tiếp tục chịu 2.191 trận đánh phá mà mạch giao thông vào Nam vẫn được giữ. Trước đó, sông Gianh từng là ranh giới Trịnh – Nguyễn.
 
 ## Vì sao Bến phà Gianh và Cảng Gianh được xem là vị trí “yết hầu” giao thông chiến lược trong cuộc kháng chiến chống Mỹ?
+- Vì sao Bến phà Gianh được gọi là “yết hầu” giao thông?
 - tại sao phà Gianh quan trọng
 - yết hầu giao thông là gì
 Vì đây là nơi nối hậu phương lớn miền Bắc với tiền tuyến lớn miền Nam: người, xe và hàng muốn vào Nam phải vượt sông Gianh. Cảng Gianh còn là nơi xuất phát của những chuyến tàu không số trên biển và là căn cứ neo đậu tàu chiến của Hải quân. Chặn được điểm này là chặn được mạch chi viện, nên Mỹ đánh phá rất ác liệt.
@@ -222,6 +229,7 @@ Thời Trịnh – Nguyễn, sông Gianh là ranh giới chia đôi đất nư�
 Bến phà số 1 do chính quyền Pháp xây năm 1918. Bến phà số 2 xây năm 1960.
 
 ## Chiến dịch “Mũi tên xuyên” của Mỹ diễn ra sau sự kiện nào và nhằm đánh phá những mục tiêu nào?
+- Chiến dịch “Mũi tên xuyên” diễn ra như thế nào?
 - Mũi tên xuyên là gì
 - sự kiện Vịnh Bắc Bộ liên quan gì đến phà Gianh
 Chiến dịch “Mũi tên xuyên” mở ra ngày 5/8/1964, sau khi Mỹ dựng lên “Sự kiện Vịnh Bắc Bộ”. Mỹ dùng máy bay đánh phá Cảng Gianh và Bến phà Gianh.
@@ -236,6 +244,7 @@ Tổng cộng 2.191 trận lớn nhỏ. Bình quân mỗi mét vuông mặt nư�
 Ngày 5/8/1965, Bác Hồ gửi thư khen ngợi, biểu dương truyền thống anh hùng của Hải quân nhân dân Việt Nam, đúng một năm sau chiến thắng trận đầu.
 
 ## Cảng Gianh đảm nhiệm hai vai trò quan trọng nào trong kháng chiến chống Mỹ?
+- Tàu không số xuất phát từ Cảng Gianh là gì?
 - cảng Gianh dùng để làm gì
 - tàu không số xuất phát từ đâu
 Cảng Gianh vừa là nơi xuất phát của những chuyến tàu không số (Đường Hồ Chí Minh trên biển), vừa là căn cứ neo đậu tàu chiến đấu của Hải quân nhân dân Việt Nam.
@@ -270,11 +279,13 @@ Trưa 14/11/1972, bom Mỹ đánh sập một khối đá hàng trăm tấn, b�
 Tài liệu của triển lãm chưa giải thích trực tiếp tên gọi này. Điều tài liệu ghi là: đường dài 125 km, khởi công 21/1/1966, thông xe 31/5/1966, là tuyến huyết mạch nối Đông Trường Sơn sang Tây Trường Sơn. Em hỏi thêm thầy cô hoặc tra sách Lịch sử địa phương để biết nguồn gốc tên gọi nhé.
 
 ## Kết quả công tác quy tập hài cốt và giám định ADN các liệt sĩ Hang Tám Cô vào mùa thu năm 2025 diễn ra như thế nào?
+- Công tác quy tập hài cốt liệt sĩ năm 2025 diễn ra ra sao?
 - đã tìm được hài cốt liệt sĩ Hang Tám Cô chưa
 - giám định ADN ở Hang Tám Cô
 Từ ngày 1 đến 15/10/2025, Đội quy tập 589 (Bộ Chỉ huy Quân sự tỉnh Quảng Trị) tìm kiếm và giám định ADN thành công hài cốt các liệt sĩ. Ngày 8/11/2025, tỉnh Quảng Trị tổ chức trọng thể lễ truy điệu và an táng 13 liệt sĩ tại ngôi mộ chung ở cửa hang.
 
 ## Bài học về tinh thần cống hiến và giá trị của hòa bình qua sự hy sinh của các anh hùng liệt sĩ tại Hang Tám Cô là gì?
+- Câu chuyện Hang Tám Cô dạy em điều gì về giá trị của hòa bình?
 - ý nghĩa của Hang Tám Cô
 - em học được gì từ câu chuyện Hang Tám Cô
 Các anh chị hy sinh khi còn rất trẻ, trong lúc giữ tuyến đường cho miền Nam. Tài liệu gọi đây là “khúc tráng ca bất tử về lòng quả cảm và sự hy sinh oanh liệt của tuổi trẻ Việt Nam”. Câu chuyện nhắc em hai điều: hòa bình hôm nay phải đánh đổi bằng tuổi thanh xuân của nhiều người, và đạo lý “Uống nước nhớ nguồn”. Em thử viết thêm cảm nghĩ của riêng mình nhé.
@@ -283,6 +294,11 @@ Các anh chị hy sinh khi còn rất trẻ, trong lúc giữ tuyến đường 
 - đường 20 dài bao nhiêu
 - đường 20 làm trong bao lâu
 Đường 20 Quyết Thắng dài 125 km, khởi công ngày 21/1/1966 và thông xe ngày 31/5/1966.
+
+## Đường 20 Quyết Thắng quan trọng thế nào với chiến trường miền Nam?
+- vì sao Mỹ đánh phá đường 20
+- vai trò của đường 20 Quyết Thắng
+Đường 20 Quyết Thắng dài 125 km, là tuyến huyết mạch nối Đông Trường Sơn sang Tây Trường Sơn, đưa người và hàng vào chiến trường miền Nam. Vì muốn cắt đứt tuyến chi viện này, Mỹ tập trung không quân đánh phá vô cùng ác liệt, biến nơi đây thành những “tọa độ lửa”.
 
 ## Hang Tám Cô nằm ở vị trí nào trên Đường 20 Quyết Thắng và thuộc vùng lõi của vườn quốc gia nào?
 - Hang Tám Cô nằm ở đâu
@@ -312,6 +328,8 @@ Hang ở Km 16+500 trên Đường 20 Quyết Thắng, xã Thượng Trạch, t�
 Năm 2009, tập thể liệt sĩ được phong tặng danh hiệu Anh hùng Lực lượng vũ trang nhân dân. Di tích được xem là minh chứng thiêng liêng cho chân lý “Không có gì quý hơn độc lập, tự do”. Nơi đây được tôn tạo năm 2010 và trở thành địa chỉ đỏ giáo dục truyền thống.
 
 ## Vì sao gọi là Hang Tám Cô?
+- vì sao đặt tên là Hang Tám Cô
+- tại sao hang có tên là Tám Cô
 - tên của tám cô gái ở Hang Tám Cô là gì
 - tên các liệt sĩ Hang Tám Cô
 - tám cô gồm những ai
@@ -331,6 +349,7 @@ Tài liệu của triển lãm chưa giải thích nguồn gốc tên gọi và 
 Ngày 19/5/1959, Đoàn 559 được thành lập để mở tuyến vận tải chiến lược dọc dãy Trường Sơn, đưa người và vũ khí vào miền Nam. Sau 16 năm, từ lối gùi thồ đã thành mạng lưới gần 20.000 km đường ô tô. Mùa Xuân 1975, mệnh lệnh “Thần tốc, thần tốc hơn nữa” của Đại tướng Võ Nguyên Giáp cũng được truyền qua mạng thông tin Trường Sơn.
 
 ## Đoàn 559 được thành lập vào ngày tháng năm nào và tại sao ngày đó được chọn làm Ngày truyền thống của Bộ đội Trường Sơn?
+- Vì sao ngày 19/5 là ngày truyền thống Bộ đội Trường Sơn?
 - đoàn 559 thành lập khi nào
 - vì sao gọi là đoàn 559
 - ngày truyền thống bộ đội Trường Sơn
@@ -352,6 +371,7 @@ Qua 16 năm xây dựng, hệ thống có:
 - 500 km đường sông.
 
 ## Ý nghĩa lịch sử của tuyến đường chiến lược Trường Sơn đối với thắng lợi hoàn toàn của Chiến dịch Hồ Chí Minh mùa Xuân năm 1975 là gì?
+- Đường Trường Sơn góp phần thế nào vào chiến thắng mùa Xuân 1975?
 - vì sao đường Trường Sơn quan trọng
 - đường Trường Sơn góp phần giải phóng miền Nam như thế nào
 Tuyến đường đưa binh lực, vũ khí và xăng dầu từ miền Bắc vào chiến trường suốt 16 năm, tạo sức mạnh cho mùa Xuân 1975. Mệnh lệnh “Thần tốc, thần tốc hơn nữa. Táo bạo, táo bạo hơn nữa” cũng được truyền qua mạng thông tin Trường Sơn tới các quân đoàn tiến về Sài Gòn. Con đường còn thể hiện tình đoàn kết chiến đấu Việt Nam – Lào – Campuchia.
@@ -386,6 +406,7 @@ Nghĩa trang nằm ở Gio Linh, Quảng Trị, là nơi an nghỉ của hơn 10
 Di tích được xếp hạng theo Quyết định số 2383/QĐ-TTg ngày 09/12/2013. Tuyến đường là biểu tượng anh hùng của chiến tranh nhân dân Việt Nam, thể hiện nghệ thuật chỉ đạo chiến tranh, ý chí sắt đá và tình đoàn kết Việt Nam – Lào – Campuchia.
 
 ## Đường Trường Sơn đi qua những nơi nào?
+- Đường Hồ Chí Minh đi qua những xã nào của Quảng Trị?
 - đường Hồ Chí Minh qua xã nào ở Quảng Trị
 - đường Trường Sơn nằm ở đâu
 - đường Trường Sơn đi qua mấy tỉnh
@@ -404,6 +425,7 @@ Di tích trải qua nhiều nơi, nên em chọn một điểm cụ thể để 
 Thành cổ gắn với cuộc chiến đấu 81 ngày đêm, từ 28/6 đến 16/9/1972, trong Chiến dịch Hè 1972. Trên vùng đất chưa đầy 3 km², bộ đội ta bám trụ dưới hơn 328.000 tấn bom đạn. Cuộc chiến đấu góp phần buộc Mỹ ký Hiệp định Paris năm 1973.
 
 ## Thành cổ Quảng Trị được xây dựng lần đầu vào năm nào, dưới triều vua nào và được cải tạo lại bằng gạch theo kiến trúc Vauban vào thời gian nào?
+- Thành cổ Quảng Trị được xây theo kiến trúc nào?
 - Thành cổ xây năm nào
 - ai xây Thành cổ Quảng Trị
 - vua nào cho xây lại thành bằng gạch
@@ -416,11 +438,13 @@ Thành được đắp bằng đất từ năm 1809, dưới triều vua Gia Lon
 Cuộc chiến đấu diễn ra trong 81 ngày đêm, từ ngày 28/6/1972 đến ngày 16/9/1972.
 
 ## Phân tích ý nghĩa chiến lược của Cuộc chiến 81 ngày đêm năm 1972 đối với tiến trình đàm phán và ký kết Hiệp định Paris năm 1973.
+- Vì sao nói 81 ngày đêm góp phần buộc Mỹ ký Hiệp định Paris?
 - 81 ngày đêm ảnh hưởng thế nào đến Hiệp định Paris
 - ý nghĩa của cuộc chiến đấu bảo vệ Thành cổ
 Trong lúc hai bên đàm phán, việc bộ đội ta bám trụ Thành cổ suốt 81 ngày đêm đã góp phần làm thay đổi cục diện chiến trường. Cùng các thắng lợi khác, cuộc chiến đấu này góp phần buộc Mỹ ký Hiệp định Paris năm 1973, chấm dứt chiến tranh, lập lại hòa bình ở Việt Nam. Khi làm bài, em nêu bối cảnh trước, rồi đến tác động trên chiến trường và trên bàn đàm phán.
 
 ## Đài tưởng niệm trung tâm Thành cổ Quảng Trị mang nét kiến trúc tâm linh đặc sắc nào và biểu tượng cho điều gì?
+- Đài tưởng niệm trung tâm Thành cổ có ý nghĩa gì?
 - đài tưởng niệm Thành cổ có ý nghĩa gì
 Đài được thiết kế theo triết lý âm dương bát quái. Nơi đây là ngôi mộ chung linh thiêng của hàng nghìn liệt sĩ, nhiều người đã nằm lại mà không để lại tên tuổi.
 
@@ -477,6 +501,7 @@ Nơi đây gắn với 21 năm đất nước bị chia cắt (1954–1975). Sau
 Giới tuyến quân sự tạm thời là sông Bến Hải, tại vĩ tuyến 17. Tổng tuyển cử thống nhất đất nước dự kiến diễn ra vào tháng 7/1956.
 
 ## Mô tả cuộc chiến màu cờ và cuộc chiến âm thanh diễn ra trên đôi bờ sông Bến Hải trong thời kỳ đất nước bị chia cắt.
+- Cuộc chiến màu cờ trên sông Bến Hải diễn ra như thế nào?
 - cuộc chiến màu cờ là gì
 - cuộc chiến âm thanh là gì
 - cuộc chiến loa ở Hiền Lương
@@ -488,6 +513,7 @@ Cuộc chiến âm thanh: giàn 33 loa phóng thanh bờ Bắc phát đi tiếng
 Tài liệu của triển lãm chưa mô tả cụm tượng đài này. Điều tài liệu ghi là khu di tích Hiền Lương – Bến Hải là biểu tượng cho nỗi đau chia cắt và khát vọng thống nhất non sông của dân tộc. Để trả lời phần hình tượng kiến trúc, em hỏi thầy cô hoặc tra tài liệu của Ban quản lý di tích nhé.
 
 ## Ý nghĩa của Lễ hội Thống nhất non sông được tổ chức hằng năm tại Khu di tích Đôi bờ Hiền Lương – Bến Hải là gì?
+- Lễ hội Thống nhất non sông có ý nghĩa gì?
 - lễ hội Thống nhất non sông tổ chức ngày nào
 Lễ hội diễn ra ngày 30/4 hằng năm, thu hút hàng vạn người dân và du khách. Được tổ chức ngay tại nơi từng là giới tuyến, lễ hội nhắc nhớ nỗi đau chia cắt, tôn vinh khát vọng thống nhất và giáo dục ý thức về độc lập, chủ quyền, toàn vẹn lãnh thổ.
 
@@ -497,6 +523,7 @@ Lễ hội diễn ra ngày 30/4 hằng năm, thu hút hàng vạn người dân 
 Hiệp định được ký ngày 20/7/1954. Sau đó, nước ta tạm thời bị chia thành hai miền Bắc – Nam, lấy sông Bến Hải tại vĩ tuyến 17 làm giới tuyến quân sự tạm thời.
 
 ## Vĩ tuyến 17 trở thành ranh giới chia cắt hai miền trong bao nhiêu năm? Vì sao cuộc tổng tuyển cử năm 1956 không diễn ra?
+- Vì sao tổng tuyển cử năm 1956 không diễn ra?
 - đất nước bị chia cắt bao nhiêu năm
 - vì sao không có tổng tuyển cử
 Hai miền bị chia cắt suốt 21 năm (1954–1975). Tổng tuyển cử dự kiến tháng 7/1956 không diễn ra vì sự can thiệp, phá hoại của đế quốc Mỹ cùng chính quyền Sài Gòn.
@@ -568,6 +595,7 @@ Bình quân mỗi người dân Vĩnh Linh phải chịu hơn 7 tấn bom đạn
 
 ## Địa đạo Vịnh Mốc được bắt đầu đào và hoàn thành khi nào? Ai là người chỉ huy việc đào hầm?
 - địa đạo Vịnh Mốc đào năm nào
+- đào địa đạo Vịnh Mốc mất bao lâu
 - ai chỉ huy đào địa đạo Vịnh Mốc
 - Lê Xuân Vy là ai
 Địa đạo bắt đầu được đào từ đầu năm 1965, hoàn thành ngày 18/2/1966. Người chỉ huy là Lê Xuân Vy, đồn trưởng đồn công an vũ trang 140.
@@ -584,16 +612,19 @@ Việc đào tốn hơn 18.000 ngày công, bằng các công cụ thô sơ, xuy
 Địa đạo che chở cho hơn 1.200 cư dân trong gần 2.000 ngày đêm mà không một ai bị thương.
 
 ## Tầng thứ ba của địa đạo có chức năng gì và hỗ trợ cho hòn đảo nào?
+- Địa đạo chi viện cho đảo Cồn Cỏ ra sao?
 - địa đạo Vịnh Mốc và đảo Cồn Cỏ
 - tầng sâu nhất của địa đạo
 Tầng 3 sâu 22–23 m, là kho hậu cần để chi viện cho đảo Cồn Cỏ.
 
 ## Di tích được xếp hạng quốc gia đặc biệt theo quyết định nào, vào ngày nào? Vì sao được đánh giá là công trình quân – dân sự độc đáo duy nhất trên thế giới?
+- Vì sao Địa đạo Vịnh Mốc được đánh giá là công trình độc đáo?
 - Vì sao Địa đạo Vịnh Mốc và hệ thống làng hầm Vĩnh Linh được xếp hạng di tích?
 - Vịnh Mốc được công nhận di tích năm nào
 Di tích được xếp hạng quốc gia đặc biệt theo Quyết định số 2408/QĐ-TTg ngày 31/12/2014. Tài liệu đánh giá đây là công trình quân – dân sự độc đáo duy nhất trên thế giới, vì trong lòng đất có cả nơi chiến đấu, nơi sinh hoạt, họp hành, hầm hộ sinh và kho hậu cần cho đảo Cồn Cỏ.
 
 ## Cuộc sống của người dân trong địa đạo như thế nào?
+- Cuộc sống trong địa đạo Vịnh Mốc diễn ra như thế nào?
 - người dân sống trong địa đạo ra sao
 - dưới địa đạo có những gì
 - mọi người ăn ở trong hầm thế nào

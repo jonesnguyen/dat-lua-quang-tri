@@ -14,3 +14,7 @@ models/*.part
 
 # File khóa tạm của Word/PowerPoint khi đang mở tài liệu
 ~$*
+
+# Cấu hình nginx/Apache đã điền tên miền (scripts/cai-dat-vps.ps1 tạo ra trên VPS)
+deploy/da-dien/
+logs/

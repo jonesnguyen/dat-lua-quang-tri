@@ -1,6 +1,7 @@
-// Tải mô hình AI ngoại tuyến vào thư mục models/ rồi kiểm tra mã băm SHA-256 (tải dở thì chạy lại để tải tiếp).
-//   npm run ai:model               Gemma 4 E4B, 4,6 GB: trả lời tiếng Việt tốt, cần máy 16 GB RAM
-//   npm run ai:model -- nhe        Qwen2.5 1.5B, 1,1 GB: nhanh, hợp máy yếu, tiếng Việt kém hơn
+// Tải mô hình AI chạy trên máy chủ vào thư mục models/ rồi kiểm tra mã băm SHA-256 (tải dở thì chạy lại để tải tiếp).
+//   npm run ai:model               Qwen3.5 2B, 1,2 GB: hợp VPS 4 GB RAM, 2 vCPU (mặc định)
+//   npm run ai:model -- nhe        Qwen3.5 0,8B, 0,5 GB: nhanh gấp đôi, cần ít RAM hơn, hay sai hơn
+//   npm run ai:model -- manh       Gemma 4 E4B, 4,6 GB: tốt nhất, cần máy 16 GB RAM hoặc card đồ họa
 //   npm run ai:model -- kiem-tra   chỉ kiểm tra mã băm các tệp đã có trong models/
 import fs from "node:fs";
 import path from "node:path";
@@ -11,19 +12,26 @@ import { fileURLToPath } from "node:url";
 
 const DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "models");
 const MODELS = {
-  gemma: {
+  vps: {
+    name: "Qwen3.5 2B (Alibaba, giấy phép Apache 2.0)",
+    file: "Qwen3.5-2B-Q4_0.gguf",
+    url: "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_0.gguf",
+    size: 1214873856,
+    sha256: "cd70221bebaee0503e0f6717e174250cd7825aa88438b3aabec9ad55731d9bb1",
+  },
+  nhe: {
+    name: "Qwen3.5 0,8B (Alibaba, giấy phép Apache 2.0)",
+    file: "Qwen3.5-0.8B-Q4_0.gguf",
+    url: "https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_0.gguf",
+    size: 507154688,
+    sha256: "444406ddd926550c724ec18d5120a9d40ded44908a063b0e66e9a7e5464c652c",
+  },
+  manh: {
     name: "Gemma 4 E4B (Google, giấy phép Apache 2.0)",
     file: "gemma-4-E4B-it-Q4_0.gguf",
     url: "https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q4_0.gguf",
     size: 4590807392,
     sha256: "a555b900214b477d8880e7832e0b8925e139b0159640036b09fe472b6f2097f2",
-  },
-  nhe: {
-    name: "Qwen2.5 1.5B Instruct (Alibaba, giấy phép Apache 2.0)",
-    file: "qwen2.5-1.5b-instruct-q4_k_m.gguf",
-    url: "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf",
-    size: 1117320736,
-    sha256: "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
   },
 };
 const gb = (n) => `${(n / 1e9).toFixed(2).replace(".", ",")} GB`;
@@ -80,7 +88,7 @@ async function download(m) {
   return true;
 }
 
-const arg = (process.argv[2] || "gemma").toLowerCase();
+const arg = (process.argv[2] || "vps").toLowerCase();
 try {
   if (arg === "kiem-tra") {
     let found = 0;
@@ -97,7 +105,7 @@ try {
         " Muốn chọn tệp khác thì đặt LOCAL_MODEL_PATH trong .env.");
     }
   } else {
-    console.log("Cách dùng: npm run ai:model [-- nhe | kiem-tra]");
+    console.log("Cách dùng: npm run ai:model [-- nhe | manh | kiem-tra]");
     process.exitCode = 1;
   }
 } catch (err) {

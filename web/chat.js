@@ -15,6 +15,8 @@
   let history = [];
   try { history = JSON.parse(sessionStorage.getItem(HISTORY_KEY) || "[]"); } catch { history = []; }
   const saveHistory = () => sessionStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(-12)));
+  // Chỉ gửi kèm các lượt hỏi đáp từ khi mở trang hoặc đổi di tích: "nằm ở đâu?" phải hiểu theo di tích đang hỏi.
+  let talkFrom = history.length;
 
   const monuments = [...document.querySelectorAll("article.exhibit[id]")].map((el) => ({
     id: el.id,
@@ -56,7 +58,7 @@
     <form class="dl-chat-form"><label class="sr-only" for="dl-chat-input">Câu hỏi</label>
       <textarea id="dl-chat-input" rows="1" maxlength="500" placeholder="Em muốn hỏi gì về di tích?"></textarea>
       <button type="submit">Gửi</button></form>
-    <p class="dl-chat-note">Câu trả lời do AI tạo, có thể chưa chính xác. Hãy bấm “Đọc thêm” để đối chiếu với tài liệu. Không nhập thông tin cá nhân.</p>`;
+    <p class="dl-chat-note">Câu trả lời có phần do AI soạn, có thể chưa chính xác. Hãy bấm “Đọc thêm” để đối chiếu với tài liệu. Không nhập thông tin cá nhân.</p>`;
   document.body.append(fab, box);
 
   const log = box.querySelector(".dl-chat-log");
@@ -79,6 +81,7 @@
     sugg.innerHTML = list.map((q) => `<button type="button">${esc(q)}</button>`).join("");
   }
   function setContext(m) {
+    if ((m?.id ?? null) !== (context?.id ?? null)) talkFrom = history.length;
     context = m;
     ctxBar.hidden = !m;
     if (m) ctxBar.querySelector("span").textContent = `Đang hỏi về: ${m.name}`;
@@ -101,7 +104,7 @@
     const act = e.target.closest("[data-act]")?.dataset.act;
     if (act === "close") close();
     if (act === "noctx") setContext(null);
-    if (act === "clear") { history = []; saveHistory(); log.innerHTML = ""; open(); }
+    if (act === "clear") { history = []; talkFrom = 0; saveHistory(); log.innerHTML = ""; open(); }
     const s = e.target.closest(".dl-sugg button");
     if (s) ask(s.textContent);
     const a = e.target.closest(".dl-msg a[href*='#']");
@@ -137,11 +140,23 @@
     addMsg("user", esc(message));
     const out = addMsg("bot dl-typing", "");
     let answer = "";
+    let src = null; // đoạn tài liệu máy chủ tìm được: hiện ngay trong lúc chờ AI, sau đó gập lại dưới câu trả lời
+    let wait = 0;
+    const quote = () => `<blockquote class="dl-src">${esc(src.text)}</blockquote>`;
+    const render = () => {
+      if (answer) {
+        out.innerHTML = md(answer, { linkBase }) + (src ? `<details class="dl-srcbox"><summary>Đoạn tài liệu đã dùng</summary>${quote()}</details>` : "");
+      } else {
+        const status = wait ? `Đang chờ lượt (${wait} câu hỏi trước em)…` : src ? "Mình đang soạn câu trả lời…" : "";
+        out.innerHTML = (src ? `<small>Trong tài liệu, mục ${esc(src.title)}:</small>${quote()}` : "") + (status ? `<span class="dl-wait">${status}</span>` : "");
+      }
+      log.scrollTop = log.scrollHeight;
+    };
     try {
       const res = await fetch(`${base()}/api/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, sessionId, monumentId: context?.id ?? null, history }),
+        body: JSON.stringify({ message, sessionId, monumentId: context?.id ?? null, history: history.slice(Math.max(talkFrom, history.length - 12)) }),
       });
       if (!res.ok || !res.body) {
         const data = await res.json().catch(() => ({}));
@@ -161,9 +176,11 @@
           if (!line) continue;
           const ev = JSON.parse(line);
           if (ev.error) throw new Error(ev.error);
-          // AI ngoại tuyến trả lời lần lượt từng bạn: báo số câu hỏi đang xếp trước.
-          if (ev.wait && !answer) out.innerHTML = `<span class="dl-wait">Đang chờ lượt (${Number(ev.wait)} câu hỏi trước em)…</span>`;
-          if (ev.t) { answer += ev.t; out.innerHTML = md(answer, { linkBase }); log.scrollTop = log.scrollHeight; }
+          // Máy chủ trả lời lần lượt từng bạn: báo số câu hỏi đang xếp trước.
+          if (ev.wait !== undefined) { wait = Number(ev.wait) || 0; render(); }
+          if (ev.src) { src = ev.src; render(); }
+          if (ev.reset) { answer = ""; src = null; }
+          if (ev.t) { answer += ev.t; wait = 0; render(); }
         }
       }
       out.classList.remove("dl-typing");

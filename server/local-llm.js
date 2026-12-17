@@ -1,17 +1,22 @@
-// AI ngoại tuyến: mô hình ngôn ngữ dạng GGUF chạy ngay trong máy chủ bằng node-llama-cpp (llama.cpp),
-// không cần Internet hay khóa API. Có card đồ họa (Vulkan/CUDA/Metal) thì dùng, không thì chạy bằng CPU.
-// Mỗi lúc chỉ tính một yêu cầu, các yêu cầu khác xếp hàng: hỏi đáp trước, soạn câu hỏi sau.
+// AI chạy trên chính máy chủ này (mô hình GGUF), không gọi API bên ngoài. Mô hình nằm ở tiến trình con llm-worker.js;
+// file này khởi động, theo dõi tiến trình đó và xếp hàng các yêu cầu.
+// Mỗi lúc chỉ tính một yêu cầu: hỏi đáp trước, soạn câu hỏi sau.
 import fs from "node:fs";
 import path from "node:path";
+import { fork } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { config } from "./config.js";
 import { AiUnavailableError, AiBusyError } from "./ai-errors.js";
 
 const PRIORITY = { chat: 0, draft: 1 };
+const WORKER = fileURLToPath(new URL("./llm-worker.js", import.meta.url));
+const RETRY_AFTER_MS = 60_000; // nạp hỏng thì chờ chừng này mới thử lại, tránh khởi động liên tục làm máy chủ ì
 
 let state = "idle"; // idle | loading | ready | error
 let device = "";
 let engine = null;
 let loading = null;
+let lastFailure = { at: 0, error: null };
 let running = null;
 let counter = 0;
 const queue = [];
@@ -25,164 +30,113 @@ export function localStatus() {
   return { model: localModelName(), state, device, busy: Boolean(running), queued: queue.length };
 }
 
-async function openEngine() {
-  const file = config.localModelPath;
-  if (!file || !fs.existsSync(file)) {
-    throw new AiUnavailableError("Không tìm thấy tệp mô hình AI ngoại tuyến (.gguf). Xem hướng dẫn trong models/README.md.");
-  }
-  let nlc;
-  try {
-    nlc = await import("node-llama-cpp");
-  } catch {
-    throw new AiUnavailableError("Chưa cài thư viện node-llama-cpp cho AI ngoại tuyến (chạy lại: npm install).");
-  }
-  const { getLlama, LlamaLogLevel, LlamaChatSession, resolveChatWrapper, Gemma4ChatWrapper } = nlc;
-
-  const open = async (gpu) => {
-    // build: "never": chỉ dùng bản llama.cpp dựng sẵn đi kèm thư viện, không tự tải mã nguồn về biên dịch.
-    const llama = await getLlama({ build: "never", gpu, logLevel: LlamaLogLevel.error });
-    try {
-      const model = await llama.loadModel({ modelPath: file, gpuLayers: gpu === false ? 0 : "auto" });
-      // Tối đa 4 luồng: trên CPU lai (nhân hiệu năng + nhân tiết kiệm điện) dùng hết các nhân lại chậm hơn.
-      const threads = config.localThreads || Math.max(1, Math.min(4, llama.cpuMathCores));
-      const context = await model.createContext({
-        contextSize: config.localContextSize,
-        threads,
-        flashAttention: config.localFlashAttention,
-      });
-      return { llama, model, context };
-    } catch (err) {
-      await llama.dispose().catch(() => {});
-      throw err;
-    }
-  };
-
-  const started = performance.now();
-  let res = null;
-  if (config.localGpu !== false) {
-    try {
-      res = await open(config.localGpu);
-      if (res.llama.gpu) {
-        // Tính thử một lượt ngắn: trình điều khiển đồ họa lỗi thường hỏng ngay ở bước này.
-        const probe = res.context.getSequence();
-        try {
-          await probe.evaluateWithoutGeneratingNewTokens(res.model.tokenize("Xin chào"));
-        } finally {
-          probe.dispose();
-        }
-      }
-    } catch (err) {
-      console.warn(`AI ngoại tuyến: không dùng được card đồ họa (${err.message}), chuyển sang CPU.`);
-      if (res) await disposeAll(res);
-      res = null;
-    }
-  }
-  try {
-    res ??= await open(false);
-  } catch (err) {
-    throw new AiUnavailableError(`Không nạp được mô hình AI ngoại tuyến: ${err.message}`);
-  }
-
-  let chatWrapper = resolveChatWrapper(res.model);
-  // Gemma 4 mặc định "suy nghĩ" trước khi trả lời (chậm gấp nhiều lần với câu hỏi ngắn): tắt đi.
-  if (chatWrapper instanceof Gemma4ChatWrapper) chatWrapper = new Gemma4ChatWrapper({ reasoning: false });
-  const sequence = res.context.getSequence();
-  const grammars = new Map();
-  const where = res.llama.gpu ? `GPU ${res.llama.gpu}` : "CPU";
-  console.log(`AI ngoại tuyến sẵn sàng: ${localModelName()} trên ${where}, nạp trong ${((performance.now() - started) / 1000).toFixed(1)} giây.`);
-
-  return {
-    device: where,
-    /**
-     * Sinh câu trả lời. history: [{role, content}] các lượt trước; schema: JSON schema để ép đầu ra đúng dạng JSON.
-     * Dùng chung một chuỗi ngữ cảnh: phần đầu giống lần trước (lời nhắc hệ thống) được dùng lại, không phải tính lại.
-     */
-    async generate({ system, history = [], user, maxTokens = 500, temperature = 0.3, schema = null, onText, signal }) {
-      const session = new LlamaChatSession({ contextSequence: sequence, chatWrapper, systemPrompt: system, autoDisposeSequence: false });
-      const meter = sequence.tokenMeter;
-      const in0 = meter?.usedInputTokens ?? 0;
-      const out0 = meter?.usedOutputTokens ?? 0;
-      try {
-        if (history.length) {
-          session.setChatHistory([
-            { type: "system", text: system },
-            ...history.map((h) => (h.role === "user" ? { type: "user", text: h.content } : { type: "model", response: [h.content] })),
-          ]);
-        }
-        let grammar;
-        if (schema) {
-          const key = JSON.stringify(schema);
-          if (!grammars.has(key)) grammars.set(key, await res.llama.createGrammarForJsonSchema(schema));
-          grammar = grammars.get(key);
-        }
-        let text = "";
-        await session.prompt(user, {
-          maxTokens,
-          temperature,
-          topP: 0.9,
-          topK: 40,
-          ...(grammar ? { grammar } : {}),
-          budgets: { thoughtTokens: 0 },
-          signal,
-          stopOnAbortSignal: true,
-          onTextChunk: (t) => {
-            text += t;
-            onText?.(t);
-          },
-        });
-        return {
-          text,
-          parsed: grammar && !signal?.aborted ? grammar.parse(text) : undefined,
-          usage: {
-            input_tokens: (meter?.usedInputTokens ?? 0) - in0,
-            output_tokens: (meter?.usedOutputTokens ?? 0) - out0,
-          },
-        };
-      } finally {
-        session.dispose({ disposeSequence: false });
-      }
-    },
-  };
+function abortError() {
+  return Object.assign(new Error("Đã hủy"), { name: "AbortError" });
 }
 
-async function disposeAll({ llama, model, context }) {
-  try {
-    await context?.dispose();
-    await model?.dispose();
-    await llama?.dispose();
-  } catch {
-    /* bỏ qua */
-  }
+/** Khởi động tiến trình con và nạp mô hình. Trả về { device, generate }. */
+function startWorker() {
+  return new Promise((resolve, reject) => {
+    const child = fork(WORKER, [], { execArgv: [], stdio: ["ignore", "inherit", "inherit", "ipc"] });
+    const jobs = new Map(); // id -> { resolve, reject, onText }
+    let ready = false;
+    let nextId = 1;
+
+    const down = (why) => {
+      const err = new AiUnavailableError(why);
+      for (const job of jobs.values()) job.reject(err);
+      jobs.clear();
+      if (!ready) return reject(err);
+      if (engine?.child === child) {
+        engine = null;
+        loading = null;
+        state = "idle"; // câu hỏi sau sẽ khởi động lại
+        console.error(`AI: ${why}`);
+      }
+    };
+    child.on("error", (err) => down(`Không khởi động được tiến trình AI: ${err.message}`));
+    child.on("exit", (code, sig) => down(`Tiến trình AI đã dừng (${sig || `mã ${code}`}).`));
+    child.on("message", (msg) => {
+      if (msg.type === "failed") {
+        reject(new AiUnavailableError(`Không nạp được mô hình AI: ${msg.message}`));
+        child.kill();
+      } else if (msg.type === "ready") {
+        ready = true;
+        console.log(`AI sẵn sàng: ${localModelName()} trên ${msg.device}, nạp trong ${msg.seconds.toFixed(1)} giây.`);
+        resolve({
+          child,
+          device: msg.device,
+          generate: ({ onText, signal, ...params }) => new Promise((ok, fail) => {
+            if (signal?.aborted) return fail(abortError());
+            const id = nextId++;
+            const stop = () => child.connected && child.send({ type: "abort", id });
+            signal?.addEventListener("abort", stop, { once: true });
+            const finish = (fn) => (v) => { signal?.removeEventListener("abort", stop); jobs.delete(id); fn(v); };
+            jobs.set(id, { resolve: finish(ok), reject: finish(fail), onText });
+            child.send({ type: "generate", id, params });
+          }),
+        });
+      } else {
+        const job = jobs.get(msg.id);
+        if (!job) return;
+        if (msg.type === "text") job.onText?.(msg.t);
+        else if (msg.type === "done") job.resolve(msg.result);
+        else if (msg.type === "error") job.reject(new Error(msg.message));
+      }
+    });
+    child.send({
+      type: "load",
+      options: {
+        modelPath: config.localModelPath,
+        gpu: config.localGpu,
+        contextSize: config.localContextSize,
+        threads: config.localThreads,
+        batchSize: config.localBatchSize,
+        flashAttention: config.localFlashAttention,
+      },
+    });
+  });
 }
 
 function loadEngine() {
   if (engine) return Promise.resolve(engine);
-  if (!loading) {
-    state = "loading";
-    loading = openEngine().then(
-      (e) => {
-        engine = e;
-        device = e.device;
-        state = "ready";
-        return e;
-      },
-      (err) => {
-        state = "error";
-        loading = null; // lần sau thử nạp lại
-        throw err;
-      },
-    );
+  if (loading) return loading;
+  if (lastFailure.error && Date.now() - lastFailure.at < RETRY_AFTER_MS) return Promise.reject(lastFailure.error);
+  if (!config.localModelPath || !fs.existsSync(config.localModelPath)) {
+    state = "error";
+    return Promise.reject(new AiUnavailableError("Không tìm thấy tệp mô hình AI (.gguf). Xem hướng dẫn trong models/README.md."));
   }
+  state = "loading";
+  loading = startWorker().then(
+    (e) => {
+      engine = e;
+      device = e.device;
+      state = "ready";
+      lastFailure = { at: 0, error: null };
+      return e;
+    },
+    (err) => {
+      state = "error";
+      loading = null;
+      lastFailure = { at: Date.now(), error: err };
+      throw err;
+    },
+  );
   return loading;
 }
 
 /** Nạp mô hình ngay khi máy chủ khởi động để câu hỏi đầu tiên không phải chờ. */
 export function preloadLocal() {
-  return loadEngine().catch((err) => console.error("AI ngoại tuyến:", err.message));
+  return loadEngine().catch((err) => console.error("AI:", err.message));
 }
 
-function abortError() {
-  return Object.assign(new Error("Đã hủy"), { name: "AbortError" });
+/** Dừng tiến trình AI (khi tắt máy chủ, hoặc khi kiểm thử xong). */
+export function stopLocal() {
+  const child = engine?.child;
+  engine = null;
+  loading = null;
+  state = "idle";
+  child?.kill();
 }
 
 function announce() {
@@ -215,8 +169,13 @@ async function pump() {
   }
 }
 
+/** Số câu hỏi đáp đang chờ hoặc đang trả lời; dùng để quyết định có nhận thêm câu mới không. */
+export function chatLoad() {
+  return queue.filter((j) => j.kind === "chat").length + (running?.kind === "chat" ? 1 : 0);
+}
+
 /**
- * Xếp một yêu cầu vào hàng chờ của AI ngoại tuyến.
+ * Xếp một yêu cầu vào hàng chờ của AI.
  * kind: chat | draft (thứ tự ưu tiên). onWait(n): báo còn n yêu cầu đứng trước.
  */
 export function runLocal(kind, params, { signal, onWait } = {}) {
@@ -244,6 +203,7 @@ export function runLocal(kind, params, { signal, onWait } = {}) {
 export function setLocalEngineForTests(fake) {
   engine = fake;
   loading = null;
+  lastFailure = { at: 0, error: null };
   state = fake ? "ready" : "idle";
   device = fake?.device ?? "";
 }

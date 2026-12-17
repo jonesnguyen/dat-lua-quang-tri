@@ -54,9 +54,10 @@
         <div class="card"><div class="muted">Lượt làm bài</div><div class="score"><span class="big" style="font-size:44px">${o.attempts}</span></div></div>
         <div class="card"><div class="muted">Câu hỏi chatbot</div><div class="score"><span class="big" style="font-size:44px">${o.chats}</span></div><div class="muted">${o.chat_sessions} phiên</div></div>
       </div>
-      <div class="card">AI: <strong>${!o.aiEnabled ? "chưa bật (cần ANTHROPIC_API_KEY, hoặc tệp mô hình .gguf trong thư mục models/)"
-        : o.aiProvider === "local" ? `${esc(o.model)} · ngoại tuyến, chạy trên máy chủ (${esc(o.aiState === "ready" ? o.aiDevice : { loading: "đang nạp mô hình", error: "lỗi nạp mô hình, xem cửa sổ máy chủ", idle: "chưa nạp" }[o.aiState] || o.aiState)})`
-          : `${esc(o.model)} · Claude`}</strong>
+      <div class="card">AI: <strong>${o.aiProvider === "local" ? `${esc(o.model)} · chạy trên máy chủ này, không gọi API bên ngoài (${esc(o.aiState === "ready" ? o.aiDevice : { loading: "đang nạp mô hình", error: "lỗi nạp mô hình, xem nhật ký máy chủ", idle: "chưa nạp" }[o.aiState] || o.aiState)})`
+        : o.aiProvider === "claude" ? `${esc(o.model)} · Claude`
+          : o.aiProvider === "basic" ? "chưa có mô hình: chatbot chỉ dùng câu trả lời soạn sẵn và trích tài liệu (tải mô hình: npm run ai:model)"
+            : "đã tắt"}</strong>
         <p class="muted">Sau khi sửa nội dung index.html, thêm tài liệu vào thư mục knowledge/ hoặc thêm câu vào db/cau-hoi-kiem-tra/, bấm nút dưới để chatbot và bài kiểm tra dùng nội dung mới.</p>
         <button class="btn small ghost" id="reload">Nạp lại nội dung trang</button> <span id="reload-msg" class="muted"></span></div>`;
     $("#reload").onclick = async () => {
@@ -211,10 +212,13 @@
   // ---------- Chatbot ----------
   async function chats() {
     const { logs } = await api("/chat-logs?limit=200");
-    tab.innerHTML = `<p class="muted">200 câu hỏi gần nhất (ẩn danh). Dùng để xem học sinh thắc mắc gì và kiểm tra câu trả lời của AI.</p>
-      <table class="list"><thead><tr><th>Thời gian</th><th>Di tích</th><th>Câu hỏi</th><th>Trả lời</th></tr></thead><tbody>
-      ${logs.map((l) => `<tr><td>${fmt(l.created_at)}</td><td>${esc(l.monument_id ? mName(l.monument_id) : "")}</td><td>${esc(l.question)}</td>
-        <td>${l.status === "ok" ? `<details><summary>Xem</summary>${md(l.answer || "")}</details>` : `<span class="badge no">${esc(l.status)}</span>`}</td></tr>`).join("") || '<tr><td colspan="4" class="muted">Chưa có câu hỏi.</td></tr>'}</tbody></table>`;
+    // Câu trả lời đến từ đâu: câu hay được hỏi mà AI phải soạn hoặc chỉ trích được tài liệu thì nên thêm vào knowledge/tra-loi-san.md.
+    const source = (m) => ({ "soan-san": "soạn sẵn", "dung-lai": "dùng lại", "trich-tai-lieu": "trích tài liệu" })[m] || (m ? "AI" : "");
+    tab.innerHTML = `<p class="muted">200 câu hỏi gần nhất (ẩn danh). Dùng để xem học sinh thắc mắc gì và kiểm tra câu trả lời của AI.
+      Câu nào hay được hỏi mà cột "Nguồn" là AI hoặc trích tài liệu, thầy cô nên soạn sẵn câu trả lời trong <code>knowledge/tra-loi-san.md</code>.</p>
+      <table class="list"><thead><tr><th>Thời gian</th><th>Di tích</th><th>Câu hỏi</th><th>Nguồn</th><th>Trả lời</th></tr></thead><tbody>
+      ${logs.map((l) => `<tr><td>${fmt(l.created_at)}</td><td>${esc(l.monument_id ? mName(l.monument_id) : "")}</td><td>${esc(l.question)}</td><td>${esc(source(l.model))}</td>
+        <td>${l.status === "ok" ? `<details><summary>Xem</summary>${md(l.answer || "")}</details>` : `<span class="badge no">${esc(l.status)}</span>`}</td></tr>`).join("") || '<tr><td colspan="5" class="muted">Chưa có câu hỏi.</td></tr>'}</tbody></table>`;
   }
 
   if (token) start().catch(() => logout());
