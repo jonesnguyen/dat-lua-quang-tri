@@ -5,6 +5,8 @@ import { config } from "./config.js";
 import { pool } from "./db.js";
 import { ROOT, isMainModule } from "./site.js";
 import { ROOT_FILES, sendPage } from "./pages.js";
+import { useRealClientIp } from "./client-ip.js";
+import { migrate } from "./migrate.js";
 import { chatRouter } from "./routes/chat.js";
 import { quizRouter } from "./routes/quiz.js";
 import { teacherRouter } from "./routes/teacher.js";
@@ -17,10 +19,14 @@ export function createApp() {
   const app = express();
   app.disable("x-powered-by");
   if (config.trustProxy) app.set("trust proxy", 1); // bật khi chạy sau Render/Railway/Nginx để giới hạn tần suất theo IP thật
+  app.use(useRealClientIp); // sau Cloudflare: IP thật của học sinh (server/client-ip.js)
 
   app.use((req, res, next) => {
     res.set("X-Content-Type-Options", "nosniff");
     res.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    // Không cho trang khác nhúng trang này vào khung (chống lừa bấm nút: gỡ tên, chia sẻ…). Chính trang này nhúng thì vẫn được.
+    res.set("X-Frame-Options", "SAMEORIGIN");
+    res.set("Content-Security-Policy", "frame-ancestors 'self'");
     next();
   });
   // Nén gzip trang và tài nguyên; bỏ qua luồng chat (SSE) để chữ hiện ra ngay khi AI trả lời.
@@ -77,9 +83,18 @@ export function createApp() {
   app.get(["/kiem-tra", "/kiem-tra.html"], sendPage("web/kiem-tra.html"));
   app.get(["/giao-vien", "/giao-vien.html"], sendPage("web/giao-vien.html"));
 
+  // Lỗi do yêu cầu gửi lên (JSON hỏng, quá 64 KB, đường dẫn mã hóa sai…): trả đúng mã 4xx, câu báo ngắn, không ghi nhật ký
+  // (kẻo ai đó gửi rác làm đầy nhật ký). Lỗi thật của máy chủ: ghi nhật ký, trả 500, không lộ chi tiết.
   app.use((err, _req, res, _next) => {
-    console.error(err);
     if (res.headersSent) return res.end();
+    // Chỉ lỗi do Express tạo khi đọc yêu cầu (expose, hay URIError khi giải mã đường dẫn); lỗi mang mã 4xx từ nơi khác
+    // (vd Claude API trả 401 vì khóa sai) vẫn là lỗi máy chủ.
+    const status = Number(err.status || err.statusCode) || 500;
+    if (status >= 400 && status < 500 && (err.expose === true || err instanceof URIError)) {
+      const error = { 400: "Dữ liệu gửi lên không đúng định dạng.", 404: "Không tìm thấy.", 413: "Dữ liệu gửi lên quá lớn." }[status] || "Yêu cầu không hợp lệ.";
+      return res.status(status).json({ error });
+    }
+    console.error(err);
     res.status(500).json({ error: "Máy chủ gặp lỗi, thử lại sau." });
   });
   return app;
@@ -101,6 +116,11 @@ if (isMainModule(import.meta.url)) {
           : "đã tắt (AI_PROVIDER=off)"}`);
     if (config.claudeKeyUnused) console.log("Đã có khóa Claude API nhưng AI_PROVIDER trong .env chọn nguồn khác nên chưa dùng. Muốn dùng Claude: đặt AI_PROVIDER=claude rồi khởi động lại.");
     preloadAi();
+    // Bản mới có thêm cột hay bảng: tự cập nhật cơ sở dữ liệu (giống npm run db:init), không phải nhớ chạy lệnh sau mỗi lần chép bản mới.
+    migrate(pool).then(
+      (r) => { if (r.certificates) console.log(`Đã gom ${r.certificates} chứng nhận chia sẻ cũ theo từng học sinh.`); },
+      (e) => console.error(`Chưa cập nhật được cơ sở dữ liệu (${e.code || e.message}). Kiểm tra PostgreSQL rồi chạy: npm run db:init`),
+    );
   });
   // Tắt máy chủ: ngừng nhận kết nối mới, dừng tiến trình AI, đợi các yêu cầu dở tối đa 5 giây.
   let closing = false;

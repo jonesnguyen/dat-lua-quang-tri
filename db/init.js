@@ -1,13 +1,11 @@
-// Tạo bảng: npm run db:init
-import fs from "node:fs";
-import path from "node:path";
-import { ROOT } from "../server/site.js";
+// Tạo bảng: npm run db:init (máy chủ cũng tự làm việc này mỗi lần khởi động, server/migrate.js)
 import { pool } from "../server/db.js";
+import { migrate } from "../server/migrate.js";
 
-const sql = fs.readFileSync(path.join(ROOT, "db", "schema.sql"), "utf8");
 try {
-  await pool.query(sql);
+  const r = await migrate(pool);
   console.log("Đã tạo/cập nhật các bảng.");
+  if (r.certificates) console.log(`Đã gom ${r.certificates} chứng nhận chia sẻ cũ theo từng học sinh.`);
 } catch (err) {
   console.error("Lỗi tạo bảng:", err.message);
   process.exitCode = 1;

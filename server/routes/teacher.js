@@ -185,22 +185,26 @@ teacherRouter.delete("/bang-vang/:id", wrap(async (req, res) => {
 }));
 
 // ----- Chứng nhận học sinh đã chia sẻ lên Facebook -----
+// Mỗi học sinh, mỗi chứng nhận một dòng: bản đang dùng (bản cũ đã có bản mới thay thì không hiện).
 teacherRouter.get("/chung-nhan", wrap(async (_req, res) => {
   const r = await query(
     `SELECT id, slug, kind, target, name, class_name, school, badge, to_char(done_on, 'YYYY-MM-DD') AS done_on, created_at, sites, rank, total
-       FROM shared_certificates WHERE NOT removed ORDER BY created_at DESC, id DESC LIMIT 2000`);
+       FROM shared_certificates WHERE NOT removed AND replaced_by IS NULL ORDER BY created_at DESC, id DESC LIMIT 2000`);
   const title = (c) => (certTargetExists(c.kind, c.target) ? certContent({ ...c, id: c.target, date: c.done_on, sites: c.sites ? c.sites.split(",") : [] }).title : c.target);
   res.json({ certificates: r.rows.map((c) => ({ ...c, title: title(c) })) });
 }));
 
-// Gỡ: trang chứng nhận báo "đã được gỡ", ảnh không tải được nữa; xóa họ tên, lớp, trường.
+// Gỡ: trang chứng nhận báo "đã được gỡ", ảnh không tải được nữa; xóa họ tên, lớp, trường ở mọi bản của chứng nhận ấy
+// (cả các bản cũ đã có bản mới thay). Học sinh đó bấm chia sẻ lại chứng nhận ấy thì bị từ chối.
 teacherRouter.delete("/chung-nhan/:id", wrap(async (req, res) => {
   const r = await query(
-    `UPDATE shared_certificates SET removed = true, name = '', class_name = '', school = ''
-      WHERE id = $1 AND NOT removed RETURNING slug`, [boardId(req)]);
+    `UPDATE shared_certificates s SET removed = true, name = '', class_name = '', school = ''
+       FROM (SELECT id, identity_key FROM shared_certificates WHERE id = $1 AND NOT removed) t
+      WHERE (s.id = t.id OR s.identity_key = t.identity_key) AND NOT s.removed
+      RETURNING s.slug`, [boardId(req)]);
   if (!r.rowCount) return res.status(404).json({ error: "Không tìm thấy chứng nhận này." });
-  forgetCertImages(r.rows[0].slug);
-  res.json({ ok: true });
+  forgetCertImages(r.rows.map((row) => row.slug));
+  res.json({ ok: true, pages: r.rowCount });
 }));
 
 // ----- Chatbot -----

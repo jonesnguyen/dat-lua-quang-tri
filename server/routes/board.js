@@ -30,6 +30,27 @@ const hashToken = (token) => crypto.createHash("sha256").update(token).digest("h
 
 const text = (min, maxLen) => z.string().transform(cleanText).pipe(z.string().min(min).max(maxLen));
 const Token = z.string().regex(/^[0-9a-f]{32,64}$/);
+
+// Tên mới: mỗi IP tối đa 100 tên mới / 10 phút. Cả lớp, cả trường ghi tên cùng lúc vẫn đủ; ai đó tạo hàng loạt tên giả
+// để đẩy các bạn khỏi bảng thì bị chặn. Máy đã có tên gửi điểm thì không tính; gửi sai, tên đã bị gỡ cũng không tính.
+// Bị chặn thì máy học sinh nhớ họ tên và tự ghi lại sau (web/journey-store.js).
+const newNameLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 100,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  skipFailedRequests: true,
+  skip: async (req) => {
+    const token = req.body?.token;
+    if (!Token.safeParse(token).success) return true; // phần kiểm tra dữ liệu báo lỗi
+    try {
+      return (await query("SELECT 1 FROM honor_board WHERE token_hash = $1", [hashToken(token)])).rowCount > 0;
+    } catch {
+      return true; // chưa tạo bảng: phần ghi tên báo rõ việc cần làm
+    }
+  },
+  message: { error: "Nhiều bạn đang ghi tên cùng lúc. Em đợi vài phút nhé." },
+});
 const Entry = z.object({
   token: Token,
   name: text(2, 60).refine((s) => (s.match(/\p{L}/gu) || []).length >= 2),
@@ -87,7 +108,7 @@ const wrap = (fn) => async (req, res) => {
 boardRouter.get("/bang-vang", wrap(async (_req, res) => res.json(await readBoard())));
 
 // Ghi tên lần đầu và mỗi lần máy học sinh tự gửi điểm mới. Họ tên, lớp, trường lấy theo lần gửi sau cùng.
-boardRouter.post("/bang-vang", limiter, wrap(async (req, res) => {
+boardRouter.post("/bang-vang", limiter, newNameLimiter, wrap(async (req, res) => {
   const p = Entry.safeParse(req.body ?? {});
   if (!p.success) return res.status(400).json({ error: FIELD_ERRORS[p.error.issues[0]?.path[0]] || BAD_REQUEST });
   const e = p.data;

@@ -111,12 +111,14 @@ BEGIN
 END $$;
 
 -- Chứng nhận học sinh tự bấm chia sẻ lên Facebook: mỗi dòng là một trang công khai /chung-nhan/<slug>.
--- Câu chữ và ảnh do máy chủ soạn, vẽ từ các cột này. Thầy cô gỡ thì xóa họ tên, lớp, trường, giữ dòng trống
--- để cùng chứng nhận ấy không tạo lại được.
+-- Câu chữ và ảnh do máy chủ soạn, vẽ từ các cột này.
+-- Mỗi học sinh, mỗi chứng nhận chỉ có một trang đang dùng: bấm chia sẻ lại (hôm khác, huy hiệu đã lên…) thì dùng lại trang ấy.
+-- Có thêm dấu ấn, hay sửa cách viết họ tên, lớp, trường thì tạo trang mới thay trang cũ: dòng cũ ghi replaced_by = mã dòng mới,
+-- liên kết cũ tự chuyển sang trang mới, ảnh cũ vẫn giữ cho bài đã đăng trên Facebook.
+-- Thầy cô gỡ thì xóa họ tên, lớp, trường ở mọi bản của chứng nhận ấy, giữ dòng trống để học sinh đó không tạo lại được.
 CREATE TABLE IF NOT EXISTS shared_certificates (
   id            SERIAL PRIMARY KEY,
   slug          TEXT NOT NULL UNIQUE,
-  content_hash  TEXT NOT NULL UNIQUE,            -- cùng người, cùng chứng nhận, cùng ngày thì dùng lại một trang
   kind          TEXT NOT NULL,                   -- site, route, stamps (Dấu ấn), badge (Huy hiệu), board (Bảng vàng)
   target        TEXT NOT NULL,                   -- mã di tích, mã tuyến, "dau-an", bậc huy hiệu 1–3, "bang-vang"
   name          TEXT NOT NULL,
@@ -131,6 +133,14 @@ CREATE TABLE IF NOT EXISTS shared_certificates (
 ALTER TABLE shared_certificates ADD COLUMN IF NOT EXISTS sites TEXT NOT NULL DEFAULT '';  -- mã di tích đã ghi dấu ấn, cách nhau dấu phẩy
 ALTER TABLE shared_certificates ADD COLUMN IF NOT EXISTS rank INT;                       -- hạng trên Bảng vàng lúc chia sẻ
 ALTER TABLE shared_certificates ADD COLUMN IF NOT EXISTS total INT;
+-- identity_key: băm loại chứng nhận, mã chứng nhận, họ tên (chữ thường), lớp và trường viết gọn (như Bảng vàng);
+-- chứng nhận Bảng vàng thì băm chuỗi của máy đã ghi tên. Bản trước gom theo toàn bộ nội dung (content_hash) nên khác ngày,
+-- khác huy hiệu, viết hoa khác… là thêm một trang trùng; dòng cũ được gom khi máy chủ khởi động hoặc chạy npm run db:init.
+ALTER TABLE shared_certificates ADD COLUMN IF NOT EXISTS identity_key TEXT;
+ALTER TABLE shared_certificates ADD COLUMN IF NOT EXISTS replaced_by INT;   -- NULL: bản đang dùng
+ALTER TABLE shared_certificates DROP COLUMN IF EXISTS content_hash;
+CREATE UNIQUE INDEX IF NOT EXISTS shared_certificates_live_idx ON shared_certificates (identity_key) WHERE replaced_by IS NULL;
+CREATE INDEX IF NOT EXISTS shared_certificates_identity_idx ON shared_certificates (identity_key);
 ALTER TABLE shared_certificates DROP CONSTRAINT IF EXISTS shared_certificates_kind_check;
 ALTER TABLE shared_certificates ADD CONSTRAINT shared_certificates_kind_check CHECK (kind IN ('site', 'route', 'stamps', 'badge', 'board'));
 

@@ -86,10 +86,17 @@ test("danh hiệu dài: ngắt dòng trước tên di tích, tên tuyến, khôn
   }
 });
 
-test("máy chủ vẽ ảnh chứng nhận 1600×1000 và ảnh Facebook 1910×1000", () => {
+test("máy chủ vẽ ảnh chứng nhận 1600×1000 và ảnh Facebook 1910×1000, nén ảnh không chặn máy chủ", async () => {
   const c = { ...student, kind: "route", id: "dat-lua" };
-  assert.deepEqual(pngSize(renderCertPng(c)), { png: true, width: 1600, height: 1000 });
-  assert.deepEqual(pngSize(renderCertPng(c, { variant: "share", origin: "https://vidu.edu.vn" })), { png: true, width: 1910, height: 1000 });
+  assert.deepEqual(pngSize(await renderCertPng(c)), { png: true, width: 1600, height: 1000 });
+  // Trong lúc nén ảnh (chừng 0,2 giây), máy chủ vẫn trả lời yêu cầu khác: vòng sự kiện không bị chặn lâu.
+  let longest = 0;
+  let last = performance.now();
+  const beat = setInterval(() => { const now = performance.now(); longest = Math.max(longest, now - last); last = now; }, 5);
+  const share = await renderCertPng(c, { variant: "share", origin: "https://vidu.edu.vn" });
+  clearInterval(beat);
+  assert.deepEqual(pngSize(share), { png: true, width: 1910, height: 1000 });
+  assert.ok(longest < 150, `vòng sự kiện bị chặn ${Math.round(longest)} ms`);
 });
 
 // ---------- API và trang chứng nhận, trên cơ sở dữ liệu tạm ----------
@@ -194,6 +201,17 @@ test("chia sẻ lên Facebook: tạo trang có ảnh, tiêu đề mang họ tên
     assert.ok(!local.includes("sharer.php"), "không có nút chia sẻ Facebook");
     assert.match(local, /download="[^"]+\.png">Tải ảnh chứng nhận<\/a>/, "vẫn còn nút tải ảnh");
     assert.deepEqual((await call("GET", "/api/chung-nhan/dia-chi")).body, { origin: root, local: true });
+    // Sau Cloudflare hay proxy https (đoạn vào máy chủ chỉ là http): liên kết vẫn phải là https,
+    // không thì Facebook gặp vòng chuyển hướng http → https và bài chia sẻ không có ảnh.
+    const https = root.replace("http:", "https:");
+    for (const headers of [{ "CF-Visitor": '{"scheme":"https"}' }, { "X-Forwarded-Proto": "https" }, { "X-Forwarded-Proto": "https, http" }]) {
+      const r = await fetch(`${root}/api/chung-nhan/dia-chi`, { headers });
+      assert.equal((await r.json()).origin, https, JSON.stringify(headers));
+    }
+    for (const headers of [{ "CF-Visitor": "{hong" }, { "CF-Visitor": "null" }, { "X-Forwarded-Proto": "ftp" }]) {
+      const r = await fetch(`${root}/api/chung-nhan/dia-chi`, { headers: { ...headers } });
+      assert.equal((await r.json()).origin, root, JSON.stringify(headers));
+    }
   } finally {
     config.publicUrl = savedUrl;
   }
@@ -251,11 +269,55 @@ test("chia sẻ lên Facebook: tạo trang có ảnh, tiêu đề mang họ tên
   assert.equal(none.status, 400);
   assert.match(none.body.error, /Dấu ấn/);
 
+  // Bảng vàng bấm chia sẻ lại: dùng lại trang; máy khác ghi trùng họ tên không thay được chứng nhận của bạn
+  const boardAgain = await share({ kind: "board", id: "bang-vang", sites: ["thanh-co", "vinh-moc", "hien-luong"], token: tokB, date: "2026-12-18" });
+  assert.equal(boardAgain.body.slug, board.body.slug, "chứng nhận Bảng vàng bấm lại hôm khác: một trang");
+  const tokE = "e".repeat(64);
+  await call("POST", "/api/bang-vang", { token: tokE, name: "Lê Thị Cúc", className: "11B", school: "THPT Gio Linh", points: 50, stars: 1, stamps: 1 });
+  const twin = await share({ kind: "board", id: "bang-vang", sites: ["thanh-co"], token: tokE });
+  assert.notEqual(twin.body.slug, board.body.slug);
+  assert.equal((await fetch(`${root}/chung-nhan/${board.body.slug}`, { redirect: "manual" })).status, 200, "trang của bạn kia vẫn nguyên");
+
+  // Mỗi học sinh, mỗi chứng nhận một trang: bấm lại (huy hiệu đã lên, hôm khác) thì dùng lại trang cũ, giữ ngày cũ;
+  // viết lại họ tên, lớp, trường thì trang mới thay trang cũ, liên kết cũ tự chuyển sang.
+  const vo = { name: "Võ Thị Trùng", className: "10A2", school: "THPT Đông Hà" };
+  const v1 = await share(vo);
+  assert.equal((await share({ ...vo, badge: "Nhà sử học trẻ" })).body.slug, v1.body.slug, "huy hiệu không in trên chứng nhận di tích");
+  assert.equal((await share({ ...vo, date: "2026-12-18" })).body.slug, v1.body.slug, "bấm lại hôm khác");
+  const v2 = await share({ name: "võ thị  trùng", className: "Lớp 10a2", school: "Trường THPT Đông Hà" });
+  assert.notEqual(v2.body.slug, v1.body.slug, "viết lại họ tên, lớp, trường: trang mới");
+  assert.equal((await share({ name: "Võ Thị Trùng", className: "10a2", school: "THPT ĐÔNG HÀ" })).status, 200);
+  const v3 = await share({ name: "võ thị trùng", className: "Lớp 10a2", school: "Trường THPT Đông Hà" });
+  const moved = await fetch(`${root}/chung-nhan/${v1.body.slug}`, { redirect: "manual" });
+  assert.equal(moved.status, 302, "liên kết cũ chuyển sang trang mới nhất");
+  assert.equal(moved.headers.get("location"), `/chung-nhan/${v3.body.slug}`);
+  assert.equal((await get(`/chung-nhan/${v1.body.slug}-facebook.png`)).status, 200, "ảnh cũ vẫn còn cho bài đã đăng");
+  const vRows = (await pool.query(
+    "SELECT count(*)::int AS n, count(*) FILTER (WHERE replaced_by IS NULL)::int AS live FROM shared_certificates WHERE name ILIKE 'võ thị trùng'")).rows[0];
+  assert.deepEqual({ ...vRows }, { n: 4, live: 1 }, "bốn cách viết: bốn bản, một bản đang dùng");
+  // Dấu ấn: cùng dấu ấn khác ngày thì dùng lại; thêm dấu ấn thì trang mới (gom cả dấu ấn lần trước);
+  // gửi ít dấu ấn hơn không làm chứng nhận ít đi (không ai "hạ" được chứng nhận của bạn khác)
+  const st1 = await share({ ...vo, kind: "stamps", id: "dau-an", sites: ["thanh-co"], date: "2026-12-16" });
+  const st2 = await share({ ...vo, kind: "stamps", id: "dau-an", sites: ["thanh-co"], date: "2026-12-17" });
+  assert.equal(st2.body.slug, st1.body.slug);
+  const dayOf = async (slug) => (await pool.query("SELECT to_char(done_on, 'YYYY-MM-DD') AS d, sites FROM shared_certificates WHERE slug = $1", [slug])).rows[0];
+  assert.deepEqual({ ...(await dayOf(st1.body.slug)) }, { d: "2026-12-16", sites: "thanh-co" }, "giữ ngày nhận lần đầu");
+  const st3 = await share({ ...vo, kind: "stamps", id: "dau-an", sites: ["vinh-moc"] });
+  assert.notEqual(st3.body.slug, st1.body.slug);
+  assert.equal((await dayOf(st3.body.slug)).sites, "thanh-co,vinh-moc", "gom dấu ấn các lần trước");
+  assert.equal((await share({ ...vo, kind: "stamps", id: "dau-an", sites: ["thanh-co"] })).body.slug, st3.body.slug);
+  assert.match((await get(`/chung-nhan/${st3.body.slug}`)).buf.toString(), /og:title" content="Chứng nhận: Võ Thị Trùng ghi Dấu ấn lịch sử tại 2 di tích"/);
+  // Bấm nhiều lần cùng lúc: vẫn một trang
+  const burst = await Promise.all(Array.from({ length: 6 }, () => share({ name: "Đặng Văn Đồng", className: "12C", school: "THPT Đông Hà" })));
+  assert.deepEqual(burst.map((r) => r.status), Array(6).fill(200));
+  assert.equal(new Set(burst.map((r) => r.body.slug)).size, 1);
+
   // Thầy cô xem danh sách và gỡ
   const teacher = (method, p) => call(method, `/api/teacher${p}`, undefined, "mat-khau-thu");
   assert.equal((await call("GET", "/api/teacher/chung-nhan")).status, 401);
   const list = (await teacher("GET", "/chung-nhan")).body.certificates;
-  assert.equal(list.length, 5);
+  assert.equal(list.length, 9, "mỗi học sinh, mỗi chứng nhận một dòng");
+  assert.equal(list.filter((c) => /trùng/i.test(c.name)).length, 2);
   assert.ok(list.some((c) => c.kind === "board" && c.title === "Hoàn thành hành trình khám phá 2 di tích"));
   const mine = list.find((c) => c.slug === first.body.slug);
   assert.equal(mine.title, "Hoàn thành hành trình khám phá Thành cổ Quảng Trị");
@@ -268,4 +330,28 @@ test("chia sẻ lên Facebook: tạo trang có ảnh, tiêu đề mang họ tên
   assert.equal((await share()).status, 410, "đã gỡ thì không tạo lại được");
   const row = (await pool.query("SELECT name, class_name, school FROM shared_certificates WHERE slug = $1", [first.body.slug])).rows[0];
   assert.deepEqual(row, { name: "", class_name: "", school: "" });
+
+  // Gỡ chứng nhận đã có nhiều bản: gỡ hết các bản, kể cả liên kết cũ và ảnh cũ
+  const voHead = list.find((c) => c.slug === v3.body.slug);
+  assert.equal((await teacher("DELETE", `/chung-nhan/${voHead.id}`)).body.pages, 4);
+  assert.equal((await get(`/chung-nhan/${v1.body.slug}`)).status, 410);
+  assert.equal((await get(`/chung-nhan/${v1.body.slug}-facebook.png`)).status, 410);
+  assert.equal((await pool.query("SELECT count(*)::int AS n FROM shared_certificates WHERE name ILIKE 'võ thị trùng' AND kind = 'site'")).rows[0].n, 0);
+  assert.equal((await share({ name: "Võ Thị Trùng", className: "10A2", school: "THPT Đông Hà" })).status, 410, "đã gỡ thì không tạo lại được");
+  assert.equal((await share({ ...vo, kind: "stamps", id: "dau-an", sites: ["thanh-co"] })).status, 200, "chứng nhận khác của bạn ấy vẫn còn");
+
+  // Dữ liệu từ bản trước (mỗi nội dung một trang): khởi động lại máy chủ hay chạy npm run db:init thì gom theo học sinh
+  const legacy = (slug, name, at) => pool.query(
+    `INSERT INTO shared_certificates (slug, kind, target, name, class_name, school, badge, done_on, created_at)
+     VALUES ($1, 'site', 'vinh-moc', $2, '11A', 'THPT Vĩnh Linh', 'Người khám phá', '2026-12-10', $3)`, [slug, name, at]);
+  await legacy("CuCuCuCu01", "Hồ Văn Cũ", "2026-12-10T08:00:00Z");
+  await legacy("CuCuCuCu02", "Hồ Văn Cũ", "2026-12-11T08:00:00Z");
+  await legacy("CuCuCuCu03", "Hồ Thị Khác", "2026-12-11T09:00:00Z");
+  const { migrate } = await import("../server/migrate.js");
+  assert.equal((await migrate(pool)).certificates, 3);
+  assert.equal((await migrate(pool)).certificates, 0, "chạy lại không gom lại");
+  assert.equal((await fetch(`${root}/chung-nhan/CuCuCuCu01`, { redirect: "manual" })).headers.get("location"), "/chung-nhan/CuCuCuCu02");
+  assert.equal((await fetch(`${root}/chung-nhan/CuCuCuCu03`, { redirect: "manual" })).status, 200);
+  const reuse = await share({ kind: "site", id: "vinh-moc", name: "Hồ Văn Cũ", className: "11A", school: "THPT Vĩnh Linh" });
+  assert.equal(reuse.body.slug, "CuCuCuCu02", "bấm chia sẻ lại thì dùng trang đã có từ bản trước");
 });

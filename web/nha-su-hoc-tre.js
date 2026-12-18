@@ -186,6 +186,18 @@
   function bindBoard() {
     fillForm();
     $("[data-board-form]").addEventListener("submit", submitBoard);
+    if (J.joinPending) say(`Tên của bạn chưa tới được máy chủ. ${WAIT}`);
+  }
+
+  // Bấm ghi tên mà chưa gửi được (mất mạng, máy chủ bận): web/journey-store.js nhớ lại và tự gửi, không phải bấm lại.
+  const transient = (err) => !err.status || err.status === 429 || err.status >= 500;
+  const WAIT = "Máy đã nhớ họ tên, lớp, trường và sẽ tự ghi lên Bảng vàng khi gửi được (cứ để trang mở, hoặc lần sau mở lại trang).";
+  const waitText = (err) => `${err.status === 429 ? "Nhiều bạn đang ghi tên cùng lúc." : err.status ? "Máy chủ đang bận." : "Chưa kết nối được máy chủ."} ${WAIT}`;
+  function joinedText(me, updating) {
+    const done = updating ? "Đã cập nhật." : "Đã ghi tên lên Bảng vàng.";
+    return me.hidden ? `${done} Tên của bạn đang tạm ẩn, chờ thầy cô xem lại.`
+      : me.rank ? `${done} Bạn đang ở hạng ${num(me.rank)}/${num(me.total)}.`
+        : `${done} Có điểm là tên bạn tự hiện trên bảng.`;
   }
 
   /** Điền sẵn họ tên, lớp, trường đã lưu trên máy này. */
@@ -317,7 +329,7 @@
 
   // Máy đã ghi tên: gửi điểm mới nhất (máy chủ trả về cả bảng). Chưa ghi tên: chỉ xem bảng.
   async function loadBoard() {
-    if (J.board) {
+    if (J.board || J.joinPending) {
       try {
         if (await J.syncBoard()) return; // bảng đã vẽ qua sự kiện dlqt:board
       } catch (err) {
@@ -337,6 +349,8 @@
   function onBoard(e) {
     const d = e.detail || {};
     if (d.students) showBoard(d);
+    if (d.me && !d.before) say(joinedText(d.me), "ok"); // ghi tên xong, kể cả lần máy tự gửi lại
+    if (d.error) say(d.error, "err"); // máy tự gửi nhưng máy chủ không nhận (dữ liệu chưa hợp lệ)
     if (d.removed) { editing = false; fillForm(); say(d.message, "err"); }
     if (d.left && !d.students) loadBoard();
     renderMe();
@@ -354,12 +368,12 @@
     try {
       const { me } = await J.joinBoard();
       editing = false;
-      const done = updating ? "Đã cập nhật." : "Đã ghi tên lên Bảng vàng.";
-      say(me.hidden ? `${done} Tên của bạn đang tạm ẩn, chờ thầy cô xem lại.`
-        : me.rank ? `${done} Bạn đang ở hạng ${num(me.rank)}/${num(me.total)}.`
-          : `${done} Có điểm là tên bạn tự hiện trên bảng.`, "ok");
+      say(joinedText(me, updating), "ok");
     } catch (err) {
-      say(err.status ? err.message : "Chưa kết nối được máy chủ. Họ tên, lớp, trường đã lưu trên máy này; khi có mạng, bấm ghi lại.", "err");
+      if (transient(err)) {
+        editing = false;
+        say(waitText(err));
+      } else say(err.message, "err");
     } finally {
       btn.disabled = false;
       renderMe();
@@ -735,6 +749,7 @@
       return;
     }
     if (e.target.closest("[data-profile-save]")) {
+      J.cancelJoin(); // đang chờ ghi tên lên Bảng vàng thì thôi
       J.setProfile(readForm());
       fillForm();
       say("Đã lưu họ tên, lớp, trường trên máy này để in lên chứng nhận. Chưa gửi lên Bảng vàng.", "ok");

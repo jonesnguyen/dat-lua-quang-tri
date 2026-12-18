@@ -3,9 +3,10 @@ import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { config } from "../config.js";
-import { query } from "../db.js";
+import { query, withTransaction } from "../db.js";
 import { cleanText, isRude } from "../board-text.js";
-import { BADGE_NAMES, CERT_KINDS, CERT_SIZE, SHARE_SIZE, badgeForStars, certContent, certTargetExists, isLocalUrl, readJourneyIndex, renderCertPng } from "../cert-image.js";
+import { certIdentityKey } from "../cert-identity.js";
+import { BADGE_NAMES, CERT_KINDS, CERT_SIZE, SHARE_SIZE, badgeForStars, certContent, certTargetExists, footerFor, isLocalUrl, readJourneyIndex, renderCertPng } from "../cert-image.js";
 
 // Chứng nhận chia sẻ lên Facebook.
 // - Học sinh bấm "Chia sẻ lên Facebook": máy gửi họ tên, lớp, trường, chứng nhận nào, huy hiệu, ngày hoàn thành.
@@ -13,6 +14,7 @@ import { BADGE_NAMES, CERT_KINDS, CERT_SIZE, SHARE_SIZE, badgeForStars, certCont
 // - Trang đó có thẻ Open Graph: Facebook hiện ảnh chứng nhận, tiêu đề mang họ tên học sinh và đoạn mô tả.
 // - Ảnh vẽ trên máy chủ từ dữ liệu đã lưu, nên không ai mượn được trang để đăng ảnh khác.
 // - Trang công khai với người có liên kết nhưng báo máy tìm kiếm không đưa vào kết quả (noindex). Thầy cô gỡ được.
+// - Mỗi học sinh, mỗi chứng nhận chỉ một trang đang dùng (saveCert): bấm chia sẻ lại thì dùng lại trang cũ, không sinh trang trùng.
 export const certApiRouter = Router();
 export const certPageRouter = Router();
 
@@ -51,10 +53,23 @@ const FIELD_ERRORS = {
 const BAD_REQUEST = "Dữ liệu chứng nhận chưa đúng. Em tải lại trang rồi thử lại nhé.";
 const NO_TABLE = "Chứng nhận chia sẻ chưa được tạo trên máy chủ. Thầy cô chạy lệnh: npm run db:init";
 
+/**
+ * Người xem đang mở trang bằng https? Sau Cloudflare hay proxy, đoạn đi vào máy chủ có thể chỉ là http (Cloudflare Tunnel,
+ * SSL "Flexible", nginx không giữ chứng chỉ), nên xem thêm X-Forwarded-Proto và CF-Visitor do Cloudflare gửi kèm.
+ * Ghi nhầm http thì Facebook gặp vòng chuyển hướng http → https và bài chia sẻ không có ảnh.
+ */
+function schemeOf(req) {
+  if (req.protocol === "https") return "https";
+  const forwarded = String(req.get("x-forwarded-proto") || "").split(",")[0].trim().toLowerCase();
+  let visitor = "";
+  try { visitor = JSON.parse(req.get("cf-visitor") || "{}").scheme; } catch { /* tiêu đề hỏng: bỏ qua */ }
+  return forwarded === "https" || visitor === "https" ? "https" : "http";
+}
+
 /** Địa chỉ gốc của trang: PUBLIC_URL nếu có (nên đặt khi chạy thật), không thì lấy theo yêu cầu đang đến. */
 export function originOf(req) {
   if (config.publicUrl) return config.publicUrl;
-  return `${req.protocol}://${req.get("host")}`;
+  return `${schemeOf(req)}://${req.get("host")}`;
 }
 
 const newSlug = () => crypto.randomBytes(8).toString("base64url").replace(/[-_]/g, "").slice(0, 10).padEnd(10, "x");
@@ -75,15 +90,14 @@ certApiRouter.post("/chung-nhan", limiter, async (req, res) => {
   c.sites = many ? ORDER_SITES.filter((s) => c.sites?.includes(s)) : [];
   if (many && !c.sites.length) return res.status(400).json({ error: "Em cần ghi ít nhất một Dấu ấn lịch sử để nhận chứng nhận này." });
   if (c.kind === "badge" && c.badge !== BADGE_NAMES[Number(c.id) - 1]) return res.status(400).json({ error: BAD_REQUEST });
-  c.rank = null;
-  c.total = null;
   try {
+    let owner = null; // chứng nhận Bảng vàng: bản băm chuỗi của máy đã ghi tên
     if (c.kind === "board") {
       // Họ tên, lớp, trường, huy hiệu, số dấu ấn lấy từ Bảng vàng trên máy chủ, không lấy theo máy gửi (chứng nhận không ghi hạng).
       if (!c.token) return res.status(400).json({ error: "Em ghi tên lên Bảng vàng trước rồi mới nhận chứng nhận Bảng vàng." });
+      owner = crypto.createHash("sha256").update(c.token).digest("hex");
       const b = await query(
-        `SELECT name, class_name, school, stars, stamps FROM honor_board WHERE token_hash = $1 AND ${LIVE}`,
-        [crypto.createHash("sha256").update(c.token).digest("hex")]);
+        `SELECT name, class_name, school, stars, stamps FROM honor_board WHERE token_hash = $1 AND ${LIVE}`, [owner]);
       const row = b.rows[0];
       if (!row) return res.status(400).json({ error: "Tên của em chưa hiện trên Bảng vàng (chưa có điểm, đang ẩn hoặc đã gỡ), nên chưa nhận được chứng nhận Bảng vàng." });
       Object.assign(c, { name: row.name, className: row.class_name, school: row.school,
@@ -93,16 +107,7 @@ certApiRouter.post("/chung-nhan", limiter, async (req, res) => {
     if (isRude(c.name, c.className, c.school)) {
       return res.status(400).json({ error: "Họ tên, lớp hoặc trường có từ chưa phù hợp. Em sửa lại rồi chia sẻ nhé." });
     }
-    // Cùng một chứng nhận (cùng người, cùng ngày) bấm chia sẻ nhiều lần thì dùng lại một trang.
-    const hash = crypto.createHash("sha256")
-      .update(JSON.stringify([c.kind, c.id, c.name, c.className, c.school, c.badge, c.date, c.sites, c.rank, c.total])).digest("hex");
-    const r = await query(
-      `INSERT INTO shared_certificates (slug, content_hash, kind, target, name, class_name, school, badge, done_on, sites, rank, total)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
-       ON CONFLICT (content_hash) DO UPDATE SET content_hash = EXCLUDED.content_hash
-       RETURNING slug, removed`,
-      [newSlug(), hash, c.kind, c.id, c.name, c.className, c.school, c.badge, c.date, c.sites.join(","), c.rank, c.total]);
-    const row = r.rows[0];
+    const row = await saveCert(c, certIdentityKey(c, owner));
     if (row.removed) return res.status(410).json({ error: "Thầy cô đã gỡ chứng nhận chia sẻ này. Em hỏi thầy cô nhé." });
     const url = `${originOf(req)}/chung-nhan/${row.slug}`;
     res.json({ slug: row.slug, url, image: `${url}.png` });
@@ -112,39 +117,119 @@ certApiRouter.post("/chung-nhan", limiter, async (req, res) => {
   }
 });
 
+// Dấu ấn lịch sử, Huy hiệu: dấu ấn gom cả các lần chia sẻ trước (máy ở trường, máy ở nhà), nên không ai làm chứng nhận
+// của bạn khác ít dấu ấn đi được. Bảng vàng: chỉ chính máy đã ghi tên thay được, dấu ấn lấy đúng như Bảng vàng.
+const MERGE_SITES = new Set(["stamps", "badge"]);
+
+/**
+ * Lưu chứng nhận: mỗi học sinh, mỗi chứng nhận một bản đang dùng (khóa nhận diện ở server/cert-identity.js).
+ * - Chưa có: tạo trang mới.
+ * - Đã có và câu chữ như cũ (chỉ khác ngày bấm, khác huy hiệu không in trên chứng nhận, hay ít dấu ấn hơn): dùng lại trang cũ, giữ ngày cũ.
+ * - Có thêm dấu ấn, hay sửa cách viết họ tên, lớp, trường: tạo trang mới; các bản cũ ghi replaced_by = bản mới
+ *   (liên kết cũ tự chuyển sang trang mới, ảnh cũ vẫn giữ cho bài đã đăng).
+ * - Thầy cô đã gỡ: trả về dòng đã gỡ (báo 410).
+ */
+async function saveCert(c, key, retry = true) {
+  try {
+    return await withTransaction(async (db) => {
+      const head = (await db.query(
+        `SELECT id, slug, removed, name, class_name, school, sites FROM shared_certificates
+          WHERE identity_key = $1 AND replaced_by IS NULL FOR UPDATE`, [key])).rows[0];
+      if (head?.removed) return head;
+      let sites = c.sites;
+      if (head && MERGE_SITES.has(c.kind)) {
+        const had = head.sites ? head.sites.split(",") : [];
+        sites = ORDER_SITES.filter((s) => had.includes(s) || c.sites.includes(s));
+      }
+      if (head && head.name === c.name && head.class_name === c.className && head.school === c.school
+        && head.sites === sites.join(",")) return head;
+      // Bản mới: lấy mã dòng trước để các bản cũ chỉ sang được, rồi mới thêm (luôn chỉ một bản đang dùng).
+      const { id } = (await db.query("SELECT nextval(pg_get_serial_sequence('shared_certificates', 'id'))::int AS id")).rows[0];
+      if (head) await db.query("UPDATE shared_certificates SET replaced_by = $2 WHERE identity_key = $1", [key, id]);
+      return (await db.query(
+        `INSERT INTO shared_certificates (id, slug, identity_key, kind, target, name, class_name, school, badge, done_on, sites)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING slug, removed`,
+        [id, newSlug(), key, c.kind, c.id, c.name, c.className, c.school, c.badge, c.date, sites.join(",")])).rows[0];
+    });
+  } catch (err) {
+    // Hai lần bấm cùng lúc cùng tạo bản đầu tiên: lần sau thấy bản lần trước vừa tạo thì dùng lại.
+    if (err.code === "23505" && retry) return saveCert(c, key, false);
+    throw err;
+  }
+}
+
 // ---------- Trang chứng nhận và ảnh ----------
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
 
 async function findCert(slug) {
   if (!SLUG.test(slug)) return null;
+  // nextSlug: bản đã có bản mới thay (thêm dấu ấn, sửa họ tên…) thì trang chuyển sang bản mới
   const r = await query(
-    `SELECT slug, kind, target AS id, name, class_name AS "className", school, badge,
-            to_char(done_on, 'YYYY-MM-DD') AS date, removed, sites, rank, total
-       FROM shared_certificates WHERE slug = $1`, [slug]);
+    `SELECT s.slug, s.kind, s.target AS id, s.name, s.class_name AS "className", s.school, s.badge,
+            to_char(s.done_on, 'YYYY-MM-DD') AS date, s.removed, s.sites, s.rank, s.total,
+            (SELECT h.slug FROM shared_certificates h WHERE h.id = s.replaced_by AND NOT h.removed) AS "nextSlug"
+       FROM shared_certificates s WHERE s.slug = $1`, [slug]);
   const row = r.rows[0];
   if (row) row.sites = row.sites ? row.sites.split(",") : [];
   if (!row || (!row.removed && !certTargetExists(row.kind, row.id))) return null;
   return row;
 }
 
-// Ảnh vẽ mất chừng 0,3 giây: giữ sẵn vài chục ảnh vừa vẽ trong bộ nhớ.
+// Ảnh: vẽ mất chừng 0,2–0,3 giây CPU (phần lớn là nén PNG, chạy ngoài luồng chính nên trang vẫn trả lời người khác).
+// - Giữ sẵn vài chục ảnh vừa vẽ trong bộ nhớ; nhiều người cùng xin một ảnh chưa vẽ thì chỉ vẽ một lần.
+// - Vẽ tối đa 2 ảnh cùng lúc, hàng chờ đầy thì báo bận (503) thay vì để máy chủ yếu quá tải.
+// - Mỗi IP vẽ tối đa 120 ảnh mới / 10 phút (ảnh đã vẽ sẵn không tính): chặn kiểu xin hàng loạt ảnh để làm máy chủ treo.
 const cache = new Map();
 const CACHE_MAX = 40;
-function cachedPng(key, make) {
-  if (cache.has(key)) {
-    const v = cache.get(key);
-    cache.delete(key);
-    cache.set(key, v);
-    return v;
-  }
-  const png = make();
-  cache.set(key, png);
-  if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
+function cacheGet(key) {
+  const png = cache.get(key);
+  if (png) { cache.delete(key); cache.set(key, png); } // dùng gần đây thì giữ lâu hơn
   return png;
 }
-export function forgetCertImages(slug) {
-  for (const key of cache.keys()) if (key.startsWith(`${slug}:`)) cache.delete(key);
+function cacheSet(key, png) {
+  cache.set(key, png);
+  if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
 }
+/** Quên ảnh đã vẽ của các trang này (thầy cô vừa gỡ). */
+export function forgetCertImages(...slugs) {
+  const prefixes = slugs.flat().map((slug) => `${slug}:`);
+  for (const key of cache.keys()) if (prefixes.some((p) => key.startsWith(p))) cache.delete(key);
+}
+
+const DRAW_MAX = 2;
+const DRAW_QUEUE = 20;
+let drawingNow = 0;
+const drawQueue = [];
+async function inDrawSlot(fn) {
+  while (drawingNow >= DRAW_MAX) {
+    if (drawQueue.length >= DRAW_QUEUE) throw Object.assign(new Error("Máy chủ đang bận vẽ ảnh."), { busy: true });
+    await new Promise((resolve) => drawQueue.push(resolve));
+  }
+  drawingNow++;
+  try {
+    return await fn();
+  } finally {
+    drawingNow--;
+    drawQueue.shift()?.();
+  }
+}
+const drawing = new Map(); // ảnh đang vẽ dở: các yêu cầu cùng lúc chờ chung
+function drawPng(key, row, origin, variant) {
+  if (!drawing.has(key)) {
+    drawing.set(key, inDrawSlot(() => renderCertPng(row, { origin, variant }))
+      .then((png) => { cacheSet(key, png); return png; })
+      .finally(() => drawing.delete(key)));
+  }
+  return drawing.get(key);
+}
+const drawLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 120,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "Em mở nhiều ảnh chứng nhận quá, thử lại sau vài phút nhé." },
+});
+const sendPng = (res, png) => res.type("png").set("Cache-Control", "public, max-age=86400").send(png);
 
 function page(res, status, { title, body, head = "" }) {
   res.status(status).type("html").set("Cache-Control", "no-cache").send(`<!DOCTYPE html>
@@ -190,7 +275,7 @@ certPageRouter.get("/chung-nhan/:file", async (req, res, next) => {
   try {
     row = await findCert(slug);
   } catch (err) {
-    if (err.code === "42P01") return res.status(503).type("text").send(NO_TABLE);
+    if (err.code === "42P01" || err.code === "42703") return res.status(503).type("text").send(NO_TABLE);
     throw err;
   }
   if (!row || row.removed) {
@@ -205,10 +290,21 @@ certPageRouter.get("/chung-nhan/:file", async (req, res, next) => {
   }
   const origin = originOf(req);
   if (isPng) {
+    // Ảnh của bản cũ vẫn là ảnh của bản ấy (bài đã đăng trên Facebook giữ đúng ảnh lúc đăng).
     const variant = fb ? "share" : "cert";
-    const png = cachedPng(`${slug}:${variant}:${origin}`, () => renderCertPng(row, { origin, variant }));
-    return res.type("png").set("Cache-Control", "public, max-age=86400").send(png);
+    const key = `${slug}:${variant}:${footerFor(origin)}`; // ảnh chỉ ghi tên miền, http hay https vẽ như nhau
+    const ready = cacheGet(key);
+    if (ready) return sendPng(res, ready);
+    return drawLimiter(req, res, (err) => {
+      if (err) return next(err);
+      drawPng(key, row, origin, variant).then((png) => sendPng(res, png), (e) => {
+        if (!e.busy) return next(e);
+        res.status(503).set("Retry-After", "5").json({ error: "Máy chủ đang bận vẽ ảnh, thử lại sau ít giây." });
+      });
+    });
   }
+  // Đã có bản mới thay (thêm dấu ấn, sửa họ tên…): liên kết cũ chuyển sang trang mới nhất.
+  if (row.nextSlug) return res.set("Cache-Control", "no-cache").redirect(302, `/chung-nhan/${row.nextSlug}`);
 
   const c = certContent(row);
   const url = `${origin}/chung-nhan/${slug}`;

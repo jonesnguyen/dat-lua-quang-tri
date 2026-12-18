@@ -35,9 +35,12 @@ web/                       Chatbot, trang kiểm tra, trang giáo viên
   ma-qr.js                 Tạo mã QR ngay trên trang
 server/                    Máy chủ Express: API chat, bài kiểm tra, Bảng vàng, giáo viên
   ai.js                    Lời nhắc cho chatbot và soạn câu trắc nghiệm; ưu tiên Claude, lỗi thì chuyển sang guide.js
+  cert-identity.js         Nhận ra "cùng một học sinh, cùng một chứng nhận" để không sinh trang chứng nhận trùng
   claude.js                Kết nối Claude API: khóa, thử kết nối, giới hạn câu mỗi ngày, giải thích lỗi
+  client-ip.js             IP thật của học sinh khi trang chạy sau Cloudflare (để giới hạn tần suất đúng từng người)
   guide.js                 Trả lời bằng câu soạn sẵn, trích tài liệu hoặc AI ngoại tuyến
   local-llm.js             Chạy mô hình ngoại tuyến (node-llama-cpp), hàng chờ câu hỏi
+  migrate.js               Tạo, cập nhật bảng (db/schema.sql); máy chủ tự chạy mỗi lần khởi động
   pages.js                 Gửi các trang HTML, tự gắn mã phiên bản (?v=) vào CSS/JS để trình duyệt luôn tải bản mới
   retrieval.js             Tìm đoạn tài liệu liên quan để đưa cho mô hình ngoại tuyến
   site.js                  Đọc index.html làm nguồn kiến thức, đọc dữ liệu hành trình và câu hỏi kiểm tra
@@ -47,6 +50,7 @@ db/init.js, db/seed.js     Tạo bảng, nạp 7 di tích và 210 câu của bà
 knowledge/                 Tài liệu bổ sung cho chatbot (tùy chọn)
 models/                    Mô hình AI ngoại tuyến (.gguf), không đưa lên GitHub
 scripts/tai-mo-hinh.js     Tải mô hình: npm run ai:model
+scripts/chup-anh.js        Chạy thử Hành trình khám phá và chụp ảnh từng bước: npm run chup-anh (ảnh ở anh-kiem-thu/)
 render.yaml                Cấu hình đưa lên Render (xem mục Đưa lên mạng)
 test/                      Kiểm thử: npm test
 ```
@@ -75,7 +79,10 @@ Cách tính:
 - **Huy hiệu nhà sử học trẻ:** Người khám phá (từ 1 sao), Người am hiểu (từ 7 sao), Nhà sử học trẻ (từ 14 sao).
 - **Chứng nhận:** có cho từng di tích (khi đã ghi Dấu ấn), từng tuyến khám phá và cả hành trình 7 di tích. Mỗi chứng nhận in được và tạo được ảnh PNG 1600 × 1000, ghi đơn giản: "Chứng nhận", họ tên, lớp, trường, "Đã đạt danh hiệu" và danh hiệu hoàn thành tương ứng (ví dụ "Hoàn thành hành trình khám phá Thành cổ Quảng Trị"), con dấu các di tích và ngày. Chứng nhận trên trang, bản in và ảnh không ghi điểm số, huy hiệu (trừ chứng nhận Huy hiệu) hay chữ "Triển lãm số"; ảnh chỉ ghi thêm địa chỉ trang khi chạy trên mạng thật. Ảnh tải về vẽ ngay trong trình duyệt (`web/anh-chung-nhan.js`), không gửi lên máy chủ; trên điện thoại hỗ trợ có thêm nút "Chia sẻ ảnh". Mở thẳng chứng nhận một di tích bằng `nha-su-hoc-tre.html#chung-nhan-<mã di tích>`.
 - **Ô chia sẻ chứng nhận ở từng mục:** mục Dấu ấn lịch sử, Huy hiệu nhà sử học trẻ và Bảng vàng tuổi trẻ Quảng Trị mỗi mục có một ô "Chia sẻ chứng nhận" gồm ba ô nhập họ và tên, lớp, trường (tự điền sẵn, sửa ở đâu cũng lưu chung) và ba nút: Chia sẻ lên Facebook, Tải ảnh chứng nhận, Xem chứng nhận. Chứng nhận Dấu ấn và Bảng vàng ghi "Hoàn thành hành trình khám phá N di tích", mới có một di tích thì ghi thẳng tên di tích đó; Huy hiệu ghi huy hiệu cao nhất đã đạt. Bảng vàng không ghi hạng, lấy họ tên, lớp, trường và số dấu ấn từ Bảng vàng trên máy chủ (phải ghi tên lên bảng trước).
-- **Chia sẻ lên Facebook:** học sinh đã ghi họ tên, lớp, trường bấm "Chia sẻ lên Facebook". Máy chủ tạo trang công khai `/chung-nhan/<mã>` (bảng `shared_certificates`, `server/routes/certificate.js`) rồi mở hộp chia sẻ của Facebook. Trang có đủ thẻ Open Graph: `og:title` "Chứng nhận: <họ tên> hoàn thành …", `og:description`, `og:image` 1910 × 1000 (khung 1,91 : 1, Facebook không cắt mất chữ), `og:url`, `og:locale vi_VN` và thẻ Twitter. Câu chữ và ảnh do máy chủ tự soạn, vẽ (`server/cert-image.js` dùng chung hàm vẽ với trang, phông trong `assets/fonts`), không nhận chữ hay ảnh tùy ý. Trang có `noindex` để họ tên học sinh không lên Google. Thầy cô xem và gỡ ở thẻ "Chứng nhận chia sẻ" của trang giáo viên. Khi chạy thật cần https, đặt `PUBLIC_URL` trong `.env` và chạy `npm run db:init` để tạo bảng; kiểm tra bản xem trước bằng công cụ Sharing Debugger của Facebook.
+- **Chia sẻ lên Facebook:** học sinh đã ghi họ tên, lớp, trường bấm "Chia sẻ lên Facebook". Máy chủ tạo trang công khai `/chung-nhan/<mã>` (bảng `shared_certificates`, `server/routes/certificate.js`) rồi mở hộp chia sẻ của Facebook. Trang có đủ thẻ Open Graph: `og:title` "Chứng nhận: <họ tên> hoàn thành …", `og:description`, `og:image` 1910 × 1000 (khung 1,91 : 1, Facebook không cắt mất chữ), `og:url`, `og:locale vi_VN` và thẻ Twitter. Câu chữ và ảnh do máy chủ tự soạn, vẽ (`server/cert-image.js` dùng chung hàm vẽ với trang, phông trong `assets/fonts`), không nhận chữ hay ảnh tùy ý. Trang có `noindex` để họ tên học sinh không lên Google. Thầy cô xem và gỡ ở thẻ "Chứng nhận chia sẻ" của trang giáo viên. Khi chạy thật cần https và nên đặt `PUBLIC_URL=https://<tên miền>` trong `.env`; kiểm tra bản xem trước bằng công cụ Sharing Debugger của Facebook.
+  - Mỗi học sinh, mỗi chứng nhận chỉ một trang (nhận theo loại chứng nhận và họ tên, lớp, trường viết gọn như Bảng vàng; chứng nhận Bảng vàng nhận theo máy đã ghi tên). Bấm chia sẻ lại, kể cả hôm khác hay khi huy hiệu đã lên, thì dùng lại trang cũ và giữ ngày cũ. Có thêm dấu ấn hay sửa cách viết họ tên, lớp, trường thì trang mới thay trang cũ: liên kết cũ tự chuyển sang trang mới, ảnh cũ vẫn giữ cho bài đã đăng. Dấu ấn gom cả các lần chia sẻ trước nên không ai làm chứng nhận của bạn khác ít dấu ấn đi được. Trang giáo viên mỗi học sinh, mỗi chứng nhận một dòng; gỡ là gỡ mọi bản.
+  - Chưa đặt `PUBLIC_URL` thì liên kết lấy theo địa chỉ người xem đang mở. Sau Cloudflare hay proxy https, máy chủ đọc `CF-Visitor`, `X-Forwarded-Proto` để ghi đúng https (ghi nhầm http thì Facebook gặp vòng chuyển hướng http → https và bài chia sẻ không có ảnh).
+  - Ảnh vẽ trên máy chủ (chừng 0,2 giây mỗi ảnh, phần nén chạy ngoài luồng chính nên trang vẫn trả lời người khác), giữ sẵn 40 ảnh vừa vẽ, vẽ tối đa 2 ảnh cùng lúc; mỗi địa chỉ mạng vẽ tối đa 120 ảnh mới / 10 phút.
   - Facebook chỉ hiện ảnh và tiêu đề khi tự đọc được trang chứng nhận, tức trang phải có địa chỉ trên mạng. Liên kết `localhost`, `127.0.0.1`, `192.168.…`, `10.…` hoặc tên máy trong mạng trường thì Facebook không vào được, hộp đăng bài sẽ trống. Khi đó nút "Chia sẻ lên Facebook" không mở Facebook nữa mà tự tải ảnh chứng nhận về, hiện liên kết kèm nút sao chép và báo em đăng ảnh lên Facebook; trang `/chung-nhan/<mã>` cũng ẩn nút Facebook và báo lý do. Facebook không cho trang khác điền sẵn chữ vào bài viết, chữ trong bài do học sinh tự gõ.
 
 Tiến trình (và họ tên, lớp, trường nếu học sinh tự ghi) lưu trong trình duyệt của máy đang dùng. Chỉ gửi lên máy chủ sau khi học sinh tự bấm ghi tên lên Bảng vàng.
@@ -85,6 +92,7 @@ Tiến trình (và họ tên, lớp, trường nếu học sinh tự ghi) lưu t
 Không cần tạo lớp hay phát mã lớp.
 
 1. Học sinh mở Bảng vàng, ghi **họ và tên, lớp, trường** một lần rồi bấm "Ghi tên lên Bảng vàng". Lần sau trang tự điền sẵn; chứng nhận cũng in họ tên, lớp, trường này. Ai chỉ muốn in chứng nhận thì bấm "Chỉ lưu trên máy này", không gửi đi đâu.
+   Bấm ghi tên lúc mất mạng hay máy chủ đang bận: trang báo rõ, máy nhớ lại và tự ghi tên lên bảng khi gửi được (thử lại giãn dần tới 5 phút, có mạng trở lại thì gửi ngay, đóng trang mở lại hôm sau vẫn gửi), học sinh không phải bấm lại. Gửi lại bao nhiêu lần cũng chỉ là một tên. Sửa họ tên, lớp, trường lúc mất mạng cũng vậy. Đang chờ mà bấm "Chỉ lưu trên máy này" thì thôi ghi tên.
 2. Điểm, huy hiệu (tính từ số sao) và số dấu ấn tự điền, học sinh không phải gõ. Từ khi ghi tên, mỗi lần điểm tăng máy tự gửi lên (gom lại, nhiều nhất 20 giây một lần); mở trang Bảng vàng cũng gửi điểm mới nhất. Máy chủ giữ mức cao nhất.
 3. Bảng xếp hạng từng học sinh (không xếp tập thể lớp, trường; không cần mã lớp, số thứ tự), hiện 20 hạng đầu; ai ngoài top 20 vẫn thấy hàng của mình. API vẫn trả thêm số liệu gom theo lớp, trường (cách viết khác nhau vẫn gom đúng: "10A1" và "lớp 10a1" là một lớp; "THPT Đông Hà", "Trường THPT Đông Hà" và "Trung học phổ thông Đông Hà" là một trường).
 4. Học sinh sửa họ tên, lớp, trường hoặc tự gỡ tên khỏi bảng bất cứ lúc nào. Mỗi máy giữ một chuỗi ngẫu nhiên, máy chủ chỉ lưu bản băm của chuỗi đó, nên chỉ máy ấy sửa hay gỡ được tên mình. Đổi máy thì là một dòng mới.
@@ -93,7 +101,9 @@ Họ tên, lớp, trường hiện **công khai** trên bảng; trang có ghi r�
 
 Điểm được tính trên máy học sinh nên người rành máy tính có thể sửa. Chỉ dùng Bảng vàng để khích lệ, không dùng chấm điểm.
 
-Cơ sở dữ liệu tạo từ bản cũ chưa có bảng này: chạy lại `npm run db:init` rồi khởi động lại máy chủ (không mất dữ liệu; bảng xếp hạng cũ theo mã lớp được bỏ nếu chưa có ai ghi điểm, còn điểm thì giữ nguyên).
+Mỗi địa chỉ mạng ghi được tối đa 100 tên mới / 10 phút (cả lớp, cả trường ghi tên cùng lúc vẫn đủ; ai đó tạo hàng loạt tên giả để đẩy các bạn khỏi bảng thì bị chặn). Máy đã có tên gửi điểm thì không tính; bị chặn thì máy học sinh tự ghi lại sau.
+
+Cơ sở dữ liệu tạo từ bản cũ chưa có bảng này: máy chủ tự tạo khi khởi động (giống `npm run db:init`), không mất dữ liệu; bảng xếp hạng cũ theo mã lớp được bỏ nếu chưa có ai ghi điểm, còn điểm thì giữ nguyên.
 
 ### Sửa nội dung, thêm video và ảnh
 
@@ -213,6 +223,7 @@ Máy chủ tự gắn mã phiên bản vào đường dẫn mọi file CSS và J
 - Không cần tự sửa `?v=` trong file HTML, không cần xóa bộ nhớ đệm của Cloudflare.
 - Người xem thấy ngay HTML, CSS, JS mới mà không cần khởi động lại máy chủ. Vẫn phải khởi động lại khi sửa file trong `server/`, `.env`, hoặc khi muốn chatbot và Bảng vàng dùng nội dung mới của `index.html` và dữ liệu di tích (máy chủ đọc các phần này lúc khởi động).
 - Ảnh và video không được gắn mã. Thay ảnh mà giữ nguyên tên file thì có thể vài giờ sau người xem mới thấy ảnh mới; muốn thấy ngay thì đặt tên file mới rồi sửa đường dẫn.
+- Bản mới có sửa cấu trúc bảng (`db/schema.sql`): máy chủ tự cập nhật cơ sở dữ liệu mỗi lần khởi động, không mất dữ liệu; chạy `npm run db:init` cũng được.
 
 ## Tối ưu bản đồ (giai đoạn 1)
 
@@ -239,6 +250,8 @@ Ngoài ra: gom những ghim đè lên nhau bằng Leaflet.markercluster (khớp 
 
 - Khóa `ANTHROPIC_API_KEY` chỉ nằm trong biến môi trường của máy chủ, không có trong mã trang hay repo. File `.env` đã nằm trong `.gitignore`.
 - Chatbot giới hạn mỗi học sinh (mỗi trình duyệt) 20 câu hỏi / 10 phút và mỗi địa chỉ mạng 600 câu / 10 phút, câu hỏi tối đa 500 ký tự. Claude trả lời tối đa `CLAUDE_DAILY_LIMIT` câu mỗi ngày. Nên đặt thêm [hạn mức chi tiêu hằng tháng](https://platform.claude.com/spending/spend-limits) trong Claude Console.
+- Chạy sau Cloudflare: các giới hạn tần suất tính theo IP thật của học sinh (`CF-Connecting-IP`), chỉ tin tiêu đề này khi yêu cầu đúng là đi từ dải IP của Cloudflare (`server/client-ip.js`); ai gọi thẳng máy chủ mà tự ghi tiêu đề ấy thì bị bỏ qua.
+- Trang không cho trang khác nhúng vào khung (`X-Frame-Options`, chống lừa bấm nút). Gửi lên dữ liệu hỏng hay quá 64 KB thì máy chủ trả lỗi 400/413 ngắn gọn, không lộ chi tiết.
 - Bài kiểm tra không gắn với ai. Họ tên, lớp, trường chỉ gửi lên máy chủ khi học sinh tự bấm ghi tên lên Bảng vàng, và hiện công khai trên bảng; học sinh tự gỡ được, thầy cô ẩn hoặc gỡ được. Nhật ký chatbot dùng mã phiên ngẫu nhiên.
 - Đổi `CLAUDE_MODEL=claude-haiku-5-5` nếu chất lượng đủ dùng: giá niêm yết chỉ bằng 1/40 Opus 5.5.
 
@@ -248,6 +261,9 @@ Ngoài ra: gom những ghim đè lên nhau bằng Leaflet.markercluster (khớp 
 
 - Hành trình khám phá lịch sử: dữ liệu bảy di tích đủ phần và đúng dạng, ảnh có thật, manh mối và tuyến trỏ đúng chỗ;
 - điểm, sao, dấu ấn, huy hiệu tính đúng; Bảng vàng nhận họ tên, lớp, trường, tự gửi điểm khi điểm tăng, gom đúng lớp và trường, giữ mức cao nhất, thầy cô ẩn và gỡ được, học sinh tự gỡ được (phần máy chủ chạy trên cơ sở dữ liệu tạm, không có PostgreSQL thì bỏ qua);
+- ghi tên lúc mất mạng hay máy chủ bận: máy nhớ, tự gửi lại giãn dần, có mạng là gửi, dữ liệu sai thì thôi; một địa chỉ mạng tạo quá 100 tên mới / 10 phút bị chặn, tự ghi `CF-Connecting-IP` giả không lách được;
+- chứng nhận chia sẻ: mỗi học sinh, mỗi chứng nhận một trang (bấm lại, khác ngày, khác huy hiệu, bấm nhiều lần cùng lúc), liên kết cũ chuyển sang trang mới, không hạ được chứng nhận của bạn khác, gom dữ liệu từ bản trước; liên kết https sau Cloudflare; nén ảnh không chặn máy chủ;
+- tiêu đề chống nhúng khung, lỗi 400/413 không lộ chi tiết, nhận đúng IP sau Cloudflare;
 - bài kiểm tra: mỗi di tích đủ 30 câu, đề rút ngẫu nhiên 10 câu, không lộ đáp án, chấm đúng điểm;
 - đọc 7 di tích và nguồn kiến thức từ `index.html`;
 - trang nhẹ, không còn ảnh base64, mọi ảnh và file trang cần đều có trong repo;
@@ -255,3 +271,5 @@ Ngoài ra: gom những ghim đè lên nhau bằng Leaflet.markercluster (khớp 
 - máy chủ phục vụ trang, nén gzip, và không lộ `.env`, `server/`, `db/`, `models/`;
 - hướng dẫn viên dùng Claude: ưu tiên Claude khi có khóa, dùng lại câu trả lời cũ, giới hạn mỗi ngày, và khi Claude lỗi thì học sinh vẫn có câu trả lời (dùng Claude API giả trên máy, không cần khóa, không tốn tiền);
 - AI ngoại tuyến: tìm đúng đoạn tài liệu (kể cả gõ không dấu), hàng chờ, hủy câu hỏi, soạn câu trắc nghiệm (dùng bộ máy giả, không cần tải mô hình).
+
+`npm run chup-anh` chạy thử Hành trình khám phá trên trình duyệt thật (Chrome hoặc Edge, không hiện cửa sổ) với máy chủ và cơ sở dữ liệu tạm (xóa ngay sau khi xong, không đụng dữ liệu thật): chơi xong 3 di tích, bấm ghi tên Bảng vàng lúc mất mạng rồi có mạng lại, xem và chia sẻ chứng nhận nhiều lần, vào trang giáo viên, xem trên điện thoại. Mỗi bước chụp một ảnh vào thư mục `anh-kiem-thu/` (không đưa lên GitHub), kèm `ket-qua.txt` ghi bước nào đạt và lỗi JavaScript nếu có. Cần Node 22 trở lên và PostgreSQL trên máy; trình duyệt ở chỗ khác thì đặt biến `CHROME_PATH`.

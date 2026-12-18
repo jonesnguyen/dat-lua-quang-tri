@@ -2,6 +2,7 @@
 // Lưu trên trình duyệt (localStorage): điểm, sao, dấu ấn, và họ tên, lớp, trường nếu người học tự ghi (để in chứng nhận).
 // Chỉ gửi lên máy chủ sau khi người học tự bấm ghi tên lên Bảng vàng tuổi trẻ Quảng Trị (web/nha-su-hoc-tre.js);
 // từ đó mỗi khi điểm tăng, máy tự gửi họ tên, lớp, trường, điểm, số sao, số dấu ấn.
+// Bấm ghi tên lúc mất mạng hay máy chủ bận: máy nhớ lại và tự ghi tên khi gửi được, không cần bấm lại.
 (function () {
   const KEY = "dlqt-hanh-trinh-v1";
   const DATA_DIR = "assets/data/hanh-trinh/";
@@ -24,7 +25,7 @@
 
   const TOKEN_RE = /^[0-9a-f]{64}$/;
   const clean = (v, max) => String(v ?? "").normalize("NFC").replace(/\s+/g, " ").trim().slice(0, max);
-  const blank = () => ({ v: 1, sites: {}, profile: { name: "", className: "", school: "" }, relaxed: false, board: null });
+  const blank = () => ({ v: 1, sites: {}, profile: { name: "", className: "", school: "" }, relaxed: false, board: null, join: null });
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(KEY) || "null");
@@ -38,13 +39,17 @@
     s.profile = { name: clean(p.name ?? s.name, 60), className: clean(p.className, 30), school: clean(p.school, 100) };
     delete s.name;
     if (!s.board || !TOKEN_RE.test(s.board.token)) s.board = null;
+    if (s.board || !s.join || !TOKEN_RE.test(s.join.token)) s.join = null; // tên đang chờ ghi lên Bảng vàng
     return s;
   }
   let state = load();
 
   const emit = () => window.dispatchEvent(new CustomEvent("dlqt:progress"));
-  function save() {
+  function persist() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* chế độ riêng tư: vẫn chơi được, chỉ không nhớ */ }
+  }
+  function save() {
+    persist();
     emit();
     autoSync();
   }
@@ -166,6 +171,8 @@
 
   // ---------- Bảng vàng tuổi trẻ Quảng Trị ----------
   // Ghi tên lần đầu thì máy tạo một chuỗi ngẫu nhiên; máy chủ chỉ lưu bản băm, nhờ đó chỉ máy này sửa hay gỡ được tên mình.
+  // Chưa gửi được (mất mạng, máy chủ bận): chuỗi ấy nằm ở state.join, máy tự gửi lại tới khi được, kể cả khi mở lại trang
+  // hôm sau. Máy chủ ghi theo chuỗi nên gửi lại bao nhiêu lần cũng chỉ là một tên.
   const emitBoard = (detail) => window.dispatchEvent(new CustomEvent("dlqt:board", { detail }));
   function callBoard(method, body) {
     const api = window.DLQT?.api; // web/common.js
@@ -177,37 +184,70 @@
     crypto.getRandomValues(bytes); // chạy được cả khi trang mở bằng http trong mạng trường
     return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
   }
+  /** Lỗi tạm thời, gửi lại sau: mất mạng (không có mã), máy chủ bận (429) hay gặp sự cố (5xx). Lỗi khác (400: dữ liệu sai) thì thôi. */
+  const transient = (err) => !err.status || err.status === 429 || err.status >= 500;
+  const sig = (p) => JSON.stringify([p.name, p.className, p.school]);
+
   async function sendBoard(token) {
     const t = totals();
     const before = state.board;
+    const sent = { ...state.profile };
     try {
-      const data = await callBoard("POST", { token, ...state.profile, points: t.points, stars: t.stars, stamps: t.stamps });
+      const data = await callBoard("POST", { token, ...sent, points: t.points, stars: t.stars, stamps: t.stamps });
       const { me } = data;
       state.board = {
         token, id: me.id, rank: me.rank, total: me.total, points: me.points, stars: me.stars, stamps: me.stamps,
-        hidden: me.hidden, classKey: me.classKey, schoolKey: me.schoolKey, at: Date.now(),
+        hidden: me.hidden, classKey: me.classKey, schoolKey: me.schoolKey, sent, at: Date.now(),
       };
+      if (state.join?.token === token) state.join = null;
+      fails = 0;
       save();
       emitBoard({ ...data, before });
       return data;
     } catch (err) {
-      // Thầy cô đã gỡ tên: thôi tự gửi; học sinh muốn lên bảng lại thì tự bấm ghi tên (tạo chuỗi mới).
       if (err.status === 410 && state.board?.token === token) {
+        // Thầy cô đã gỡ tên: thôi tự gửi; học sinh muốn lên bảng lại thì tự bấm ghi tên (tạo chuỗi mới).
         state.board = null;
         save();
         emitBoard({ removed: true, message: err.message, before });
+      } else if (transient(err)) {
+        fails++;
+        autoSync(); // hẹn gửi lại, giãn dần
+      } else {
+        // Dữ liệu chưa hợp lệ (vd lớp chỉ ghi "Lớp"): thôi tự gửi tới khi người học sửa rồi bấm lại.
+        if (state.join?.token === token) state.join = null;
+        else if (state.board?.token === token) state.board.refused = sig(sent);
+        persist();
+        emitBoard({ error: err.message, status: err.status });
       }
       throw err;
     }
   }
-  /** Ghi tên lên Bảng vàng, hoặc cập nhật họ tên, lớp, trường nếu đã ghi. */
-  const joinBoard = () => sendBoard(state.board?.token || newToken());
-  /** Gửi điểm mới nhất; chưa ghi tên thì không gửi gì. */
-  const syncBoard = () => (state.board ? sendBoard(state.board.token) : Promise.resolve(null));
+  /** Ghi tên lên Bảng vàng, hoặc cập nhật họ tên, lớp, trường nếu đã ghi. Chưa gửi được thì máy tự gửi lại sau. */
+  function joinBoard() {
+    if (!state.board) {
+      state.join ??= { token: newToken(), at: Date.now() };
+      persist();
+    }
+    return sendBoard(state.board?.token || state.join.token);
+  }
+  /** Gửi điểm mới nhất, hoặc tên đang chờ ghi; chưa ghi tên thì không gửi gì. */
+  const syncBoard = () => {
+    const token = state.board?.token || state.join?.token;
+    return token ? sendBoard(token) : Promise.resolve(null);
+  };
+  /** Thôi ghi tên đang chờ gửi (người học chọn "Chỉ lưu trên máy này"). Lỡ máy chủ đã nhận thì xóa luôn trên máy chủ. */
+  function cancelJoin() {
+    const pending = state.join;
+    if (!pending) return;
+    state.join = null;
+    persist();
+    callBoard("DELETE", { token: pending.token }).catch(() => {});
+  }
   /** Tự gỡ tên khỏi Bảng vàng: máy chủ xóa hẳn; điểm trên máy này vẫn giữ. */
   async function leaveBoard() {
     const link = state.board;
-    if (!link) return null;
+    if (!link) { cancelJoin(); return null; }
     let data = null;
     try {
       data = await callBoard("DELETE", { token: link.token });
@@ -215,25 +255,44 @@
       if (err.status !== 404) throw err; // không còn trên máy chủ thì coi như đã gỡ
     }
     state.board = null;
+    state.join = null;
     save();
     emitBoard({ left: true, ...data });
     return data;
   }
 
-  // Đã ghi tên thì điểm tăng là tự gửi: chờ vài giây để gom nhiều lần tăng điểm, mỗi máy gửi cách nhau ít nhất 20 giây.
-  // Mất mạng thì thôi; lần điểm tăng sau hoặc lần mở trang sau gửi lại.
+  // Tự gửi khi có điểm mới, khi sửa họ tên, lớp, trường, hay khi còn tên chờ ghi: chờ vài giây để gom nhiều lần tăng điểm,
+  // mỗi máy gửi cách nhau ít nhất 20 giây. Gửi không được thì thử lại, giãn dần tới 5 phút; có mạng lại thì gửi ngay.
   let timer = null;
   let lastTry = 0;
+  let fails = 0;
+  function needsSync() {
+    if (state.join) return true;
+    const b = state.board;
+    if (!b) return false;
+    if (totals().points > (b.points || 0)) return true;
+    // Họ tên, lớp, trường khác lần gửi trước (máy ghi tên từ bản cũ chưa nhớ đã gửi gì: gửi một lần cho chắc).
+    const now = sig(state.profile);
+    return now !== b.refused && (!b.sent || now !== sig(b.sent));
+  }
   function autoSync() {
-    if (timer || !state.board || !window.DLQT?.api) return;
-    if (totals().points <= (state.board.points || 0)) return;
+    if (timer || !window.DLQT?.api || !needsSync()) return;
+    const gap = Math.min(20000 * 2 ** fails, 300000);
     timer = setTimeout(() => {
       timer = null;
+      if (!needsSync()) return;
       lastTry = Date.now();
-      syncBoard().catch(() => {});
-    }, Math.max(3000, lastTry + 20000 - Date.now()));
+      syncBoard().catch(() => {}); // lỗi tạm thời thì sendBoard đã hẹn lần sau
+    }, Math.max(3000, lastTry + gap - Date.now()));
   }
-  setTimeout(autoSync, 1500); // điểm còn chưa gửi từ lần trước (web/common.js nạp sau tệp này)
+  setTimeout(autoSync, 1500); // điểm, tên còn chưa gửi từ lần trước (web/common.js nạp sau tệp này)
+  window.addEventListener("online", () => {
+    clearTimeout(timer);
+    timer = null;
+    fails = 0;
+    lastTry = 0;
+    autoSync();
+  });
 
   // ---------- Dữ liệu ----------
   const cache = new Map();
@@ -273,10 +332,11 @@
     get profile() { return { ...state.profile }; },
     get name() { return state.profile.name; },
     get board() { return state.board ? { ...state.board } : null; },
+    get joinPending() { return Boolean(state.join); },
     get relaxed() { return state.relaxed; },
     peek, markSeen, isSeen, findClue, hasClue, answerMystery, recordLevel, levelState, levelUnlocked,
     stars, checkStamp, hasStamp, checkin, points, totals, badge, routeProgress, setProfile, setRelaxed, reset,
-    joinBoard, syncBoard, leaveBoard,
+    joinBoard, syncBoard, leaveBoard, cancelJoin,
     index, site, covers, coverHTML, esc, date, starText,
   };
 })();

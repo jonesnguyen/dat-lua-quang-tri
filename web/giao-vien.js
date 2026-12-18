@@ -226,8 +226,10 @@
   // ---------- Chứng nhận học sinh chia sẻ lên Facebook ----------
   async function certs() {
     const { certificates } = await api("/chung-nhan");
-    tab.innerHTML = `<p class="muted">Mỗi lần học sinh bấm "Chia sẻ lên Facebook", máy chủ tạo một trang chứng nhận công khai (ai có liên kết đều xem được họ tên, lớp, trường).
-        Trang báo máy tìm kiếm không đưa vào kết quả. <strong>Gỡ</strong>: trang báo "đã được gỡ", ảnh không còn, họ tên bị xóa khỏi máy chủ;
+    tab.innerHTML = `<p class="muted">Học sinh bấm "Chia sẻ lên Facebook" thì máy chủ tạo một trang chứng nhận công khai (ai có liên kết đều xem được họ tên, lớp, trường).
+        Mỗi học sinh, mỗi chứng nhận chỉ có một trang: bấm chia sẻ lại thì dùng lại trang cũ; có thêm dấu ấn hay sửa họ tên thì trang mới thay trang cũ,
+        liên kết cũ tự chuyển sang trang mới. Trang báo máy tìm kiếm không đưa vào kết quả.
+        <strong>Gỡ</strong>: trang báo "đã được gỡ", ảnh không còn, họ tên bị xóa khỏi máy chủ (cả các bản cũ);
         bài đã đăng trên Facebook có thể vẫn còn ảnh cũ do Facebook lưu.</p>
       <p class="muted">${certificates.length} chứng nhận</p>
       <table class="list"><thead><tr><th>Họ và tên</th><th>Lớp</th><th>Trường</th><th>Chứng nhận</th><th>Huy hiệu</th><th>Ngày hoàn thành</th><th>Tạo lúc</th><th></th></tr></thead><tbody>

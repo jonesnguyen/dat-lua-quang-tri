@@ -143,10 +143,10 @@ export const CERT_SIZE = { width: 1600, height: 1000 };
 export const SHARE_SIZE = { width: 1910, height: 1000 };
 
 /**
- * Vẽ ảnh PNG. variant "cert": đúng ảnh chứng nhận 1600×1000 (như ảnh tải về trên trang);
+ * Vẽ ảnh PNG (trả về Promise<Buffer>). variant "cert": đúng ảnh chứng nhận 1600×1000 (như ảnh tải về trên trang);
  * "share": chứng nhận đặt giữa nền đỏ 1910×1000 cho bản xem trước của Facebook.
  */
-export function renderCertPng(c, { origin = "", variant = "cert" } = {}) {
+export async function renderCertPng(c, { origin = "", variant = "cert" } = {}) {
   const p = loadPainter();
   const content = certContent(c);
   const d = {
@@ -156,7 +156,7 @@ export function renderCertPng(c, { origin = "", variant = "cert" } = {}) {
   if (variant !== "share") {
     const canvas = createCanvas(p.width, p.height);
     p.draw(canvas.getContext("2d"), d);
-    return canvas.toBuffer("image/png");
+    return canvas.encode("png"); // nén PNG ngoài luồng chính, máy chủ vẫn trả lời yêu cầu khác trong lúc chờ
   }
   const { width: W, height: H } = SHARE_SIZE;
   const canvas = createCanvas(W, H);
@@ -177,5 +177,5 @@ export function renderCertPng(c, { origin = "", variant = "cert" } = {}) {
   ctx.shadowColor = "transparent";
   p.draw(ctx, d);
   ctx.restore();
-  return canvas.toBuffer("image/png");
+  return canvas.encode("png");
 }

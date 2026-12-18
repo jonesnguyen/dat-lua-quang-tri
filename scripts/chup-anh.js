@@ -1,0 +1,298 @@
+// Tự động chạy thử và chụp ảnh Hành trình khám phá lịch sử: npm run chup-anh
+// - Dựng máy chủ tạm với cơ sở dữ liệu tạm (tạo rồi xóa ngay), không đụng dữ liệu thật.
+// - Mở Chrome (hoặc Edge) không hiện cửa sổ, chơi thử 3 di tích, ghi tên Bảng vàng lúc mất mạng rồi có mạng lại,
+//   xem và chia sẻ chứng nhận, vào trang giáo viên; chụp ảnh từng bước trên máy tính và điện thoại.
+// - Ảnh lưu ở thư mục anh-kiem-thu/ (không đưa lên GitHub), kèm ket-qua.txt ghi các bước kiểm tra và lỗi JavaScript nếu có.
+// Cần Node 22 trở lên, PostgreSQL chạy trên máy này (DATABASE_URL trong .env) và Chrome hoặc Edge. Đường dẫn trình duyệt khác:
+// đặt biến CHROME_PATH.
+import "dotenv/config";
+import { spawn } from "node:child_process";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import pg from "pg";
+import { ROOT } from "../server/site.js";
+
+const OUT = path.join(ROOT, "anh-kiem-thu");
+const SITES = ["thanh-co", "vinh-moc", "hien-luong"];
+const STUDENT = { name: "Nguyễn Thị Minh Anh", className: "10A1", school: "THPT Minh Hóa" };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const checks = [];
+const check = (ok, text) => { checks.push({ ok: Boolean(ok), text }); console.log(`${ok ? "  ĐẠT" : "  LỖI"}  ${text}`); };
+
+if (typeof WebSocket !== "function") throw new Error("Cần Node 22 trở lên (có sẵn WebSocket).");
+
+function findBrowser() {
+  const list = [
+    process.env.CHROME_PATH,
+    "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
+    path.join(os.homedir(), "AppData/Local/Google/Chrome/Application/chrome.exe"),
+    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+    "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/microsoft-edge",
+  ];
+  const found = list.find((p) => p && fs.existsSync(p));
+  if (!found) throw new Error("Không tìm thấy Chrome hay Edge. Đặt biến CHROME_PATH tới tệp chạy trình duyệt.");
+  return found;
+}
+
+/** Nói chuyện với trình duyệt qua Chrome DevTools Protocol. */
+async function connect(wsUrl) {
+  const ws = new WebSocket(wsUrl);
+  await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = () => reject(new Error("Không kết nối được trình duyệt.")); });
+  let seq = 0;
+  const pending = new Map();
+  const handlers = {};
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.id && pending.has(m.id)) {
+      const { resolve, reject } = pending.get(m.id);
+      pending.delete(m.id);
+      if (m.error) reject(new Error(`${m.error.message} ${m.error.data || ""}`.trim()));
+      else resolve(m.result);
+    } else if (m.method) (handlers[m.method] || []).forEach((fn) => fn(m.params));
+  };
+  return {
+    send: (method, params = {}) => new Promise((resolve, reject) => {
+      const id = ++seq;
+      pending.set(id, { resolve, reject });
+      ws.send(JSON.stringify({ id, method, params }));
+    }),
+    on: (method, fn) => (handlers[method] ??= []).push(fn),
+    once: (method) => new Promise((resolve) => {
+      const fn = (params) => { handlers[method] = handlers[method].filter((h) => h !== fn); resolve(params); };
+      (handlers[method] ??= []).push(fn);
+    }),
+    close: () => ws.close(),
+  };
+}
+
+// ---------- Máy chủ tạm ----------
+const base = new URL(process.env.DATABASE_URL || "postgres://datlua:datlua@localhost:5432/datlua");
+if (!["localhost", "127.0.0.1"].includes(base.hostname)) throw new Error("Chỉ chạy với PostgreSQL trên máy này (DATABASE_URL trỏ tới localhost).");
+const dbName = `datlua_anh_${process.pid}`;
+const admin = new pg.Client({ connectionString: base.href, connectionTimeoutMillis: 3000 });
+await admin.connect();
+await admin.query(`CREATE DATABASE ${dbName}`);
+base.pathname = `/${dbName}`;
+const teacherPassword = crypto.randomBytes(12).toString("hex");
+Object.assign(process.env, {
+  DATABASE_URL: base.href, DATABASE_SSL: "false", TEACHER_PASSWORD: teacherPassword, AI_PROVIDER: "off", PUBLIC_URL: "", TRUST_PROXY: "", ALLOWED_ORIGINS: "",
+});
+const { createApp } = await import("../server/index.js");
+const { pool } = await import("../server/db.js");
+const { migrate } = await import("../server/migrate.js");
+
+let server;
+let browser;
+let devPort;
+let profileDir;
+const jsErrors = [];
+try {
+  await migrate(pool);
+  server = createApp().listen(0, "127.0.0.1");
+  await new Promise((r) => server.once("listening", r));
+  const SITE = `http://127.0.0.1:${server.address().port}`;
+  fs.rmSync(OUT, { recursive: true, force: true });
+  fs.mkdirSync(OUT, { recursive: true });
+
+  // ---------- Trình duyệt ----------
+  profileDir = fs.mkdtempSync(path.join(os.tmpdir(), "dlqt-chup-anh-"));
+  browser = spawn(findBrowser(), ["--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--mute-audio",
+    "--hide-scrollbars", "--remote-debugging-port=0", `--user-data-dir=${profileDir}`, "about:blank"], { stdio: "ignore" });
+  const portFile = path.join(profileDir, "DevToolsActivePort");
+  for (let i = 0; i < 100 && !fs.existsSync(portFile); i++) await sleep(100);
+  if (!fs.existsSync(portFile)) throw new Error("Trình duyệt không mở được cổng điều khiển.");
+  devPort = fs.readFileSync(portFile, "utf8").split("\n")[0].trim();
+  const target = await (await fetch(`http://127.0.0.1:${devPort}/json/new?about:blank`, { method: "PUT" })).json();
+  const cdp = await connect(target.webSocketDebuggerUrl);
+  let offline = false; // đang giả mất mạng: lỗi tải trang lúc này là cố ý
+  await Promise.all(["Page.enable", "Runtime.enable", "Log.enable"].map((m) => cdp.send(m)));
+  cdp.on("Runtime.exceptionThrown", (p) => jsErrors.push(p.exceptionDetails.exception?.description || p.exceptionDetails.text));
+  cdp.on("Runtime.consoleAPICalled", (p) => { if (p.type === "error") jsErrors.push(p.args.map((a) => a.value ?? a.description).join(" ")); });
+  cdp.on("Log.entryAdded", ({ entry }) => {
+    if (entry.level === "error" && !offline && !/fonts\.g(oogleapis|static)\.com/.test(entry.url || "")) jsErrors.push(`${entry.text} ${entry.url || ""}`.trim());
+  });
+  await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+
+  const evaluate = async (expression) => {
+    const r = await cdp.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+    return r.result.value;
+  };
+  const waitFor = async (expression, what, ms = 15000) => {
+    for (const end = Date.now() + ms; Date.now() < end; await sleep(150)) {
+      if (await evaluate(expression).catch(() => false)) return true;
+    }
+    throw new Error(`Chờ quá lâu: ${what}`);
+  };
+  const viewport = (mobile) => cdp.send("Emulation.setDeviceMetricsOverride", mobile
+    ? { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }
+    : { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
+  async function open(url, ready) {
+    const loaded = cdp.once("Page.loadEventFired");
+    await cdp.send("Page.navigate", { url: SITE + url });
+    await loaded;
+    await waitFor(ready, `mở ${url}`);
+    await sleep(500);
+  }
+  const files = [];
+  async function shot(file, selector = null, maxHeight = 2400) {
+    let clip;
+    if (selector) {
+      await evaluate(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({ block: "start" })`);
+      await sleep(700); // chờ ảnh tải lười hiện ra
+      clip = await evaluate(`(() => { const b = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
+        return { x: 0, y: Math.round(b.top + scrollY), width: document.documentElement.clientWidth, height: Math.round(b.height) }; })()`);
+      clip = { ...clip, height: Math.min(clip.height, maxHeight), scale: 1 };
+    } else {
+      await evaluate("scrollTo(0, 0)");
+      await sleep(300);
+    }
+    // Chụp một mục dài hơn màn hình: tạm ẩn thanh đầu trang, nút nổi (dính hay cố định) kẻo chúng hiện chồng giữa ảnh.
+    if (selector) await evaluate(`(() => {
+      const keep = document.querySelector(${JSON.stringify(selector)});
+      for (const el of document.querySelectorAll("body *")) {
+        const pos = getComputedStyle(el).position;
+        if ((pos === "fixed" || pos === "sticky") && !keep.contains(el)) { el.dataset.anHien = el.style.visibility; el.style.visibility = "hidden"; }
+      }
+    })()`);
+    const { data } = await cdp.send("Page.captureScreenshot", { format: "png", ...(clip ? { clip, captureBeyondViewport: true } : {}) });
+    if (selector) await evaluate(`document.querySelectorAll("[data-an-hien]").forEach((el) => { el.style.visibility = el.dataset.anHien; delete el.dataset.anHien; })`);
+    fs.writeFileSync(path.join(OUT, file), Buffer.from(data, "base64"));
+    files.push(file);
+    console.log(`  ảnh  ${file}`);
+  }
+  const journeyReady = "Boolean(window.DLQT_JOURNEY && document.querySelector('#jr-app section'))";
+
+  console.log(`Máy chủ tạm: ${SITE}`);
+  await viewport(false);
+  // 1. Lần đầu mở trang Nhà sử học trẻ
+  await open("/nha-su-hoc-tre.html", journeyReady);
+  await shot("01-nha-su-hoc-tre-luc-dau.png");
+
+  // 2. Chơi xong 3 di tích (ghi thẳng vào tiến trình trên máy, như khi chơi đủ các chặng) và ghi họ tên
+  await evaluate(`(async () => {
+    const J = window.DLQT_JOURNEY;
+    for (const id of ${JSON.stringify(SITES)}) {
+      const s = await J.site(id);
+      s.mystery.clues.forEach((c) => J.findClue(id, c.id));
+      J.answerMystery(id, true);
+      J.recordLevel(id, 1, s.quiz.level1.length * 15, true);
+      J.recordLevel(id, 2, 80, true);
+      J.recordLevel(id, 3, s.quiz.level3.length * 30, true);
+      J.checkStamp(id);
+    }
+    J.setProfile(${JSON.stringify(STUDENT)});
+  })()`);
+  check((await evaluate("DLQT_JOURNEY.totals().stamps")) === SITES.length, `Chơi xong ${SITES.length} di tích: có ${SITES.length} Dấu ấn`);
+
+  await open("/di-tich.html?id=thanh-co", journeyReady + " && Boolean(document.querySelector('#thu-thach'))");
+  await shot("02-di-tich-dau-trang.png");
+  await shot("03-chang-1-kham-pha.png", "#kham-pha");
+  await shot("04-chang-2-nguoc-dong.png", "#nguoc-dong");
+  await shot("05-chang-3-giai-ma.png", "#giai-ma");
+  await shot("06-chang-4-thu-thach.png", "#thu-thach");
+
+  await open("/nha-su-hoc-tre.html", journeyReady + " && Boolean(document.querySelector('#dau-an'))");
+  await shot("07-dau-an.png", "#dau-an");
+  await shot("08-huy-hieu.png", "#huy-hieu");
+  await shot("09-bang-vang-chua-ghi-ten.png", "#bang-vang");
+
+  // 3. Bấm "Ghi tên lên Bảng vàng" lúc mất mạng: máy nhớ, có mạng lại thì tự ghi tên
+  offline = true;
+  await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "*/api/bang-vang*" }] });
+  cdp.on("Fetch.requestPaused", (p) => {
+    if (offline && p.request.method === "POST") cdp.send("Fetch.failRequest", { requestId: p.requestId, errorReason: "InternetDisconnected" }).catch(() => {});
+    else cdp.send("Fetch.continueRequest", { requestId: p.requestId }).catch(() => {});
+  });
+  await evaluate("document.querySelector('[data-board-send]').click()");
+  await waitFor("document.querySelector('[data-board-msg]').textContent.includes('Máy đã nhớ')", "lời báo khi mất mạng");
+  check(await evaluate("DLQT_JOURNEY.joinPending && !DLQT_JOURNEY.board"), "Ghi tên lúc mất mạng: trang báo máy đã nhớ và sẽ tự ghi lên Bảng vàng");
+  await shot("10-ghi-ten-luc-mat-mang.png", "#bang-vang");
+  offline = false;
+  await cdp.send("Fetch.disable");
+  await evaluate("window.dispatchEvent(new Event('online'))");
+  await waitFor("Boolean(DLQT_JOURNEY.board) && !DLQT_JOURNEY.joinPending", "tự ghi tên khi có mạng lại", 20000);
+  await sleep(500);
+  const saved = await pool.query("SELECT name, class_name, school, points, stamps FROM honor_board WHERE name = $1", [STUDENT.name]);
+  check(saved.rowCount === 1 && saved.rows[0].stamps === SITES.length,
+    `Có mạng lại: máy tự ghi tên, cơ sở dữ liệu có đúng 1 dòng "${STUDENT.name}" (${saved.rows[0]?.points} điểm, ${saved.rows[0]?.stamps} dấu ấn)`);
+  await shot("11-ghi-ten-tu-gui-lai.png", "#bang-vang");
+
+  // 4. Chứng nhận: xem trên trang; chia sẻ nhiều lần (cả hôm khác) vẫn một trang
+  await evaluate("document.querySelector('[data-share-kind=\"stamps\"] [data-share-go=\"view\"]').click()");
+  await waitFor("Boolean(document.querySelector('#chung-nhan'))", "khung chứng nhận");
+  await shot("12-chung-nhan.png", "#chung-nhan");
+  const share = (date) => evaluate(`DLQT.api("/api/chung-nhan", { method: "POST", body: { kind: "stamps", id: "dau-an", ...${JSON.stringify(STUDENT)},
+    badge: "Người am hiểu", date: "${date}", sites: ${JSON.stringify(SITES)} } })`);
+  const today = new Date().toISOString().slice(0, 10);
+  const a = await share(today);
+  const b = await share("2026-01-02");
+  const c = await share(today);
+  check(a.slug === b.slug && b.slug === c.slug, `Chia sẻ chứng nhận 3 lần (có lần khác ngày): cùng một trang /chung-nhan/${a.slug}`);
+  await open(`/chung-nhan/${a.slug}`, "Boolean(document.querySelector('main img')?.complete)");
+  await shot("13-trang-chia-se.png", "main");
+
+  // 5. Trang giáo viên
+  await open("/giao-vien", "Boolean(document.querySelector('#pw'))");
+  await evaluate(`document.querySelector('#pw').value = ${JSON.stringify(teacherPassword)}; document.querySelector('#login').requestSubmit()`);
+  await waitFor("!document.querySelector('#app').classList.contains('hidden')", "đăng nhập giáo viên");
+  await evaluate("document.querySelector('[data-tab=\"board\"]').click()");
+  await waitFor(`document.querySelector('#tab').textContent.includes(${JSON.stringify(STUDENT.name)})`, "thẻ Bảng vàng");
+  await shot("14-giao-vien-bang-vang.png", "#app");
+  await evaluate("document.querySelector('[data-tab=\"certs\"]').click()");
+  await waitFor("document.querySelector('#tab').textContent.includes('chứng nhận')", "thẻ Chứng nhận chia sẻ");
+  const rows = await evaluate(`[...document.querySelectorAll('#tab tbody tr')].filter((tr) => tr.textContent.includes(${JSON.stringify(STUDENT.name)})).length`);
+  check(rows === 1, `Trang giáo viên: học sinh ấy có ${rows} dòng chứng nhận (không trùng)`);
+  await shot("15-giao-vien-chung-nhan.png", "#app");
+
+  // 6. Điện thoại
+  await viewport(true);
+  await open("/di-tich.html?id=vinh-moc", journeyReady);
+  await shot("16-dien-thoai-di-tich.png");
+  await open("/nha-su-hoc-tre.html", journeyReady + " && Boolean(document.querySelector('#bang-vang table'))");
+  await shot("17-dien-thoai-bang-vang.png", "#bang-vang", 1800);
+
+  check(jsErrors.length === 0, jsErrors.length ? `Lỗi JavaScript, lỗi tải tệp: ${jsErrors.length}` : "Không có lỗi JavaScript hay lỗi tải tệp");
+  jsErrors.forEach((e) => console.log(`        ${e}`));
+  cdp.close();
+  fs.writeFileSync(path.join(OUT, "ket-qua.txt"), [
+    `Chạy thử Hành trình khám phá lịch sử lúc ${new Date().toLocaleString("vi-VN")} (máy chủ tạm, cơ sở dữ liệu tạm đã xóa).`,
+    "", ...checks.map((x) => `${x.ok ? "ĐẠT" : "LỖI"}  ${x.text}`), ...jsErrors.map((e) => `      ${e}`),
+    "", "Ảnh:", ...files.map((f) => `  ${f}`), "",
+  ].join("\n"));
+  console.log(`\nĐã lưu ${files.length} ảnh và ket-qua.txt vào ${OUT}`);
+} finally {
+  // Đóng trình duyệt cho đàng hoàng (cả các tiến trình con) rồi mới xóa thư mục hồ sơ tạm.
+  if (browser) {
+    const exited = new Promise((r) => (browser.exitCode !== null ? r() : browser.once("exit", r)));
+    try {
+      const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${devPort}/json/version`)).json();
+      const b = await connect(webSocketDebuggerUrl);
+      await b.send("Browser.close").catch(() => {});
+    } catch {
+      browser.kill();
+    }
+    await Promise.race([exited, sleep(5000)]);
+    if (browser.exitCode === null) browser.kill();
+  }
+  server?.close();
+  await pool.end().catch(() => {});
+  await admin.query(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`).catch(() => {});
+  await admin.end().catch(() => {});
+  if (profileDir) {
+    await sleep(500);
+    try {
+      fs.rmSync(profileDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+    } catch {
+      console.log(`Chưa xóa được thư mục tạm ${profileDir} (trình duyệt chưa đóng hẳn), xóa tay sau cũng được.`);
+    }
+  }
+}
+const failed = checks.filter((x) => !x.ok).length;
+console.log(failed ? `${failed} bước chưa đạt.` : "Tất cả các bước đều đạt.");
+process.exit(failed ? 1 : 0);

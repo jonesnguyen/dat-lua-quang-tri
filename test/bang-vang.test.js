@@ -20,7 +20,8 @@ function openStore(saved = {}, api = null) {
   const storage = new Map(Object.entries(saved));
   const timers = [];
   const events = [];
-  const window = { addEventListener() {}, dispatchEvent: (e) => events.push(e) };
+  const listeners = {};
+  const window = { addEventListener: (type, fn) => (listeners[type] ??= []).push(fn), dispatchEvent: (e) => events.push(e) };
   if (api) window.DLQT = { api };
   const context = {
     window,
@@ -37,7 +38,9 @@ function openStore(saved = {}, api = null) {
     while (timers.length) timers.shift().fn();
     await new Promise((r) => setImmediate(r));
   };
-  return { J: context.window.DLQT_JOURNEY, storage, timers, events, tick };
+  /** Giả lập trình duyệt báo một sự kiện, vd "online" khi có mạng trở lại. */
+  const fire = (type) => (listeners[type] || []).forEach((fn) => fn({ type }));
+  return { J: context.window.DLQT_JOURNEY, storage, timers, events, tick, fire };
 }
 
 test("chơi hoàn hảo cả bảy di tích được đúng mức điểm tối đa mà máy chủ cho phép", () => {
@@ -142,6 +145,112 @@ test("ghi tên lên Bảng vàng: điểm tăng là máy tự gửi; thầy cô 
   await J.leaveBoard();
   assert.deepEqual([calls[4].method, calls[4].body], ["DELETE", { token: calls[3].body.token }]);
   assert.equal(J.board, null);
+});
+
+test("ghi tên lúc mất mạng hay máy chủ bận: máy nhớ và tự ghi lên Bảng vàng khi gửi được, không phải bấm lại", async () => {
+  const calls = [];
+  let online = false;
+  let reply = (method, body) => ({
+    me: { id: 9, rank: 1, total: 1, points: body.points, stars: body.stars, stamps: body.stamps, hidden: false, classKey: "10a1", schoolKey: "thptdongha" },
+    students: [], classes: [], schools: [],
+  });
+  const api = async (p, { method, body }) => {
+    calls.push({ p, method, body: plain(body) });
+    if (!online) throw new Error("Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.");
+    const r = reply(method, body);
+    if (r instanceof Error) throw r;
+    return r;
+  };
+  const { J, timers, events, tick, fire, storage } = openStore({}, api);
+  await tick();
+  J.findClue("thanh-co", "a");
+  J.setProfile({ name: "Nguyễn Văn An", className: "10A1", school: "THPT Đông Hà" });
+  await tick();
+  assert.equal(calls.length, 0, "chưa bấm ghi tên thì không gửi gì");
+
+  await assert.rejects(J.joinBoard(), /Không kết nối/);
+  assert.equal(J.board, null);
+  assert.equal(J.joinPending, true, "máy nhớ tên đang chờ ghi");
+  const token = calls[0].body.token;
+  assert.match(token, /^[0-9a-f]{64}$/);
+  assert.equal(openStore(Object.fromEntries(storage)).J.joinPending, true, "đóng trang mở lại vẫn nhớ");
+
+  // Còn mất mạng: tự thử lại, mỗi lần giãn thêm
+  assert.equal(timers.length, 1);
+  await tick();
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].body.token, token, "gửi lại đúng chuỗi cũ: máy chủ vẫn chỉ ghi một tên");
+  assert.ok(timers[0].ms >= 79000, `lần sau chờ lâu hơn (${timers[0].ms} ms)`);
+
+  // Có mạng trở lại: gửi ngay, ghi tên xong
+  timers.length = 0;
+  online = true;
+  fire("online");
+  assert.equal(timers.length, 1);
+  assert.equal(timers[0].ms, 3000);
+  await tick();
+  assert.equal(calls.length, 3);
+  assert.equal(J.joinPending, false);
+  assert.equal(J.board.token, token);
+  assert.equal(J.board.points, 10);
+  const done = events.filter((e) => e.type === "dlqt:board").at(-1).detail;
+  assert.ok(done.me && !done.before, "trang báo đã ghi tên");
+  await tick();
+  assert.equal(calls.length, 3, "xong rồi thì thôi gửi");
+
+  // Đã có tên, sửa họ tên lúc mất mạng: có mạng lại thì tự cập nhật
+  online = false;
+  J.setProfile({ name: "Nguyễn Văn Ân", className: "10A1", school: "THPT Đông Hà" });
+  await assert.rejects(J.joinBoard());
+  online = true;
+  fire("online");
+  await tick();
+  assert.equal(calls.at(-1).body.name, "Nguyễn Văn Ân");
+  assert.equal(calls.at(-1).body.token, token);
+  const sent = calls.length;
+  await tick();
+  assert.equal(calls.length, sent);
+
+  // Máy chủ không nhận họ tên mới (dữ liệu sai): báo cho trang, không gửi lại mãi
+  reply = () => Object.assign(new Error("Em ghi lớp, ví dụ 10A1 (tối đa 30 ký tự)."), { status: 400 });
+  J.setProfile({ name: "Nguyễn Văn Ân", className: "Lớp", school: "THPT Đông Hà" });
+  await tick();
+  assert.equal(calls.length, sent + 1);
+  assert.ok(events.at(-1).detail.error, "trang hiện lời báo");
+  J.markSeen("thanh-co", "cau-chuyen");
+  await tick();
+  assert.equal(calls.length, sent + 1, "không gửi lại họ tên đã bị từ chối");
+});
+
+test("ghi tên bị từ chối vì dữ liệu sai thì thôi chờ; chọn \"Chỉ lưu trên máy này\" thì bỏ tên đang chờ", async () => {
+  const calls = [];
+  let reply = () => Object.assign(new Error("Em ghi lớp, ví dụ 10A1."), { status: 400 });
+  const api = async (p, { method, body }) => {
+    calls.push({ method, body: plain(body) });
+    const r = reply(method, body);
+    if (r instanceof Error) throw r;
+    return r;
+  };
+  const { J, timers, tick } = openStore({}, api);
+  await tick();
+  J.setProfile({ name: "Nguyễn Văn An", className: "Lớp", school: "THPT Đông Hà" });
+  await assert.rejects(J.joinBoard(), /lớp/);
+  assert.equal(J.joinPending, false, "dữ liệu sai: không tự gửi lại, chờ người học sửa");
+  await tick();
+  assert.equal(calls.length, 1);
+
+  reply = () => Object.assign(new Error("Nhiều bạn đang ghi tên cùng lúc."), { status: 429 });
+  await assert.rejects(J.joinBoard());
+  assert.equal(J.joinPending, true, "máy chủ bận: chờ gửi lại");
+  const token = calls[1].body.token;
+  reply = () => ({ ok: true });
+  J.cancelJoin();
+  assert.equal(J.joinPending, false);
+  assert.deepEqual(calls[2], { method: "DELETE", body: { token } }, "lỡ máy chủ đã nhận thì xóa luôn");
+  timers.length = 0;
+  J.findClue("thanh-co", "a");
+  await tick();
+  assert.equal(calls.length, 3, "không còn gì để gửi");
 });
 
 test("Bảng vàng: chuẩn hóa chữ, gom lớp và trường viết khác nhau, lọc từ tục", () => {
@@ -290,4 +399,21 @@ test("Bảng vàng: tự ghi họ tên, lớp, trường; xếp hạng cá nhân
   assert.equal((await call("DELETE", "/bang-vang", { token: tok(4) })).status, 404, "dòng thầy cô đã gỡ thì không tự xóa được");
   assert.equal((await pool.query("SELECT count(*)::int AS n FROM honor_board WHERE id = $1", [anId])).rows[0].n, 0);
   assert.ok(!(await call("GET", "/bang-vang")).body.students.some((s) => s.id === anId));
+
+  // Một IP tạo hàng loạt tên mới: bị chặn sau 100 tên / 10 phút; tự ghi CF-Connecting-IP để giả nhiều máy cũng không lách được
+  // (chỉ tin tiêu đề ấy khi yêu cầu đi từ Cloudflare vào). Máy đã có tên vẫn gửi điểm bình thường.
+  let blocked = null;
+  for (let i = 0; i < 120 && blocked === null; i++) {
+    const res = await fetch(`${base}/bang-vang`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": `203.0.113.${i % 250}` },
+      body: JSON.stringify({ token: tok(`gia-${i}`), name: `Tên Giả ${i}`, className: "10A1", school: "THPT Đông Hà", points: 10, stars: 0, stamps: 0 }),
+    });
+    if (res.status === 429) {
+      blocked = i;
+      assert.match((await res.json()).error, /ghi tên cùng lúc/);
+    }
+  }
+  assert.ok(blocked !== null && blocked <= 100, `bị chặn ở tên thứ ${blocked}`);
+  assert.equal((await join(2, "Trần Thị Bình", "10A1", "THPT Đông Hà", 1100, 12, 4)).status, 200, "máy đã có tên vẫn gửi điểm được");
 });
