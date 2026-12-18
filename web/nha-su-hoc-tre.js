@@ -63,7 +63,8 @@
     if (target) document.getElementById(target)?.scrollIntoView();
   }
 
-  // Khung cố định: ô ghi tên Bảng vàng nằm riêng để không mất chữ đang gõ khi tiến trình đổi.
+  // Khung cố định: ô ghi tên Bảng vàng và ô Chứng nhận nằm riêng để không mất chữ đang gõ khi tiến trình đổi.
+  // Mục xếp hạng chỉ một tiêu đề "Xếp hạng thành viên tham gia"; chứng nhận chỉ một ô, ở mục "Chứng nhận" cuối trang.
   function layoutHtml() {
     const link = (href, long, short) => `<a href="#${href}"><span class="jr-long">${long}</span><span class="jr-short">${short}</span></a>`;
     return `
@@ -71,13 +72,13 @@
       <nav class="jr-steps" aria-label="Các mục trong trang"><div class="jr-wrap">
         ${link("dau-an", "Dấu ấn lịch sử", "Dấu ấn")}
         ${link("huy-hieu", "Huy hiệu nhà sử học trẻ", "Huy hiệu")}
-        ${link("bang-vang", "Bảng vàng tuổi trẻ Quảng Trị", "Bảng vàng")}
+        ${link("bang-vang", "Xếp hạng thành viên tham gia", "Xếp hạng")}
         ${link("tuyen", "Tuyến và chứng nhận", "Tuyến")}
       </div></nav>
       <div data-marks></div>
       <section class="jr-sec jr-sec-dark" id="bang-vang"><div class="jr-wrap">
-        <div class="jr-sec-head"><p class="jr-no">Xếp hạng</p><h2>Bảng vàng tuổi trẻ Quảng Trị</h2>
-          <p>Ghi họ tên, lớp, trường một lần. Từ đó điểm, huy hiệu, dấu ấn và thời gian làm bài của bạn tự cập nhật lên bảng mỗi khi chơi trên máy này.</p></div>
+        <div class="jr-sec-head"><h2>Xếp hạng thành viên tham gia</h2>
+          <p>Ghi họ tên, lớp, trường một lần để lên Bảng vàng. Từ đó điểm, huy hiệu, dấu ấn và thời gian làm bài của bạn tự cập nhật lên bảng mỗi khi chơi trên máy này.</p></div>
         <div class="jr-board-me" id="thong-tin">
           <div class="jr-board-joined" data-board-joined hidden></div>
           <form class="jr-board-form" data-board-form>
@@ -99,7 +100,12 @@
         </div>
         <p class="jr-board-msg" data-board-msg role="status"></p>
         <div class="jr-board-list" data-board-list><p class="jr-small">Đang tải Bảng vàng…</p></div>
-        <div data-board-share></div>
+      </div></section>
+      <div data-routes></div>
+      <section class="jr-sec" id="nhan-chung-nhan"><div class="jr-wrap">
+        <div class="jr-sec-head"><h2>Chứng nhận</h2>
+          <p>Chứng nhận hoàn thành hành trình khám phá các di tích bạn đã ghi Dấu ấn. Ghi họ tên, lớp, trường rồi xem, tải ảnh hoặc chia sẻ lên Facebook.</p></div>
+        <div data-cert-share></div>
       </div></section>
       <div data-more></div>`;
   }
@@ -138,27 +144,23 @@
         <div class="jr-sec-head"><p class="jr-no">Phần ghi nhận</p><h2>Dấu ấn lịch sử</h2>
           <p>Giải mã bí mật và vượt Cấp 1 ở một di tích để ghi một dấu ấn. Viền vàng là bạn đã quét mã QR tại di tích.</p></div>
         <ol class="jr-stamps">${index.sites.map(stampHtml).join("")}</ol>
-        ${shareBoxHtml("stamps", "dau-an", {
-          title: t.stamps ? `Chứng nhận Dấu ấn lịch sử: ${t.stamps}/${n} di tích` : "Chứng nhận Dấu ấn lịch sử",
-          ready: t.stamps > 0, why: "Ghi ít nhất một Dấu ấn lịch sử để nhận chứng nhận này." })}
       </div></section>
       <section class="jr-sec jr-sec-alt" id="huy-hieu"><div class="jr-wrap">
         <div class="jr-sec-head"><p class="jr-no">Phần thưởng</p><h2>Huy hiệu nhà sử học trẻ</h2>
           <p>Mỗi cấp thử thách vượt qua ở một di tích được một sao. Gom đủ sao để lên huy hiệu.</p></div>
         <ol class="jr-badges">${J.BADGES.slice(1).map((b, i) => badgeHtml(b, i + 1, t.stars)).join("")}</ol>
-        ${shareBoxHtml("badge", String(badge.index), {
-          title: badge.index ? `Chứng nhận Huy hiệu “${badge.name}”` : "Chứng nhận Huy hiệu nhà sử học trẻ",
-          ready: badge.index > 0 && t.stamps > 0,
-          why: badge.index ? `Cần ít nhất một Dấu ấn lịch sử để nhận chứng nhận huy hiệu: ${STAMP_HOW}.` : "Ghi Dấu ấn lịch sử đầu tiên để nhận huy hiệu và chứng nhận." })}
       </div></section>`;
 
-    const c = cert && certData(cert, badge);
-    $("[data-more]").innerHTML = `
+    $("[data-routes]").innerHTML = `
       <section class="jr-sec jr-sec-alt" id="tuyen"><div class="jr-wrap">
         <div class="jr-sec-head"><p class="jr-no">Tuyến khám phá</p><h2>Hoàn thành tuyến, nhận chứng nhận</h2>
           <p>Ghi dấu ấn ở mọi điểm của một tuyến là nhận được chứng nhận tuyến đó.</p></div>
         <div class="jr-routes">${index.routes.map(routeHtml).join("")}</div>
-      </div></section>
+      </div></section>`;
+
+    // Chứng nhận đang mở hiện ngay dưới mục Chứng nhận; bản in chỉ in phần này (web/journey.css, [data-more] > #chung-nhan).
+    const c = cert && certData(cert, badge);
+    $("[data-more]").innerHTML = `
       ${c ? `<section class="jr-sec" id="chung-nhan">${certHtml(c)}</section>` : ""}
       <section class="jr-sec"><div class="jr-wrap jr-mine-settings">
         <h2>Tiến trình trên máy này</h2>
@@ -167,6 +169,7 @@
         <button type="button" class="jr-btn jr-btn-line" data-reset>Xóa toàn bộ tiến trình trên máy này</button>
       </div></section>`;
     renderMe();
+    renderCertShare();
     if (c) prepareImage(c);
   }
 
@@ -266,32 +269,31 @@
     $("[data-board-send]").textContent = me ? "Cập nhật Bảng vàng" : "Ghi tên lên Bảng vàng";
     $("[data-profile-save]").hidden = Boolean(me);
     $("[data-edit-cancel]").hidden = !me;
-    // Chứng nhận Bảng vàng: chỉ vẽ lại khi có thay đổi, để không mất chữ đang gõ khi máy tự gửi điểm.
-    // Như hai ô Dấu ấn, Huy hiệu: phải có ít nhất một Dấu ấn, vì chứng nhận ghi hành trình khám phá đã hoàn thành
-    // (certData() trả null nếu chưa có). Có điểm, có sao mà chưa giải mã bí mật thì vẫn chưa có Dấu ấn.
-    const stamps = totals().stamps;
-    const ready = Boolean(me?.rank) && !me.hidden && stamps > 0;
-    const why = !me ? `Ghi tên lên Bảng vàng ở trên${stamps ? "" : " và có ít nhất một Dấu ấn lịch sử"} để nhận chứng nhận Bảng vàng.`
-      : me.hidden ? "Tên của bạn đang tạm ẩn trên bảng, chờ thầy cô xem lại."
-        : !me.rank ? "Có điểm là tên bạn hiện trên bảng. Có thêm ít nhất một Dấu ấn lịch sử là nhận được chứng nhận."
-          : `Tên bạn đã có trên Bảng vàng. Để nhận chứng nhận, cần ít nhất một Dấu ấn lịch sử: ${STAMP_HOW}.`;
-    const html = shareBoxHtml("board", "bang-vang", {
-      title: "Chứng nhận Bảng vàng tuổi trẻ Quảng Trị", ready, why }); // chứng nhận không ghi hạng
-    const box = $("[data-board-share]");
+  }
+
+  // ---------- Mục Chứng nhận: một ô duy nhất ở cuối trang ----------
+  // Ghi họ tên, lớp, trường ngay tại chỗ (không cần mã lớp, số thứ tự), rồi chia sẻ lên Facebook, tải ảnh hoặc xem chứng nhận.
+  // Chứng nhận hoàn thành hành trình khám phá các di tích đã ghi Dấu ấn (loại "stamps"), không cần ghi tên lên Bảng vàng;
+  // có điểm, có sao mà chưa giải mã bí mật thì vẫn chưa có Dấu ấn. Chỉ vẽ lại khi có thay đổi, để không mất chữ đang gõ.
+  function renderCertShare() {
+    const t = totals();
+    const d = t.stamps > 0 ? certData({ kind: "stamps", id: "dau-an" }, J.badge(t.stars)) : null;
+    const html = shareBoxHtml("stamps", "dau-an", {
+      ready: Boolean(d),
+      ok: d ? `Chứng nhận ghi: “${d.title}”. Họ tên, lớp, trường lưu trên máy này và in lên chứng nhận.` : "",
+      why: `Cần ít nhất một Dấu ấn lịch sử để nhận chứng nhận: ${STAMP_HOW}.`,
+    });
+    const box = $("[data-cert-share]");
     if (box.dataset.html !== html) { box.dataset.html = html; box.innerHTML = html; }
   }
 
-  // ---------- Ô chia sẻ chứng nhận ở mục Dấu ấn, Huy hiệu, Bảng vàng ----------
-  // Ghi họ tên, lớp, trường ngay tại chỗ (không cần mã lớp, số thứ tự), rồi chia sẻ lên Facebook, tải ảnh hoặc xem chứng nhận.
-  function shareBoxHtml(kind, id, { title, ready, why }) {
+  function shareBoxHtml(kind, id, { ready, ok, why }) {
     const p = J.profile;
     const field = (key, label, max, ph, auto) => `<label class="jr-share-f jr-share-${key}"><span>${label}</span>
       <input data-sf="${key}" maxlength="${max}" value="${esc(p[key])}" placeholder="${ph}" autocomplete="${auto}"></label>`;
     // Nút luôn bấm được: chưa đủ điều kiện thì bấm vào sẽ báo rõ lý do ngay dưới nút (nút mờ dễ tưởng trang bị lỗi).
     const off = ready ? "" : ' aria-disabled="true"';
     return `<div class="jr-share${ready ? "" : " is-locked"}" data-share-kind="${kind}" data-share-id="${esc(id)}" data-share-why="${ready ? "" : esc(why)}">
-      <p class="jr-share-cap">Chia sẻ chứng nhận</p>
-      <h3>${esc(title)}</h3>
       <div class="jr-share-fields">
         ${field("name", "Họ và tên", 60, "Ví dụ: Nguyễn Văn An", "name")}
         ${field("className", "Lớp", 30, "Ví dụ: 10A1", "off")}
@@ -302,7 +304,7 @@
         <button type="button" class="jr-btn jr-btn-gold" data-share-go="img"${off}>Tải ảnh chứng nhận</button>
         <button type="button" class="jr-btn jr-btn-line" data-share-go="view"${off}>Xem chứng nhận</button>
       </div>
-      <p class="jr-small" data-share-msg role="status">${ready ? "Họ tên, lớp, trường lưu trên máy này và in lên chứng nhận." : esc(why)}</p>
+      <p class="jr-small" data-share-msg role="status">${esc(ready ? ok : why)}</p>
     </div>`;
   }
 

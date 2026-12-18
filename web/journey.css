@@ -458,22 +458,16 @@ body.jr-playing .dl-chat-fab { display: none; }
 .jr-cert-school { font-weight: 600; overflow-wrap: anywhere; }
 .jr-cert-imgnote { max-width: 40rem; margin: .8rem auto 0; color: var(--muted); font-size: .88rem; text-align: center; }
 .jr-btn-fb { background: #1877f2; color: #fff; }
-/* Ô chia sẻ chứng nhận ở mục Dấu ấn, Huy hiệu, Bảng vàng */
-.jr-share { margin-top: 1.6rem; padding: 1.2rem 1.3rem; border: 1.5px dashed rgba(200, 32, 43, .35); border-radius: 10px; background: rgba(255, 255, 255, .7); }
-.jr-sec-dark .jr-share { background: rgba(255, 255, 255, .05); border-color: rgba(245, 184, 0, .45); }
-.jr-share-cap { margin: 0; font-size: .78rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--red); }
-.jr-sec-dark .jr-share-cap { color: var(--gold-2); }
-.jr-share h3 { margin: .15rem 0 .8rem; font-size: 1.35rem; }
+/* Ô chứng nhận duy nhất, ở mục Chứng nhận cuối trang Nhà sử học trẻ */
+.jr-share { max-width: 56rem; padding: 1.2rem 1.3rem; border: 1.5px dashed rgba(200, 32, 43, .35); border-radius: 10px; background: rgba(255, 255, 255, .7); }
 .jr-share-fields { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, .6fr) minmax(0, 1.5fr); gap: .8rem; }
 .jr-share-f span { display: block; margin-bottom: .25rem; font-size: .88rem; font-weight: 600; }
 .jr-share-f input { width: 100%; min-height: 44px; padding: .6rem .8rem; border: 1.5px solid rgba(27, 21, 18, .25); border-radius: 6px; background: #fff; color: inherit; font: inherit; }
-.jr-sec-dark .jr-share-f input { border-color: rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .08); color: #fff; }
 .jr-share-f input:focus-visible { border-color: var(--gold-2); outline: 2px solid var(--gold-2); outline-offset: 1px; }
 .jr-share .jr-actions { margin-top: .9rem; }
 .jr-share.is-locked [data-share-go] { opacity: .6; }
 .jr-share [data-share-msg] { margin: .6rem 0 0; }
 .jr-share [data-share-msg].is-err { color: var(--red); font-weight: 600; }
-.jr-sec-dark .jr-share [data-share-msg].is-err { color: #ffb4a8; }
 @media (max-width: 640px) {
   .jr-share-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); }
   .jr-share-name { grid-column: 1 / -1; }
