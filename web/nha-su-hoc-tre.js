@@ -84,7 +84,7 @@
           <form class="jr-board-form" data-board-form>
             <div class="jr-field-name"><label for="bv-ten">Họ và tên</label><input id="bv-ten" maxlength="60" minlength="2" autocomplete="name" required></div>
             <div class="jr-field-class"><label for="bv-lop">Lớp</label><input id="bv-lop" maxlength="30" autocomplete="off" placeholder="Ví dụ: 10A1" required></div>
-            <div class="jr-field-school"><label for="bv-truong">Trường</label><input id="bv-truong" maxlength="100" minlength="2" autocomplete="organization" placeholder="Ví dụ: THPT Đông Hà" required></div>
+            <div class="jr-field-school"><label for="bv-truong">Trường</label><input id="bv-truong" maxlength="100" minlength="2" autocomplete="off" placeholder="Chọn hoặc gõ tên trường" required data-chon-truong></div>
             <div class="jr-board-autobox">
               <p class="jr-board-cap">Tự điền từ tiến trình trên máy này</p>
               <dl class="jr-board-auto" data-board-auto></dl>
@@ -289,15 +289,16 @@
 
   function shareBoxHtml(kind, id, { ready, ok, why }) {
     const p = J.profile;
-    const field = (key, label, max, ph, auto) => `<label class="jr-share-f jr-share-${key}"><span>${label}</span>
-      <input data-sf="${key}" maxlength="${max}" value="${esc(p[key])}" placeholder="${ph}" autocomplete="${auto}"></label>`;
+    // Ô Trường có danh sách các trường THPT trong tỉnh để chọn, vẫn gõ tay được (web/chon-truong.js)
+    const field = (key, label, max, ph, auto, more = "") => `<label class="jr-share-f jr-share-${key}"><span>${label}</span>
+      <input data-sf="${key}" maxlength="${max}" value="${esc(p[key])}" placeholder="${ph}" autocomplete="${auto}"${more}></label>`;
     // Nút luôn bấm được: chưa đủ điều kiện thì bấm vào sẽ báo rõ lý do ngay dưới nút (nút mờ dễ tưởng trang bị lỗi).
     const off = ready ? "" : ' aria-disabled="true"';
     return `<div class="jr-share${ready ? "" : " is-locked"}" data-share-kind="${kind}" data-share-id="${esc(id)}" data-share-why="${ready ? "" : esc(why)}">
       <div class="jr-share-fields">
         ${field("name", "Họ và tên", 60, "Ví dụ: Nguyễn Văn An", "name")}
         ${field("className", "Lớp", 30, "Ví dụ: 10A1", "off")}
-        ${field("school", "Trường", 100, "Ví dụ: THPT Đông Hà", "organization")}
+        ${field("school", "Trường", 100, "Chọn hoặc gõ tên trường", "off", " data-chon-truong")}
       </div>
       <div class="jr-actions">
         <button type="button" class="jr-btn jr-btn-fb" data-share-go="fb"${off}>Chia sẻ lên Facebook</button>
@@ -323,7 +324,7 @@
     const prof = { name: val("name"), className: val("className"), school: val("school") };
     const bad = (prof.name.match(/\p{L}/gu) || []).length < 2 ? ["name", "Em ghi họ và tên (ít nhất 2 chữ cái)."]
       : !prof.className ? ["className", "Em ghi lớp, ví dụ 10A1."]
-        : !/\p{L}/u.test(prof.school) || prof.school.length < 2 ? ["school", "Em ghi tên trường, ví dụ THPT Đông Hà."] : null;
+        : !/\p{L}/u.test(prof.school) || prof.school.length < 2 ? ["school", "Em chọn hoặc ghi tên trường, ví dụ THPT Đông Hà."] : null;
     if (bad) {
       msg.textContent = bad[1];
       msg.classList.add("is-err");

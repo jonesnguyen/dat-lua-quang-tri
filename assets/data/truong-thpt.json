@@ -1,0 +1,275 @@
+{
+  "about": "Trường có cấp THPT trên địa bàn tỉnh Quảng Trị (gồm Quảng Bình cũ và Quảng Trị cũ), sau sắp xếp trường năm học 2026–2027. Gợi ý cho ô Trường ở trang Nhà sử học trẻ; học sinh vẫn tự gõ được tên trường khác.",
+  "updated": "2026-12-18",
+  "sources": [
+    "Danh sách đơn vị sự nghiệp công lập trực thuộc Sở GD&ĐT kèm Quyết định 3899/QĐ-UBND ngày 17/9/2026 (thầy cô quản trị trang gửi ngày 18/12/2026)",
+    "https://vietjack.com/thong-tin-tuyen-sinh/ma-tinh-quang-tri.jsp",
+    "https://quangtri.edu.vn/tin-tuc-su-kien/quang-tri-bo-nhiem-hieu-truong-pho-hieu-truong-cac-truong-thpt-sau-sap-xep.html",
+    "https://quangtri.edu.vn/co-cau-to-chuc/cac-don-vi-truc-thuoc-so/danh-sach-cac-don-vi-truc-thuoc-so.html"
+  ],
+  "groups": [
+    {
+      "name": "Quảng Bình cũ",
+      "schools": [
+        {
+          "name": "THCS và THPT Bắc Sơn",
+          "place": "Xã Tuyên Lâm"
+        },
+        {
+          "name": "THCS và THPT Chu Văn An",
+          "place": "Phường Đồng Hới",
+          "note": "tư thục"
+        },
+        {
+          "name": "THCS và THPT Dương Văn An",
+          "place": "Xã Cam Hồng"
+        },
+        {
+          "name": "THPT Đào Duy Từ",
+          "place": "Phường Đồng Hới"
+        },
+        {
+          "name": "THPT Đồng Hới",
+          "place": "Phường Đồng Sơn"
+        },
+        {
+          "name": "THCS và THPT Hóa Tiến",
+          "place": "Xã Tân Thành"
+        },
+        {
+          "name": "THPT Hoàng Hoa Thám",
+          "place": "Xã Lệ Ninh"
+        },
+        {
+          "name": "THPT Hùng Vương",
+          "place": "Xã Bố Trạch"
+        },
+        {
+          "name": "THPT Lê Hồng Phong",
+          "place": "Xã Nam Gianh",
+          "note": "đã sáp nhập THPT Số 2 Lê Lợi",
+          "formerly": [
+            "THPT Lê Lợi (Ba Đồn)"
+          ]
+        },
+        {
+          "name": "THPT Lê Quý Đôn",
+          "place": "Xã Hoàn Lão"
+        },
+        {
+          "name": "THPT Lệ Thủy",
+          "place": "Xã Lệ Thủy"
+        },
+        {
+          "name": "THPT Lê Trực",
+          "place": "Xã Tuyên Hóa",
+          "note": "đã sáp nhập THPT Phan Bội Châu"
+        },
+        {
+          "name": "THPT Lương Thế Vinh",
+          "place": "Phường Ba Đồn"
+        },
+        {
+          "name": "THPT Minh Hóa",
+          "place": "Xã Minh Hóa"
+        },
+        {
+          "name": "THPT Ngô Quyền",
+          "place": "Xã Hoàn Lão"
+        },
+        {
+          "name": "THPT Nguyễn Bỉnh Khiêm",
+          "place": "Xã Quảng Trạch"
+        },
+        {
+          "name": "THPT Nguyễn Chí Thanh",
+          "place": "Xã Lệ Thủy"
+        },
+        {
+          "name": "THPT Nguyễn Trãi",
+          "place": "Xã Phong Nha"
+        },
+        {
+          "name": "THPT Ninh Châu",
+          "place": "Xã Quảng Ninh"
+        },
+        {
+          "name": "THPT Phan Đình Phùng",
+          "place": "Phường Đồng Hới"
+        },
+        {
+          "name": "THPT Quảng Ninh",
+          "place": "Xã Trường Ninh",
+          "note": "đã sáp nhập THPT Nguyễn Hữu Cảnh"
+        },
+        {
+          "name": "PTDTNT THPT Quảng Trị",
+          "place": "Phường Đồng Thuận",
+          "formerly": [
+            "PTDTNT tỉnh Quảng Bình"
+          ]
+        },
+        {
+          "name": "THPT Quang Trung",
+          "place": "Xã Phú Trạch"
+        },
+        {
+          "name": "THPT Trần Hưng Đạo",
+          "place": "Xã Sen Ngư"
+        },
+        {
+          "name": "THPT Trần Phú",
+          "place": "Xã Bắc Trạch"
+        },
+        {
+          "name": "THCS và THPT Trung Hóa",
+          "place": "Xã Kim Phú"
+        },
+        {
+          "name": "THPT Tuyên Hóa",
+          "place": "Xã Đồng Lê"
+        },
+        {
+          "name": "THCS và THPT Việt Trung",
+          "place": "Xã Nam Trạch"
+        },
+        {
+          "name": "THPT chuyên Võ Nguyên Giáp",
+          "place": "Phường Đồng Hới",
+          "formerly": [
+            "THPT chuyên Quảng Bình"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Quảng Trị cũ",
+      "schools": [
+        {
+          "name": "THPT A Túc",
+          "place": "Xã Lìa"
+        },
+        {
+          "name": "THCS và THPT Bến Quan",
+          "place": "Xã Bến Quan"
+        },
+        {
+          "name": "THPT Bùi Dục Tài",
+          "place": "Xã Nam Hải Lăng"
+        },
+        {
+          "name": "THPT Cam Lộ",
+          "place": "Xã Cam Lộ",
+          "note": "đã sáp nhập THPT Lê Thế Hiếu"
+        },
+        {
+          "name": "Phổ thông liên cấp CĐSP Quảng Trị",
+          "place": "Phường Đông Hà"
+        },
+        {
+          "name": "THPT Chế Lan Viên",
+          "place": "Xã Hiếu Giang"
+        },
+        {
+          "name": "THCS và THPT Cồn Tiên",
+          "place": "Xã Cồn Tiên"
+        },
+        {
+          "name": "THCS và THPT Cửa Tùng",
+          "place": "Xã Cửa Tùng",
+          "formerly": [
+            "THPT Cửa Tùng"
+          ]
+        },
+        {
+          "name": "THCS và THPT Cửa Việt",
+          "place": "Xã Cửa Việt"
+        },
+        {
+          "name": "THCS và THPT Đakrông",
+          "place": "Xã Tà Rụt"
+        },
+        {
+          "name": "THPT Đakrông",
+          "place": "Xã Hướng Hiệp"
+        },
+        {
+          "name": "THPT Đông Hà",
+          "place": "Phường Đông Hà"
+        },
+        {
+          "name": "THPT Gio Linh",
+          "place": "Xã Gio Linh"
+        },
+        {
+          "name": "THPT Hải Lăng",
+          "place": "Xã Diên Sanh",
+          "note": "đã sáp nhập THPT Trần Thị Tâm"
+        },
+        {
+          "name": "THPT Hướng Hóa",
+          "place": "Xã Khe Sanh"
+        },
+        {
+          "name": "THPT Hướng Phùng",
+          "place": "Xã Hướng Phùng"
+        },
+        {
+          "name": "Liên cấp Hội nhập Quốc tế iSchool Quảng Trị",
+          "place": "Phường Nam Đông Hà",
+          "note": "tư thục"
+        },
+        {
+          "name": "THPT Lao Bảo",
+          "place": "Xã Lao Bảo"
+        },
+        {
+          "name": "THPT Lê Lợi",
+          "place": "Phường Nam Đông Hà",
+          "formerly": [
+            "THPT Số 1 Lê Lợi"
+          ]
+        },
+        {
+          "name": "THPT chuyên Lê Quý Đôn",
+          "place": "Phường Nam Đông Hà"
+        },
+        {
+          "name": "PTDTNT THPT Nam Quảng Trị",
+          "place": "Phường Quảng Trị",
+          "formerly": [
+            "PTDTNT tỉnh Quảng Trị"
+          ]
+        },
+        {
+          "name": "THPT Quảng Trị",
+          "place": "Phường Quảng Trị",
+          "note": "đã sáp nhập THPT Nguyễn Huệ",
+          "formerly": [
+            "THPT Thị xã Quảng Trị"
+          ]
+        },
+        {
+          "name": "THPT Triệu Phong",
+          "place": "Xã Nam Cửa Việt",
+          "note": "đã sáp nhập THPT Nguyễn Hữu Thận"
+        },
+        {
+          "name": "TH, THCS và THPT Trưng Vương",
+          "place": "Phường Nam Đông Hà",
+          "note": "tư thục"
+        },
+        {
+          "name": "THPT Vĩnh Định",
+          "place": "Xã Triệu Cơ",
+          "note": "đã sáp nhập THPT Chu Văn An (Triệu Phong)"
+        },
+        {
+          "name": "THPT Vĩnh Linh",
+          "place": "Xã Vĩnh Linh",
+          "note": "đã sáp nhập khối THPT của THCS và THPT Bến Hải"
+        }
+      ]
+    }
+  ]
+}

@@ -29,6 +29,7 @@ map.js                     Bản đồ lịch sử (danh sách, tuyến, thẻ d
 assets/images/             Ảnh di tích (.webp dùng trên trang, .jpg là bản gốc)
 assets/images/chia-se/     Ảnh chia sẻ 1200 × 630 (Facebook, Zalo, Google) của từng trang, từng di tích
 assets/data/               quang-tri.geojson: ranh giới tỉnh đã rút gọn (khoảng 12 KB)
+  truong-thpt.json         Các trường có cấp THPT trong tỉnh, gợi ý cho ô Trường (xem mục Bảng vàng)
 assets/data/hanh-trinh/    Nội dung Hành trình khám phá lịch sử: index.json (danh mục, tuyến) và mỗi di tích một file
 assets/vendor/             Leaflet 1.9.4 và Leaflet.markercluster 1.5.3 (tự lưu, không gọi CDN)
 web/                       Chatbot, trang kiểm tra, trang giáo viên
@@ -36,6 +37,7 @@ web/                       Chatbot, trang kiểm tra, trang giáo viên
   journey.js, journey.css  Bốn chặng của một di tích và giao diện chung của các trang hành trình
   journey-home.js          Phần hành trình và tuyến khám phá trên trang triển lãm
   nha-su-hoc-tre.js        Trang Nhà sử học trẻ Quảng Trị
+  chon-truong.js           Ô Trường có danh sách các trường THPT trong tỉnh để chọn, vẫn gõ tay được
   ma-qr.js                 Tạo mã QR ngay trên trang
   cuon-trang.js            Nút nổi lên đầu trang, xuống cuối trang; dừng cuộn mà nút nổi (cả nút hướng dẫn viên AI) đè lên chữ, nút bấm thì tạm ẩn
 server/                    Máy chủ Express: API chat, bài kiểm tra, Bảng vàng, giáo viên
@@ -102,6 +104,8 @@ Không cần tạo lớp hay phát mã lớp.
 
 1. Học sinh mở Bảng vàng, ghi **họ và tên, lớp, trường** một lần rồi bấm "Ghi tên lên Bảng vàng". Lần sau trang tự điền sẵn; chứng nhận cũng in họ tên, lớp, trường này. Ai chỉ muốn in chứng nhận thì bấm "Chỉ lưu trên máy này", không gửi đi đâu.
    Bấm ghi tên lúc mất mạng hay máy chủ đang bận: trang báo rõ, máy nhớ lại và tự ghi tên lên bảng khi gửi được (thử lại giãn dần tới 5 phút, có mạng trở lại thì gửi ngay, đóng trang mở lại hôm sau vẫn gửi), học sinh không phải bấm lại. Gửi lại bao nhiêu lần cũng chỉ là một tên. Sửa họ tên, lớp, trường lúc mất mạng cũng vậy. Đang chờ mà bấm "Chỉ lưu trên máy này" thì thôi ghi tên.
+   Ô **Trường** (ở đây và ở ô Chứng nhận) có sẵn danh sách các trường có cấp THPT trên địa bàn tỉnh, chia theo Quảng Bình cũ và Quảng Trị cũ, theo sắp xếp trường năm học 2026–2027: bấm vào ô là hiện, gõ vài chữ (có dấu hay không đều được) là lọc, mũi tên lên/xuống rồi Enter để chọn. Gõ tên trường cũ đã sáp nhập (ví dụ Trần Thị Tâm) thì ra trường mới (THPT Hải Lăng). Trường không có trong danh sách thì cứ gõ tên như bình thường.
+   Sửa danh sách ở `assets/data/truong-thpt.json`: mỗi trường có `name` (viết như "THPT Minh Hóa", trang tự thêm chữ "Trường"), `place` (xã, phường), `note` (hiện dưới tên, ví dụ "đã sáp nhập THPT Trần Thị Tâm") và `formerly` (tên cũ, chỉ để tìm). Giữ thứ tự theo tên riêng; `npm test` báo nếu sai khuôn hay trùng trường.
 2. Điểm, huy hiệu (tính từ số sao), số dấu ấn và thời gian làm bài tự điền, học sinh không phải gõ. Từ khi ghi tên, mỗi lần điểm tăng (hay chơi lại bằng điểm mà nhanh hơn) máy tự gửi lên (gom lại, nhiều nhất 20 giây một lần); mở trang Bảng vàng cũng gửi điểm mới nhất. Máy chủ giữ mức cao nhất.
 3. Bảng xếp hạng từng học sinh (không xếp tập thể lớp, trường; không cần mã lớp, số thứ tự), hiện 20 hạng đầu; ai ngoài top 20 vẫn thấy hàng của mình. Các cột: Hạng, Học sinh, Huy hiệu, Dấu ấn, Điểm, **Thời gian hoàn thành**: tổng thời gian làm bài của các cấp thử thách đã có điểm ở mọi di tích (ví dụ "12 phút 05 giây"), dòng nhỏ bên dưới là lúc đạt (giờ Việt Nam, dạng "13:05, 18/12/2026"). Màn hình hẹp (từ 960 px trở xuống) thì thời gian hoàn thành thành dòng nhỏ dưới tên.
    **Xếp hạng:** điểm cao trước; **bằng điểm thì ai làm bài nhanh hơn đứng trên**; máy chơi từ bản cũ chưa đo được thời gian thì đứng sau các bạn cùng điểm (chơi lại một cấp bằng hay hơn kỷ lục cũ là đo được); vẫn bằng thì ai đạt trước đứng trên. Số sao không dùng để xếp. Điểm tăng thì máy chủ lấy thời gian đi cùng số điểm mới, dù chậm hơn; bằng điểm thì chỉ nhận thời gian nhanh hơn. Trang giáo viên xếp y như vậy và có thêm cột thời gian làm bài, cả trong tệp CSV.
