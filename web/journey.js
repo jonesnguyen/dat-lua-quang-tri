@@ -300,18 +300,38 @@
       const synth = window.speechSynthesis;
       let cur = 0, playing = false, timer = 0, token = 0, visible = false;
 
+      // Giọng MC thu sẵn (MP3 tạo bằng scripts/tao-thuyet-minh.js, danh sách ở assets/audio/thuyet-minh/index.json).
+      // Chỉ phát khi lời trong danh sách khớp đúng lời hiện tại của cảnh; chưa có file, lời đã sửa hoặc file lỗi
+      // thì quay về giọng đọc của trình duyệt như trước.
+      let mc = [];
+      let hasAudio = false;
+      let player = null;
+      fetch("assets/audio/thuyet-minh/index.json", { cache: "no-cache" })
+        .then((res) => (res.ok ? res.json() : {}))
+        .then((all) => {
+          mc = scenes.map((s, i) => {
+            const e = all?.[id]?.[i];
+            return e?.audio && e.text === String(s.say || s.text || "").trim() ? e.audio : null;
+          });
+          hasAudio = mc.some(Boolean);
+          if (hasAudio && !player) { player = new Audio(); player.preload = "auto"; }
+          label();
+        })
+        .catch(() => {});
+
       // Chỉ thuyết minh khi máy có giọng đọc tiếng Việt; giọng tiếng Anh đọc tiếng Việt rất khó nghe.
       const findVoice = () => synth?.getVoices?.().find((v) => /^vi([-_]|$)/i.test(v.lang)) || null;
       let voice = findVoice();
       synth?.addEventListener?.("voiceschanged", () => { voice = findVoice(); label(); });
 
       function label() {
-        playBtn.textContent = playing ? "❚❚ Tạm dừng" : voice ? "▶ Nghe thuyết minh" : "▶ Tự chạy câu chuyện";
+        playBtn.textContent = playing ? "❚❚ Tạm dừng" : hasAudio || voice ? "▶ Nghe thuyết minh" : "▶ Tự chạy câu chuyện";
         playBtn.setAttribute("aria-pressed", String(playing));
       }
       function stopVoice() {
         token += 1;
         clearTimeout(timer);
+        if (player) { player.onended = player.onerror = null; player.pause(); }
         if (synth && (synth.speaking || synth.pending)) synth.cancel();
       }
       const readMs = (text) => clamp(text.length * 70, 6000, 16000);
@@ -336,26 +356,43 @@
           if (cur < scenes.length - 1) show(cur + 1);
           else { playing = false; label(); }
         };
-        if (voice) {
-          const spoken = scene.say || scene.text;
-          const u = new SpeechSynthesisUtterance(spoken);
-          u.voice = voice;
-          u.lang = voice.lang;
-          u.rate = 1;
-          const after = (ms) => { if (my !== token) return; clearTimeout(timer); timer = setTimeout(next, ms); };
-          u.onend = () => after(500);
-          u.onerror = (e) => { if (e.error !== "interrupted" && e.error !== "canceled") after(readMs(scene.text)); };
-          synth.speak(u);
-          after(Math.max(15000, spoken.length * 160)); // máy không báo đọc xong thì vẫn chuyển cảnh
+        const after = (ms) => { if (my !== token) return; clearTimeout(timer); timer = setTimeout(next, ms); };
+        let fellBack = false;
+        const fallback = () => {
+          if (my !== token || fellBack) return;
+          fellBack = true;
+          if (voice) {
+            const spoken = scene.say || scene.text;
+            const u = new SpeechSynthesisUtterance(spoken);
+            u.voice = voice;
+            u.lang = voice.lang;
+            u.rate = 1;
+            u.onend = () => after(500);
+            u.onerror = (e) => { if (e.error !== "interrupted" && e.error !== "canceled") after(readMs(scene.text)); };
+            synth.speak(u);
+            after(Math.max(15000, spoken.length * 160)); // máy không báo đọc xong thì vẫn chuyển cảnh
+          } else {
+            after(readMs(scene.text));
+          }
+        };
+        if (player && mc[cur]) {
+          player.onended = () => after(700);
+          player.onerror = fallback;
+          player.src = mc[cur];
+          player.play().catch((err) => { if (err?.name !== "AbortError") fallback(); });
+          after(90000); // mạng treo giữa chừng thì vẫn chuyển cảnh
+          // Tải trước cảnh sau để không bị khựng giữa hai cảnh.
+          const nextSrc = mc[cur + 1];
+          if (nextSrc) fetch(nextSrc).catch(() => {});
         } else {
-          timer = setTimeout(next, readMs(scene.text));
+          fallback();
         }
       }
       function play() {
         if (playing) return;
         playing = true;
         label();
-        if (!voice) {
+        if (!hasAudio && !voice) {
           note.hidden = false;
           note.textContent = "Máy này chưa có giọng đọc tiếng Việt nên câu chuyện tự chuyển cảnh bằng chữ. Điện thoại và trình duyệt Edge thường có sẵn giọng đọc tiếng Việt.";
         }
