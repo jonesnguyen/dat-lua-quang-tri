@@ -45,10 +45,14 @@ test("file mà trang và map.js cần đều có trong repo", () => {
   for (const [, src] of html.matchAll(/<(?:script|link)\s[^>]*(?:src|href)="((?!https?:|data:)[^"]+)"/g)) {
     assert.ok(exists(src), `thiếu ${src}`);
   }
+  // Thư viện bản đồ map.js tải khi cần: đường dẫn ghi trong <template id="thu-vien-ban-do"> của index.html (để có ?v=).
+  const vendor = html.match(/<template id="thu-vien-ban-do">([\s\S]*?)<\/template>/)?.[1] ?? "";
+  assert.ok(mapJs.includes('getElementById("thu-vien-ban-do")'), "map.js đọc thư viện từ template");
   for (const f of ["leaflet/leaflet.js", "leaflet/leaflet.css", "leaflet.markercluster/leaflet.markercluster.js",
     "leaflet.markercluster/MarkerCluster.css", "leaflet.markercluster/MarkerCluster.Default.css"]) {
-    assert.ok(mapJs.includes(f.split("/")[1]) && exists(`assets/vendor/${f}`), `thiếu assets/vendor/${f}`);
+    assert.ok(vendor.includes(`"assets/vendor/${f}"`) && exists(`assets/vendor/${f}`), `thiếu assets/vendor/${f}`);
   }
+  assert.ok(vendor.indexOf("leaflet/leaflet.js") < vendor.indexOf("leaflet.markercluster.js"), "leaflet.js nạp trước markercluster");
 });
 
 test("ranh giới tỉnh đã rút gọn, hợp lệ và bao trọn các ghim", () => {

@@ -833,6 +833,14 @@
   <!-- Hành trình khám phá lịch sử: dấu ấn, huy hiệu, tuyến khám phá; tiến trình chỉ lưu trên máy người dùng -->
   <script src="web/journey-store.js" defer></script>
   <script src="map.js" defer></script>
+  <!-- Thư viện bản đồ: map.js chỉ tải khi cần (thẻ trong template không tự tải); máy chủ gắn ?v= vào các đường dẫn này -->
+  <template id="thu-vien-ban-do">
+    <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
+    <link rel="stylesheet" href="assets/vendor/leaflet.markercluster/MarkerCluster.css">
+    <link rel="stylesheet" href="assets/vendor/leaflet.markercluster/MarkerCluster.Default.css">
+    <script src="assets/vendor/leaflet/leaflet.js"></script>
+    <script src="assets/vendor/leaflet.markercluster/leaflet.markercluster.js"></script>
+  </template>
   <script src="web/journey-home.js" defer></script>
   <!-- Chatbot AI và nút làm bài kiểm tra (cần máy chủ Node.js, xem README.md) -->
   <script src="web/config.js" defer></script>

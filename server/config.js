@@ -94,6 +94,11 @@ export const config = {
   // nên giới hạn theo IP phải rộng, nếu không cả lớp bị chặn chung.
   chatLimitPer10Min: int("CHAT_LIMIT_PER_10_MIN", 20),
   chatLimitPerIp: int("CHAT_LIMIT_PER_IP", 600),
+  // Bảng vàng, theo một địa chỉ IP (cả trường thường ra mạng chung một IP) mỗi 10 phút: số tên mới ghi lên bảng, và số lần
+  // gửi điểm, gỡ tên. Quá mức thì máy học sinh tự nhớ rồi gửi lại sau vài phút, không mất tên hay điểm.
+  // Tổ chức cho rất đông học sinh cùng ghi tên trên một mạng thì nâng hai số này.
+  boardNewNamesPer10Min: Math.max(1, int("BOARD_NEW_NAMES_PER_10_MIN", 300)),
+  boardPostsPer10Min: Math.max(1, int("BOARD_POSTS_PER_10_MIN", 5000)),
   // Mỗi đề: 10 câu trắc nghiệm rút ngẫu nhiên, máy chấm ngay.
   quizMcqCount: int("QUIZ_MCQ_COUNT", 10),
   trustProxy: process.env.TRUST_PROXY === "true",

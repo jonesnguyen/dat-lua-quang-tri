@@ -483,10 +483,12 @@ test("Bảng vàng: tự ghi họ tên, lớp, trường; xếp hạng cá nhân
   assert.equal((await pool.query("SELECT count(*)::int AS n FROM honor_board WHERE id = $1", [anId])).rows[0].n, 0);
   assert.ok(!(await call("GET", "/bang-vang")).body.students.some((s) => s.id === anId));
 
-  // Một IP tạo hàng loạt tên mới: bị chặn sau 100 tên / 10 phút; tự ghi CF-Connecting-IP để giả nhiều máy cũng không lách được
-  // (chỉ tin tiêu đề ấy khi yêu cầu đi từ Cloudflare vào). Máy đã có tên vẫn gửi điểm bình thường.
+  // Một IP tạo hàng loạt tên mới: bị chặn sau BOARD_NEW_NAMES_PER_10_MIN tên / 10 phút (mặc định 300); tự ghi CF-Connecting-IP
+  // để giả nhiều máy cũng không lách được (chỉ tin tiêu đề ấy khi yêu cầu đi từ Cloudflare vào). Máy đã có tên vẫn gửi điểm bình thường.
+  const { config } = await import("../server/config.js");
+  const cap = config.boardNewNamesPer10Min;
   let blocked = null;
-  for (let i = 0; i < 120 && blocked === null; i++) {
+  for (let i = 0; i < cap + 20 && blocked === null; i++) {
     const res = await fetch(`${base}/bang-vang`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "CF-Connecting-IP": `203.0.113.${i % 250}` },
@@ -497,6 +499,6 @@ test("Bảng vàng: tự ghi họ tên, lớp, trường; xếp hạng cá nhân
       assert.match((await res.json()).error, /ghi tên cùng lúc/);
     }
   }
-  assert.ok(blocked !== null && blocked <= 100, `bị chặn ở tên thứ ${blocked}`);
+  assert.ok(blocked !== null && blocked <= cap, `bị chặn ở tên thứ ${blocked} (hạn mức ${cap})`);
   assert.equal((await join(2, "Trần Thị Bình", "10A1", "THPT Đông Hà", 1100, 12, 4)).status, 200, "máy đã có tên vẫn gửi điểm được");
 });

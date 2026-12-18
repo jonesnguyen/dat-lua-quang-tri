@@ -3,6 +3,7 @@
 // - Mở Chrome (hoặc Edge) không hiện cửa sổ, chơi thử 3 di tích, ghi tên Bảng vàng lúc mất mạng rồi có mạng lại,
 //   xem và chia sẻ chứng nhận (cả khi chưa có Dấu ấn), vào trang giáo viên; chụp ảnh từng bước trên máy tính và điện thoại.
 // - Trên điện thoại: nút nổi (lên đầu trang, xuống cuối trang, hướng dẫn viên AI) đang cuộn thì hiện, dừng cuộn thì không che trang.
+// - Trang chủ: cuộn tới bản đồ thì thư viện bản đồ (Leaflet) tải về kèm ?v= đúng nội dung file, bản đồ hiện ghim.
 // - Ảnh lưu ở thư mục anh-kiem-thu/ (không đưa lên GitHub), kèm ket-qua.txt ghi các bước kiểm tra và lỗi JavaScript nếu có.
 // Cần Node 22 trở lên, PostgreSQL chạy trên máy này (DATABASE_URL trong .env) và Chrome hoặc Edge. Đường dẫn trình duyệt khác:
 // đặt biến CHROME_PATH.
@@ -336,7 +337,7 @@ try {
   covered.forEach((c) => console.log(`        ${c}`));
 
   // 8. Có điểm, có sao, tên đã lên Bảng vàng mà chưa có Dấu ấn (chưa giải mã bí mật): trước đây nút chứng nhận bấm không thấy gì.
-  // Tạm bỏ Dấu ấn trên máy này (bước cuối nên không cần trả lại; điểm không đổi nên máy không gửi gì lên Bảng vàng).
+  // Tạm bỏ Dấu ấn trên máy này (không cần trả lại: bước sau không dùng Dấu ấn; điểm không đổi nên máy không gửi gì lên Bảng vàng).
   await evaluate(`(() => { const st = JSON.parse(localStorage.getItem("dlqt-hanh-trinh-v1"));
     for (const r of Object.values(st.sites)) r.stampAt = null;
     localStorage.setItem("dlqt-hanh-trinh-v1", JSON.stringify(st)); })()`);
@@ -350,6 +351,21 @@ try {
   await screen("20-dien-thoai-chung-nhan-chua-co-dau-an.png");
   check(noStamp.stamps === 0 && noStamp.locked && noStamp.err && !noStamp.cert && noStamp.msg.includes("Dấu ấn"),
     `Mục Chứng nhận: tên đã lên bảng mà chưa có Dấu ấn thì bấm "Xem chứng nhận" báo lý do: "${noStamp.msg}"`);
+
+  // 9. Trang chủ, máy tính: cuộn tới bản đồ thì map.js mới tải thư viện Leaflet (3 CSS, 2 JS). Các file ấy cũng phải kèm ?v= đúng
+  //    nội dung file (đường dẫn lấy từ <template id="thu-vien-ban-do"> mà máy chủ đã gắn mã), không thì máy đã xem trang giữ bản cũ.
+  await viewport(false);
+  await open("/", "document.readyState === 'complete' && Boolean(document.querySelector('[data-map=\"overview\"]'))");
+  await evaluate("document.querySelector('[data-map=\"overview\"]').scrollIntoView({ block: 'start' })");
+  const mapOk = await waitFor(`Boolean(window.L?.markerClusterGroup)
+    && document.querySelectorAll('[data-map="overview"] .bm-pinwrap, [data-map="overview"] .marker-cluster').length > 0`, "bản đồ trang chủ").catch(() => false);
+  const vendor = await evaluate(`[...document.head.querySelectorAll('link[href*="assets/vendor/"], script[src*="assets/vendor/"]')]
+    .map((el) => el.getAttribute("href") || el.getAttribute("src"))`);
+  const sha1 = (rel) => crypto.createHash("sha1").update(fs.readFileSync(path.join(ROOT, rel))).digest("hex").slice(0, 10);
+  const stale = vendor.filter((ref) => { const [file, v] = ref.split("?v="); return v !== sha1(file); });
+  await shot("21-trang-chu-ban-do.png", '[data-map="overview"]', 1400);
+  check(mapOk && vendor.length === 5 && stale.length === 0, `Trang chủ: cuộn tới bản đồ thì hiện ghim; ${vendor.length}/5 file thư viện bản đồ tải kèm ?v= đúng nội dung`
+    + (stale.length ? ` (sai hoặc thiếu mã: ${stale.join(", ")})` : "") + (mapOk ? "" : " (bản đồ không hiện)"));
 
   check(jsErrors.length === 0, jsErrors.length ? `Lỗi JavaScript, lỗi tải tệp: ${jsErrors.length}` : "Không có lỗi JavaScript hay lỗi tải tệp");
   jsErrors.forEach((e) => console.log(`        ${e}`));

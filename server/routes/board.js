@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
+import { config } from "../config.js";
 import { query } from "../db.js";
 import { journeyLimits } from "../site.js";
 import { cleanText, groupKey, isRude } from "../board-text.js";
@@ -18,10 +19,11 @@ export const boardRouter = Router();
 const TOP = 20;
 const max = journeyLimits();
 
-// Cả trường thường ra mạng bằng chung một địa chỉ IP, và máy học sinh tự gửi điểm trong lúc chơi, nên giới hạn để rộng.
+// Cả trường thường ra mạng bằng chung một địa chỉ IP, và máy học sinh tự gửi điểm trong lúc chơi (mỗi máy tối đa 20 giây
+// một lần), nên giới hạn để rộng: mặc định 5000 lần / 10 phút, đổi bằng BOARD_POSTS_PER_10_MIN.
 const limiter = rateLimit({
   windowMs: 10 * 60 * 1000,
-  limit: 2000,
+  limit: config.boardPostsPer10Min,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: { error: "Nhiều bạn đang ghi điểm cùng lúc. Em thử lại sau vài phút nhé." },
@@ -32,12 +34,12 @@ const hashToken = (token) => crypto.createHash("sha256").update(token).digest("h
 const text = (min, maxLen) => z.string().transform(cleanText).pipe(z.string().min(min).max(maxLen));
 const Token = z.string().regex(/^[0-9a-f]{32,64}$/);
 
-// Tên mới: mỗi IP tối đa 100 tên mới / 10 phút. Cả lớp, cả trường ghi tên cùng lúc vẫn đủ; ai đó tạo hàng loạt tên giả
-// để đẩy các bạn khỏi bảng thì bị chặn. Máy đã có tên gửi điểm thì không tính; gửi sai, tên đã bị gỡ cũng không tính.
-// Bị chặn thì máy học sinh nhớ họ tên và tự ghi lại sau (web/journey-store.js).
+// Tên mới: mỗi IP tối đa 300 tên mới / 10 phút (đổi bằng BOARD_NEW_NAMES_PER_10_MIN). Nhiều lớp cùng ghi tên trên mạng
+// của trường vẫn đủ; ai đó tạo hàng loạt tên giả thì bị chặn. Máy đã có tên gửi điểm thì không tính; gửi sai, tên đã bị
+// gỡ cũng không tính. Bị chặn thì máy học sinh nhớ họ tên và tự ghi lại sau (web/journey-store.js).
 const newNameLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
-  limit: 100,
+  limit: config.boardNewNamesPer10Min,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   skipFailedRequests: true,

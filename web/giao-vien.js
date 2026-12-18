@@ -194,15 +194,18 @@
     const { entries } = await api("/bang-vang");
     const badge = (stars) => window.DLQT_JOURNEY?.badge(stars).name ?? `${stars} sao`; // web/journey-store.js
     const took = (s) => (s > 0 ? window.DLQT_JOURNEY?.duration(s) ?? `${s} giây` : "");
+    // Hạng như trên Bảng vàng công khai: máy chủ đã xếp sẵn; tên đang ẩn hay chưa có điểm thì không hiện trên bảng, không tính hạng.
+    let shown = 0;
+    const rank = entries.map((e) => (!e.hidden && e.points > 0 ? ++shown : null));
     tab.innerHTML = `<p class="muted">Học sinh tự ghi họ tên, lớp, trường; điểm, sao, số dấu ấn và thời gian làm bài Hành trình khám phá lịch sử do máy học sinh tự gửi lên,
         nên chỉ để khích lệ, không dùng chấm điểm. Xếp theo điểm; bằng điểm thì ai làm bài nhanh hơn đứng trên. Tên có từ tục tự bị ẩn chờ thầy cô xem.
         <strong>Ẩn</strong>: không hiện trên bảng, máy học sinh vẫn gửi điểm, bấm "Hiện lại" là hiện.
         <strong>Gỡ</strong>: xóa họ tên, lớp, trường và điểm khỏi máy chủ; học sinh muốn lên bảng lại thì phải tự ghi tên.</p>
       <p><button class="btn small ghost" id="bv-csv"${entries.length ? "" : " disabled"}>Tải danh sách CSV</button> <span class="muted">${entries.length} học sinh</span></p>
-      <table class="list"><thead><tr><th>Họ và tên</th><th>Lớp</th><th>Trường</th><th>Điểm</th><th>Huy hiệu</th><th>Dấu ấn</th><th>Thời gian làm bài</th><th>Đạt lúc</th><th></th></tr></thead><tbody>
-      ${entries.map((e, i) => `<tr><td>${esc(e.name)}</td><td>${esc(e.class_name)}</td><td>${esc(e.school)}</td><td><strong>${e.points}</strong></td>
+      <table class="list"><thead><tr><th>Hạng</th><th>Họ và tên</th><th>Lớp</th><th>Trường</th><th>Điểm</th><th>Huy hiệu</th><th>Dấu ấn</th><th>Thời gian làm bài</th><th>Đạt lúc</th><th></th></tr></thead><tbody>
+      ${entries.map((e, i) => `<tr><td>${rank[i] ?? '<span class="muted">—</span>'}</td><td>${esc(e.name)}</td><td>${esc(e.class_name)}</td><td>${esc(e.school)}</td><td><strong>${e.points}</strong></td>
         <td>${esc(badge(e.stars))} <span class="muted">(${e.stars} sao)</span></td><td>${e.stamps}</td><td>${took(e.seconds) || '<span class="muted">—</span>'}</td><td>${fmt(e.updated_at)}</td>
-        <td>${e.hidden ? '<span class="badge wait">đang ẩn</span> ' : ""}<button class="btn small ghost" data-hide="${i}">${e.hidden ? "Hiện lại" : "Ẩn"}</button> <button class="btn small ghost" data-del="${i}">Gỡ</button></td></tr>`).join("") || '<tr><td colspan="9" class="muted">Chưa có học sinh nào ghi tên lên Bảng vàng.</td></tr>'}</tbody></table>`;
+        <td>${e.hidden ? '<span class="badge wait">đang ẩn</span> ' : ""}<button class="btn small ghost" data-hide="${i}">${e.hidden ? "Hiện lại" : "Ẩn"}</button> <button class="btn small ghost" data-del="${i}">Gỡ</button></td></tr>`).join("") || '<tr><td colspan="10" class="muted">Chưa có học sinh nào ghi tên lên Bảng vàng.</td></tr>'}</tbody></table>`;
     const run = async (fn) => { try { await fn(); await board(); } catch (er) { showErr(er.message); } };
     tab.querySelectorAll("[data-hide]").forEach((b) => (b.onclick = () => {
       const e = entries[b.dataset.hide];
@@ -215,8 +218,8 @@
     // Ô bắt đầu bằng = + - @ thì thêm dấu ' để Excel không hiểu thành công thức.
     const cell = (v) => `"${String(v ?? "").replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`;
     $("#bv-csv").onclick = () => {
-      const rows = [["ho_ten", "lop", "truong", "diem", "huy_hieu", "sao", "dau_an", "thoi_gian_lam_bai", "so_giay", "dat_luc", "dang_an"],
-        ...entries.map((e) => [e.name, e.class_name, e.school, e.points, badge(e.stars), e.stars, e.stamps, took(e.seconds), e.seconds ?? "", fmt(e.updated_at), e.hidden ? "có" : ""])];
+      const rows = [["hang", "ho_ten", "lop", "truong", "diem", "huy_hieu", "sao", "dau_an", "thoi_gian_lam_bai", "so_giay", "dat_luc", "dang_an"],
+        ...entries.map((e, i) => [rank[i] ?? "", e.name, e.class_name, e.school, e.points, badge(e.stars), e.stars, e.stamps, took(e.seconds), e.seconds ?? "", fmt(e.updated_at), e.hidden ? "có" : ""])];
       const link = document.createElement("a");
       link.href = URL.createObjectURL(new Blob(["\ufeff" + rows.map((r) => r.map(cell).join(",")).join("\n")], { type: "text/csv" }));
       link.download = "bang-vang.csv";

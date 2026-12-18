@@ -1,14 +1,14 @@
 // Bản đồ lịch sử ở mục #ban-do: di tích và tuyến khám phá bên trái, bản đồ ở giữa, thẻ di tích bên phải,
 // dòng thời gian phía dưới.
 // - Leaflet và Leaflet.markercluster lưu sẵn trong assets/vendor/, chỉ tải khi cuộn gần tới bản đồ hoặc khi bấm
-//   "Xem trên bản đồ" ở một di tích. Mã trang (main.js) không phải chờ Leaflet.
+//   "Xem trên bản đồ" ở một di tích. Mã trang (main.js) không phải chờ Leaflet. Đường dẫn các file ấy ghi trong
+//   <template id="thu-vien-ban-do"> ở index.html để máy chủ gắn ?v=<mã nội dung> như mọi CSS/JS khác (server/pages.js).
 // - Ảnh, số liệu, mốc lịch sử và tuyến lấy từ assets/data/hanh-trinh/ (qua web/journey-store.js, phải nạp trước file này);
 //   tải lỗi thì bản đồ vẫn hiện ghim và chỉ đường.
 // - Ranh giới tỉnh đã rút gọn (assets/data/quang-tri.geojson, khoảng 12 KB) tải cùng lúc với bản đồ.
 // - Chỉ đường mặc định mở Google Maps; vẽ lộ trình trên trang (máy chủ OSRM dùng thử) là tùy chọn.
 // - window.DLQT_MAP cho web/journey-home.js bay tới ghim (?bay=<id>) và vẽ tuyến khám phá (?tuyen=<mã tuyến>).
 (function () {
-  const VENDOR = "assets/vendor/";
   const BOUNDARY_URL = "assets/data/quang-tri.geojson";
 
   // Một ghim cho mỗi di tích; khóa trùng id mục trên trang. side: phía đặt nhãn để các ghim gần nhau không đè chữ.
@@ -102,12 +102,17 @@
       document.head.appendChild(s);
     });
   }
-  const loadLeaflet = () => Promise.all([
-    loadCss(`${VENDOR}leaflet/leaflet.css`),
-    loadCss(`${VENDOR}leaflet.markercluster/MarkerCluster.css`),
-    loadCss(`${VENDOR}leaflet.markercluster/MarkerCluster.Default.css`),
-    loadScript(`${VENDOR}leaflet/leaflet.js`).then(() => loadScript(`${VENDOR}leaflet.markercluster/leaflet.markercluster.js`)),
-  ]);
+  // Thẻ trong <template> không tự tải; đọc đường dẫn (đã có ?v=) rồi tải CSS song song, JS lần lượt theo thứ tự ghi
+  // (leaflet.js trước, leaflet.markercluster.js cần nó).
+  function loadLeaflet() {
+    const box = document.getElementById("thu-vien-ban-do");
+    if (!box) return Promise.reject(new Error('Trang thiếu <template id="thu-vien-ban-do"> ghi file thư viện bản đồ.'));
+    const tags = [...box.content.querySelectorAll("link[href], script[src]")];
+    return Promise.all([
+      ...tags.filter((t) => t.tagName === "LINK").map((t) => loadCss(t.getAttribute("href"))),
+      tags.filter((t) => t.tagName === "SCRIPT").reduce((done, t) => done.then(() => loadScript(t.getAttribute("src"))), Promise.resolve()),
+    ]);
+  }
   const loadBoundary = () => fetch(BOUNDARY_URL)
     .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
     .catch((err) => { console.warn("Không tải được ranh giới tỉnh:", err); return null; });

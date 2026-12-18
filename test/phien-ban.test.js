@@ -7,7 +7,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { ROOT } from "../server/site.js";
-import { addVersions, assetFile, withVersion } from "../server/pages.js";
+import { ROOT_FILES, addVersions, assetFile, withVersion } from "../server/pages.js";
 import { createApp } from "../server/index.js";
 import { pool } from "../server/db.js";
 
@@ -42,6 +42,24 @@ test("sửa file thì mã phiên bản trong trang đổi theo, không cần kh�
   assert.equal(version(out), sha(js));
   assert.notEqual(version(out), v1);
   for (const keep of ['href="https://x.test/y.css"', 'href="trang.html"', 'src="web/khong-co.js"']) assert.ok(out.includes(keep), keep);
+});
+
+test("CSS/JS nạp lúc chạy (thư viện bản đồ) cũng có mã phiên bản", async () => {
+  // Chỉ map.js tự tạo thẻ <script>/<link>, và đường dẫn lấy từ <template id="thu-vien-ban-do"> trong index.html, nơi máy chủ
+  // đã gắn ?v=. File JS nào khác tự nạp CSS/JS thì phải làm như vậy (bài này báo để khỏi sót).
+  const scripts = [...ROOT_FILES.filter((f) => f.endsWith(".js")),
+    ...fs.readdirSync(path.join(ROOT, "web")).filter((f) => f.endsWith(".js")).map((f) => `web/${f}`)];
+  const loaders = scripts.filter((f) => /createElement\(\s*["'](?:script|link)["']\s*\)/.test(fs.readFileSync(path.join(ROOT, f), "utf8")));
+  assert.deepEqual(loaders, ["map.js"]);
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, "map.js"), "utf8"), /(?:loadCss|loadScript)\(\s*["'`]/, "map.js không ghi cứng đường dẫn thư viện");
+  const html = await addVersions(fs.readFileSync(path.join(ROOT, "index.html"), "utf8"));
+  const box = html.match(/<template id="thu-vien-ban-do">([\s\S]*?)<\/template>/)?.[1] ?? "";
+  const refs = [...box.matchAll(/\s(?:src|href)="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(refs.length, 5, "3 file CSS và 2 file JS của Leaflet");
+  for (const ref of refs) {
+    const [file, v] = ref.split("?v=");
+    assert.equal(v, sha(path.join(ROOT, file)), ref);
+  }
 });
 
 test("mọi trang gắn đúng mã phiên bản cho CSS/JS, trang HTML luôn hỏi lại máy chủ", async () => {
