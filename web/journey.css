@@ -545,8 +545,6 @@ body.jr-playing .dl-chat-fab { display: none; }
   .jr-board thead th { font-size: .68rem; letter-spacing: 0; }
   .jr-board tr > :first-child { width: 2.8rem; }
   .jr-board em { display: table; border-collapse: separate; margin: .15rem 0 0; } /* bảng gộp viền thì mất đệm, chữ "Bạn" tràn khỏi nền */
-  .jr-page .dl-chat-fab { right: 12px; bottom: 12px; width: 52px; height: 52px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
-  .jr-page .dl-chat-fab span { font-size: 22px; }
   /* Đủ bốn chặng trên một màn hình hẹp, không phải vuốt ngang */
   .jr-steps .jr-wrap { width: 100%; }
   .jr-steps a { flex: 1 1 0; flex-direction: column; gap: .1rem; padding: .4rem .2rem .3rem; font-size: .76rem; line-height: 1.3; }

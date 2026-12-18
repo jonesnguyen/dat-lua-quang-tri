@@ -33,6 +33,7 @@ web/                       Chatbot, trang kiểm tra, trang giáo viên
   journey-home.js          Phần hành trình và tuyến khám phá trên trang triển lãm
   nha-su-hoc-tre.js        Trang Nhà sử học trẻ Quảng Trị
   ma-qr.js                 Tạo mã QR ngay trên trang
+  cuon-trang.js            Nút nổi lên đầu trang, xuống cuối trang; dừng cuộn mà nút nổi (cả nút hướng dẫn viên AI) đè lên chữ, nút bấm thì tạm ẩn
 server/                    Máy chủ Express: API chat, bài kiểm tra, Bảng vàng, giáo viên
   ai.js                    Lời nhắc cho chatbot và soạn câu trắc nghiệm; ưu tiên Claude, lỗi thì chuyển sang guide.js
   cert-identity.js         Nhận ra "cùng một học sinh, cùng một chứng nhận" để không sinh trang chứng nhận trùng
@@ -272,4 +273,4 @@ Ngoài ra: gom những ghim đè lên nhau bằng Leaflet.markercluster (khớp 
 - hướng dẫn viên dùng Claude: ưu tiên Claude khi có khóa, dùng lại câu trả lời cũ, giới hạn mỗi ngày, và khi Claude lỗi thì học sinh vẫn có câu trả lời (dùng Claude API giả trên máy, không cần khóa, không tốn tiền);
 - AI ngoại tuyến: tìm đúng đoạn tài liệu (kể cả gõ không dấu), hàng chờ, hủy câu hỏi, soạn câu trắc nghiệm (dùng bộ máy giả, không cần tải mô hình).
 
-`npm run chup-anh` chạy thử Hành trình khám phá trên trình duyệt thật (Chrome hoặc Edge, không hiện cửa sổ) với máy chủ và cơ sở dữ liệu tạm (xóa ngay sau khi xong, không đụng dữ liệu thật): chơi xong 3 di tích, bấm ghi tên Bảng vàng lúc mất mạng rồi có mạng lại, xem và chia sẻ chứng nhận nhiều lần, vào trang giáo viên, xem trên điện thoại. Mỗi bước chụp một ảnh vào thư mục `anh-kiem-thu/` (không đưa lên GitHub), kèm `ket-qua.txt` ghi bước nào đạt và lỗi JavaScript nếu có. Cần Node 22 trở lên và PostgreSQL trên máy; trình duyệt ở chỗ khác thì đặt biến `CHROME_PATH`.
+`npm run chup-anh` chạy thử Hành trình khám phá trên trình duyệt thật (Chrome hoặc Edge, không hiện cửa sổ) với máy chủ và cơ sở dữ liệu tạm (xóa ngay sau khi xong, không đụng dữ liệu thật): chơi xong 3 di tích, bấm ghi tên Bảng vàng lúc mất mạng rồi có mạng lại, xem và chia sẻ chứng nhận nhiều lần, vào trang giáo viên, xem trên điện thoại. Trên điện thoại còn kiểm nút nổi (lên đầu trang, xuống cuối trang, hướng dẫn viên AI): đang cuộn thì hiện, dừng cuộn 2 giây thì không nút nào che chữ, nút bấm, ô nhập. Mỗi bước chụp một ảnh vào thư mục `anh-kiem-thu/` (không đưa lên GitHub), kèm `ket-qua.txt` ghi bước nào đạt và lỗi JavaScript nếu có. Cần Node 22 trở lên và PostgreSQL trên máy; trình duyệt ở chỗ khác thì đặt biến `CHROME_PATH`.

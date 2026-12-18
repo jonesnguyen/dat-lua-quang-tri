@@ -2,6 +2,7 @@
 // - Dựng máy chủ tạm với cơ sở dữ liệu tạm (tạo rồi xóa ngay), không đụng dữ liệu thật.
 // - Mở Chrome (hoặc Edge) không hiện cửa sổ, chơi thử 3 di tích, ghi tên Bảng vàng lúc mất mạng rồi có mạng lại,
 //   xem và chia sẻ chứng nhận, vào trang giáo viên; chụp ảnh từng bước trên máy tính và điện thoại.
+// - Trên điện thoại: nút nổi (lên đầu trang, xuống cuối trang, hướng dẫn viên AI) đang cuộn thì hiện, dừng cuộn thì không che trang.
 // - Ảnh lưu ở thư mục anh-kiem-thu/ (không đưa lên GitHub), kèm ket-qua.txt ghi các bước kiểm tra và lỗi JavaScript nếu có.
 // Cần Node 22 trở lên, PostgreSQL chạy trên máy này (DATABASE_URL trong .env) và Chrome hoặc Edge. Đường dẫn trình duyệt khác:
 // đặt biến CHROME_PATH.
@@ -22,6 +23,38 @@ const checks = [];
 const check = (ok, text) => { checks.push({ ok: Boolean(ok), text }); console.log(`${ok ? "  ĐẠT" : "  LỖI"}  ${text}`); };
 
 if (typeof WebSocket !== "function") throw new Error("Cần Node 22 trở lên (có sẵn WebSocket).");
+
+// Chạy trong trang: các nút nổi đang hiện (lên đầu trang, xuống cuối trang, hướng dẫn viên AI)
+const FLOATING_VISIBLE = `[...document.querySelectorAll(".dl-scroll button, .dl-chat-fab")].filter((el) => {
+  const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+  return cs.display !== "none" && cs.visibility !== "hidden" && parseFloat(cs.opacity) > 0.05 && r.width > 0;
+})`;
+const FLOATING_SHOWN = `${FLOATING_VISIBLE}.map((el) => el.getAttribute("aria-label") || el.textContent.trim())`;
+// Chạy trong trang: nút nổi đang hiện nằm đè lên nút bấm, liên kết, ô nhập hay chữ nào (xem 6×6 điểm trên mỗi nút)
+const FLOATING_COVERS = `(() => {
+  const ours = (el) => el.closest(".dl-scroll, .dl-chat-fab, .dl-chat");
+  const INTERACTIVE = 'a[href], button, input, select, textarea, summary, label, [role="button"], [tabindex]:not([tabindex="-1"])';
+  const range = document.createRange();
+  const name = (el) => el.tagName.toLowerCase() + ' "' + (el.innerText || el.value || el.getAttribute("aria-label") || "").trim().replace(/\\s+/g, " ").slice(0, 40) + '"';
+  const found = new Set();
+  for (const f of ${FLOATING_VISIBLE}) {
+    const r = f.getBoundingClientRect(), round = Math.abs(r.width - r.height) < 2;
+    const who = f.getAttribute("aria-label") || "Hướng dẫn viên AI";
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
+      const x = r.left + (r.width * (i + 0.5)) / 6, y = r.top + (r.height * (j + 0.5)) / 6;
+      if (round && (x - r.left - r.width / 2) ** 2 + (y - r.top - r.height / 2) ** 2 > (r.width / 2) ** 2) continue;
+      const under = document.elementsFromPoint(x, y).find((el) => !ours(el));
+      if (!under || under === document.body || under === document.documentElement) continue;
+      const hit = under.closest(INTERACTIVE);
+      if (hit) { found.add(who + " che " + name(hit)); continue; }
+      for (const n of under.childNodes) if (n.nodeType === 3 && n.data.trim()) {
+        range.selectNodeContents(n);
+        for (const q of range.getClientRects()) if (x >= q.left && x <= q.right && y >= q.top && y <= q.bottom) found.add(who + " che chữ " + name(under));
+      }
+    }
+  }
+  return [...found];
+})()`;
 
 function findBrowser() {
   const list = [
@@ -257,12 +290,46 @@ try {
   await open("/nha-su-hoc-tre.html", journeyReady + " && Boolean(document.querySelector('#bang-vang table'))");
   await shot("17-dien-thoai-bang-vang.png", "#bang-vang", 1800);
 
+  // 7. Nút nổi (lên đầu trang, xuống cuối trang, hướng dẫn viên AI): đang cuộn thì hiện, dừng cuộn thì không che trang
+  const screen = async (file) => {
+    const { data } = await cdp.send("Page.captureScreenshot", { format: "png" });
+    fs.writeFileSync(path.join(OUT, file), Buffer.from(data, "base64"));
+    files.push(file);
+    console.log(`  ảnh  ${file}`);
+  };
+  const scrollTo = (expr) => evaluate(`window.scrollTo({ top: ${expr}, behavior: "instant" })`);
+  await scrollTo("document.querySelector('#bang-vang table').getBoundingClientRect().top + scrollY - innerHeight / 2");
+  await sleep(300);
+  const showing = await evaluate(FLOATING_SHOWN);
+  await screen("18-dien-thoai-dang-cuon.png");
+  await sleep(2600); // web/cuon-trang.js: dừng cuộn 2 giây mà nút đè lên trang thì ẩn
+  await screen("19-dien-thoai-dung-yen.png");
+  check(showing.length > 0, `Điện thoại, đang cuộn: nút nổi hiện (${showing.join(", ") || "không nút nào"})`);
+  await evaluate("document.querySelector('.jr-share-f input').focus()");
+  await sleep(400);
+  const typingShown = await evaluate(FLOATING_SHOWN);
+  await evaluate("document.activeElement.blur()");
+  check(typingShown.length === 0, `Điện thoại, đang gõ vào ô nhập: ẩn hết nút nổi${typingShown.length ? ` (còn ${typingShown.join(", ")})` : ""}`);
+  const covered = [];
+  for (const url of ["/di-tich.html?id=vinh-moc", "/nha-su-hoc-tre.html", "/"]) {
+    await open(url, "document.readyState === 'complete' && Boolean(document.querySelector('.dl-scroll'))");
+    const max = await evaluate("document.scrollingElement.scrollHeight - innerHeight");
+    for (const part of [0, 0.2, 0.4, 0.6, 0.8, 1]) {
+      await scrollTo(Math.round(max * part));
+      await sleep(2600);
+      for (const what of await evaluate(FLOATING_COVERS)) covered.push(`${url} (${Math.round(part * 100)}% trang): ${what}`);
+    }
+  }
+  check(covered.length === 0, covered.length ? `Điện thoại, dừng cuộn: nút nổi che trang ở ${covered.length} chỗ`
+    : "Điện thoại, dừng cuộn: nút nổi không che chữ, nút bấm, ô nhập (3 trang, 18 vị trí)");
+  covered.forEach((c) => console.log(`        ${c}`));
+
   check(jsErrors.length === 0, jsErrors.length ? `Lỗi JavaScript, lỗi tải tệp: ${jsErrors.length}` : "Không có lỗi JavaScript hay lỗi tải tệp");
   jsErrors.forEach((e) => console.log(`        ${e}`));
   cdp.close();
   fs.writeFileSync(path.join(OUT, "ket-qua.txt"), [
     `Chạy thử Hành trình khám phá lịch sử lúc ${new Date().toLocaleString("vi-VN")} (máy chủ tạm, cơ sở dữ liệu tạm đã xóa).`,
-    "", ...checks.map((x) => `${x.ok ? "ĐẠT" : "LỖI"}  ${x.text}`), ...jsErrors.map((e) => `      ${e}`),
+    "", ...checks.map((x) => `${x.ok ? "ĐẠT" : "LỖI"}  ${x.text}`), ...covered.map((c) => `      ${c}`), ...jsErrors.map((e) => `      ${e}`),
     "", "Ảnh:", ...files.map((f) => `  ${f}`), "",
   ].join("\n"));
   console.log(`\nĐã lưu ${files.length} ảnh và ket-qua.txt vào ${OUT}`);
