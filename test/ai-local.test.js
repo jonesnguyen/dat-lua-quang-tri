@@ -136,7 +136,7 @@ test("AI viết ra con số không có trong tài liệu: bỏ, thay bằng câu
 test("câu ngoài tài liệu: nói rõ là chưa có, không kèm liên kết", async () => {
   script = async () => ({ text: "Tài liệu của triển lãm chưa đề cập điều này." });
   const r = await ask("Ai thiết kế cầu Hiền Lương?");
-  assert.match(r.text, /^Tài liệu của triển lãm chưa đề cập điều này\. Em có thể hỏi thầy cô/);
+  assert.match(r.text, /^Tài liệu của triển lãm chưa đề cập điều này\. Bạn có thể hỏi thầy cô/);
   assert.doesNotMatch(r.text, /Đọc thêm/);
 });
 

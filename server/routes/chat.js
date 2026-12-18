@@ -8,7 +8,7 @@ import { chatStream, aiInfo, AiUnavailableError, AiBusyError } from "../ai.js";
 export const chatRouter = Router();
 
 const windowMs = 10 * 60 * 1000;
-const tooFast = { error: "Em hỏi hơi nhanh rồi. Hãy đọc lại mục liên quan và thử lại sau vài phút nhé." };
+const tooFast = { error: "Bạn hỏi hơi nhanh rồi. Hãy đọc lại mục liên quan và thử lại sau vài phút nhé." };
 const validSession = (id) => typeof id === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(id);
 // Cả lớp thường ra mạng bằng chung một địa chỉ IP, nên đếm theo từng học sinh (mã phiên của trình duyệt).
 // Mã phiên do trình duyệt tự đặt nên vẫn cần thêm một giới hạn rộng theo IP để chặn kẻ phá.
@@ -97,7 +97,7 @@ chatRouter.post("/chat", limiters, async (req, res) => {
     );
     if (result.refused) {
       status = "refusal";
-      send({ t: "\n\nXin lỗi, câu hỏi này nằm ngoài phạm vi trợ lý có thể trả lời. Em thử hỏi về một di tích trong triển lãm nhé." });
+      send({ t: "\n\nXin lỗi, câu hỏi này nằm ngoài phạm vi trợ lý có thể trả lời. Bạn thử hỏi về một di tích trong triển lãm nhé." });
     }
     send({ done: true });
   } catch (err) {
@@ -107,7 +107,7 @@ chatRouter.post("/chat", limiters, async (req, res) => {
         ? "Chatbot chưa được bật trên máy chủ."
         : err instanceof AiBusyError
           ? err.message
-          : "Chatbot đang gặp lỗi, em thử lại sau nhé.";
+          : "Chatbot đang gặp lỗi, bạn thử lại sau nhé.";
       if (err instanceof AiUnavailableError) console.error("chat:", err.message);
       else if (!(err instanceof AiBusyError)) console.error("chat error:", err.status ?? "", err.message);
       send({ error: msg });

@@ -181,7 +181,7 @@ export function chatLoad() {
 export function runLocal(kind, params, { signal, onWait } = {}) {
   if (signal?.aborted) return Promise.reject(abortError());
   if (kind === "chat" && queue.filter((j) => j.kind === "chat").length >= config.localMaxQueue) {
-    return Promise.reject(new AiBusyError("Hướng dẫn viên đang trả lời nhiều bạn cùng lúc, em thử lại sau ít phút nhé."));
+    return Promise.reject(new AiBusyError("Hướng dẫn viên đang trả lời nhiều bạn cùng lúc, bạn thử lại sau ít phút nhé."));
   }
   return new Promise((resolve, reject) => {
     const job = { kind, priority: PRIORITY[kind] ?? 9, n: counter++, params, signal, onWait, resolve, reject, ahead: -1 };

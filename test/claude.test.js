@@ -135,7 +135,7 @@ test("có khóa thì ưu tiên Claude: gửi kèm toàn bộ tài liệu (có đ
   }
   assert.match(q.system[0].text, /Chỉ trả lời dựa trên TÀI LIỆU/);
   assert.match(q.system[0].text, /bảo vệ trẻ em 111/);
-  assert.deepEqual(q.messages, [{ role: "user", content: "(Em đang xem mục: Thành cổ Quảng Trị)\nThành cổ Quảng Trị xây năm nào?" }]);
+  assert.deepEqual(q.messages, [{ role: "user", content: "(Mình đang xem mục: Thành cổ Quảng Trị)\nThành cổ Quảng Trị xây năm nào?" }]);
   assert.equal(q.fallbacks, "default");
   assert.match(q.beta, /server-side-fallback/);
 });

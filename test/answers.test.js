@@ -59,7 +59,7 @@ test("câu gợi ý trong khung chat và trên trang hành trình đều có câ
     assert.ok(match(q), q);
   }
   for (const m of monuments) {
-    for (const q of [`${m.name} gắn với sự kiện lịch sử nào?`, `Vì sao ${m.name} được xếp hạng di tích?`, `Em nên chú ý điều gì khi tham quan ${m.name}?`]) {
+    for (const q of [`${m.name} gắn với sự kiện lịch sử nào?`, `Vì sao ${m.name} được xếp hạng di tích?`, `Mình nên chú ý điều gì khi tham quan ${m.name}?`]) {
       assert.equal(match(q, m.id)?.answer.monument, m.id, q);
     }
   }

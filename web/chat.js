@@ -33,7 +33,7 @@
   const ABOUT = (name) => [
     `${name} gắn với sự kiện lịch sử nào?`,
     `Vì sao ${name} được xếp hạng di tích?`,
-    `Em nên chú ý điều gì khi tham quan ${name}?`,
+    `Mình nên chú ý điều gì khi tham quan ${name}?`,
   ];
   // Trang hành trình (di-tich.html) đặt data-chat-link-base="./" để liên kết "#mục" trỏ về trang triển lãm.
   const linkBase = document.body.dataset.chatLinkBase || "";
@@ -56,9 +56,9 @@
     <div class="dl-chat-log" aria-live="polite"></div>
     <div class="dl-sugg"></div>
     <form class="dl-chat-form"><label class="sr-only" for="dl-chat-input">Câu hỏi</label>
-      <textarea id="dl-chat-input" rows="1" maxlength="500" placeholder="Em muốn hỏi gì về di tích?"></textarea>
+      <textarea id="dl-chat-input" rows="1" maxlength="500" placeholder="Bạn muốn hỏi gì về di tích?"></textarea>
       <button type="submit">Gửi</button></form>
-    <p class="dl-chat-note">Câu trả lời có phần do AI soạn, có thể chưa chính xác. Hãy bấm “Đọc thêm” để đối chiếu với tài liệu. Không nhập thông tin cá nhân.</p>`;
+    <p class="dl-chat-note" hidden></p>`;
   document.body.append(fab, box);
 
   const log = box.querySelector(".dl-chat-log");
@@ -81,7 +81,7 @@
     sugg.innerHTML = list.map((q) => `<button type="button">${esc(q)}</button>`).join("");
     sugg.hidden = false; // đã hỏi thì ẩn đi cho rộng chỗ đọc (xem ask); đổi di tích hay bắt đầu lại thì hiện gợi ý mới
   }
-  // Claude trả lời qua Internet: báo đang trực tuyến và nói rõ câu hỏi được gửi đi đâu. Không hỏi được máy chủ thì giữ dòng chữ chung.
+  // Claude trả lời qua Internet: báo đang trực tuyến và nói rõ câu hỏi được gửi đi đâu. Trả lời bằng máy chủ của mình thì không có dòng ghi chú nào.
   let statusAsked = false;
   async function showStatus() {
     if (statusAsked) return;
@@ -89,7 +89,9 @@
     const s = await api("/api/health").catch(() => null);
     if (s?.provider !== "claude") return;
     if (s.aiState !== "error") box.querySelector(".dl-chat-head small").innerHTML = '<span class="dl-online">Trực tuyến</span> · trả lời theo tài liệu triển lãm';
-    box.querySelector(".dl-chat-note").textContent = "Câu hỏi được gửi tới AI Claude của Anthropic để soạn câu trả lời, có thể chưa chính xác. Hãy bấm “Đọc thêm” để đối chiếu với tài liệu. Không nhập thông tin cá nhân.";
+    const note = box.querySelector(".dl-chat-note");
+    note.textContent = "Câu hỏi được gửi tới Claude (Anthropic) để soạn câu trả lời. Bạn đừng nhập thông tin cá nhân nhé.";
+    note.hidden = false;
   }
   function setContext(m) {
     if ((m?.id ?? null) !== (context?.id ?? null)) talkFrom = history.length;
@@ -104,7 +106,7 @@
     fab.hidden = true;
     showStatus();
     if (!log.children.length) {
-      addMsg("bot", "Chào em! Mình là hướng dẫn viên của triển lãm. Em có thể hỏi về bảy di tích, các mốc trong Niên biểu, hoặc nhờ gợi ý cách trả lời câu hỏi ôn tập.");
+      addMsg("bot", "Chào bạn! Mình là hướng dẫn viên của triển lãm. Bạn có thể hỏi về bảy di tích, các mốc trong Niên biểu, hoặc nhờ mình gợi ý cách trả lời câu hỏi ôn tập.");
       for (const h of history) addMsg(h.role === "user" ? "user" : "bot", h.role === "user" ? esc(h.content) : md(h.content, { linkBase }));
     }
     input.focus();
@@ -151,7 +153,7 @@
     busy = true; sendBtn.disabled = true; input.value = ""; input.style.height = "auto"; sugg.hidden = true;
     const asked = addMsg("user", esc(message));
     const out = addMsg("bot dl-typing", "");
-    // Cuộn theo chữ đang hiện cho tới khi câu hỏi lên sát mép trên rồi thôi, để em đọc câu trả lời từ đầu và tự cuộn tiếp.
+    // Cuộn theo chữ đang hiện cho tới khi câu hỏi lên sát mép trên rồi thôi, để bạn đọc câu trả lời từ đầu và tự cuộn tiếp.
     let settled = false;
     const follow = () => {
       if (settled) return;
@@ -167,7 +169,7 @@
       if (answer) {
         out.innerHTML = md(answer, { linkBase }) + (src ? `<details class="dl-srcbox"><summary>Đoạn tài liệu đã dùng</summary>${quote()}</details>` : "");
       } else {
-        const status = wait ? `Đang chờ lượt (${wait} câu hỏi trước em)…` : src ? "Mình đang soạn câu trả lời…" : "Mình đang xem tài liệu…";
+        const status = wait ? `Đang chờ lượt (${wait} câu hỏi trước bạn)…` : src ? "Mình đang soạn câu trả lời…" : "Mình đang xem tài liệu…";
         out.innerHTML = (src ? `<small>Trong tài liệu, mục ${esc(src.title)}:</small>${quote()}` : "") + `<span class="dl-wait">${status}</span>`;
       }
       follow();
@@ -210,7 +212,7 @@
       saveHistory();
     } catch (err) {
       out.remove();
-      addMsg("err", esc(err.message || "Có lỗi, em thử lại nhé."));
+      addMsg("err", esc(err.message || "Có lỗi, bạn thử lại nhé."));
     } finally {
       busy = false; sendBtn.disabled = false; input.focus();
     }

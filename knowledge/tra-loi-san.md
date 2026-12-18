@@ -20,21 +20,21 @@ Sửa xong bấm "Nạp lại nội dung trang" trong trang giáo viên, hoặc 
 - hi
 - chào hướng dẫn viên
 > #dan-nhap
-Chào em! Em có thể hỏi về bảy di tích trong triển lãm, các mốc trong Niên biểu, hoặc nhờ gợi ý cho câu hỏi ôn tập. Em muốn bắt đầu từ di tích nào?
+Chào bạn! Bạn có thể hỏi về bảy di tích trong triển lãm, các mốc trong Niên biểu, hoặc nhờ gợi ý cho câu hỏi ôn tập. Bạn muốn bắt đầu từ di tích nào?
 
 ## Bạn là ai?
 - bạn làm được gì
 - bạn có thể giúp gì cho mình
 - hướng dẫn viên đất lửa là gì
 > #dan-nhap
-Mình là Hướng dẫn viên Đất lửa, trợ lý của triển lãm số "Đất lửa Quảng Trị". Mình trả lời câu hỏi về bảy di tích dựa trên tài liệu của triển lãm và chỉ cho em mục cần đọc thêm. Điều gì tài liệu không ghi, mình sẽ nói rõ là chưa có.
+Mình là Hướng dẫn viên Đất lửa, trợ lý của triển lãm số "Đất lửa Quảng Trị". Mình trả lời câu hỏi về bảy di tích dựa trên tài liệu của triển lãm và chỉ cho bạn mục cần đọc thêm. Điều gì tài liệu không ghi, mình sẽ nói rõ là chưa có.
 
 ## Cảm ơn bạn
 - cảm ơn
 - thank you
 - cảm ơn nhiều nhé
 > #danh-muc
-Không có gì! Nếu còn thắc mắc về di tích nào, em cứ hỏi tiếp nhé.
+Không có gì! Nếu còn thắc mắc về di tích nào, bạn cứ hỏi tiếp nhé.
 
 ## Vì sao Quảng Trị được gọi là “đất lửa”?
 - tại sao gọi Quảng Trị là đất lửa
@@ -101,7 +101,7 @@ Hầu hết các di tích trong triển lãm gắn với kháng chiến chống 
 - chỉ đường cho mình
 - xem bản đồ di tích ở đâu
 > #ban-do
-Em mở mục Bản đồ trên trang, bấm vào ghim của di tích rồi chọn chỉ đường bằng Google Maps. Ở mỗi di tích cũng có nút “Xem trên bản đồ” để bay tới đúng ghim.
+Bạn mở mục Bản đồ trên trang, bấm vào ghim của di tích rồi chọn chỉ đường bằng Google Maps. Ở mỗi di tích cũng có nút “Xem trên bản đồ” để bay tới đúng ghim.
 
 ## Giá vé và giờ mở cửa của các di tích
 - vé vào cửa bao nhiêu tiền
@@ -109,7 +109,7 @@ Em mở mục Bản đồ trên trang, bấm vào ghim của di tích rồi ch�
 - tham quan có mất phí không
 - di tích có mở cửa ngày lễ không
 > #ban-do
-Tài liệu của triển lãm chưa đề cập giá vé và giờ mở cửa. Trước khi đi, em nên hỏi thầy cô hoặc liên hệ Ban quản lý di tích để có thông tin chính xác.
+Tài liệu của triển lãm chưa đề cập giá vé và giờ mở cửa. Trước khi đi, bạn nên hỏi thầy cô hoặc liên hệ Ban quản lý di tích để có thông tin chính xác.
 
 # trung-thuan
 
@@ -166,7 +166,7 @@ Không. Suốt 9 năm chống Pháp, giặc Pháp chưa một lần chiếm đư
 
 ## Tại sao thực dân Pháp không chiếm được Chiến khu Trung Thuần?
 - vì sao Pháp không đánh được Trung Thuần
-Tài liệu không nêu trực tiếp lý do, chỉ ghi rằng suốt 9 năm giặc Pháp chưa một lần chiếm được chiến khu. Em có thể suy ra từ địa thế: thung lũng khép kín hình chữ U, núi cao bao bọc, đỉnh Chóp Chài cao gần 1.000 m, và có lực lượng tự vệ được huấn luyện từ sớm.
+Tài liệu không nêu trực tiếp lý do, chỉ ghi rằng suốt 9 năm giặc Pháp chưa một lần chiếm được chiến khu. Bạn có thể suy ra từ địa thế: thung lũng khép kín hình chữ U, núi cao bao bọc, đỉnh Chóp Chài cao gần 1.000 m, và có lực lượng tự vệ được huấn luyện từ sớm.
 
 ## Hội nghị bất thường tháng 3/1945 do cơ quan nào triệu tập và đã quyết định điều gì?
 - Phủ ủy Quảng Trạch họp hội nghị bất thường để làm gì
@@ -183,16 +183,16 @@ Trung Thuần được xếp hạng Di tích lịch sử cấp quốc gia năm 1
 ## Chiến khu Trung Thuần nằm ở đâu?
 - địa chỉ chiến khu Trung Thuần
 - Trung Thuần thuộc xã nào
-Chiến khu nằm ở thung lũng Trung Thuần, xã Trung Thuần, tỉnh Quảng Trị (trước sáp nhập thuộc tỉnh Quảng Bình). Em bấm “Xem trên bản đồ” ở mục này để xem vị trí và chỉ đường.
+Chiến khu nằm ở thung lũng Trung Thuần, xã Trung Thuần, tỉnh Quảng Trị (trước sáp nhập thuộc tỉnh Quảng Bình). Bạn bấm “Xem trên bản đồ” ở mục này để xem vị trí và chỉ đường.
 
 ## Đồng Sỹ Nguyên là ai?
 - Trung tướng Đồng Sỹ Nguyên có vai trò gì
 - Đồng Sỹ Nguyên gắn với Trung Thuần thế nào
 Theo tài liệu, Đồng Sỹ Nguyên là cán bộ cách mạng tiền khởi nghĩa, người cùng các đồng chí chọn Khe Ngang làm trung tâm chiến khu. Sau này ông là Trung tướng, được nhắc tới là “vị tướng Trường Sơn huyền thoại”. Năm 1991, ông về thăm và trồng hai cây ngô đồng lưu niệm.
 
-## Em nên chú ý điều gì khi tham quan Chiến khu Trung Thuần?
+## Mình nên chú ý điều gì khi tham quan Chiến khu Trung Thuần?
 - đến Trung Thuần nên xem gì
-Em nên để ý ba điều: địa thế thung lũng chữ U có núi bao quanh, vì đó là lý do nơi này được chọn làm chiến khu; hai cây ngô đồng do Trung tướng Đồng Sỹ Nguyên trồng năm 1991; và dòng chữ “Không có gì quý hơn độc lập, tự do” trên cổng chiến khu. Giờ mở cửa thì tài liệu chưa ghi, em hỏi thầy cô hoặc Ban quản lý di tích nhé.
+Bạn nên để ý ba điều: địa thế thung lũng chữ U có núi bao quanh, vì đó là lý do nơi này được chọn làm chiến khu; hai cây ngô đồng do Trung tướng Đồng Sỹ Nguyên trồng năm 1991; và dòng chữ “Không có gì quý hơn độc lập, tự do” trên cổng chiến khu. Giờ mở cửa thì tài liệu chưa ghi, bạn hỏi thầy cô hoặc Ban quản lý di tích nhé.
 
 # ben-pha-gianh
 
@@ -258,11 +258,11 @@ Bến phà Gianh là Di tích quốc gia năm 1998, sau đó được công nh�
 ## Bến phà Gianh nằm ở đâu?
 - địa chỉ phà Gianh
 - phà Gianh thuộc xã nào
-Bến phà nằm trên sông Gianh, nối bờ Bắc (phường Bắc Gianh) với bờ Nam (xã Bắc Trạch), tỉnh Quảng Trị. Em bấm “Xem trên bản đồ” ở mục này để xem vị trí và chỉ đường.
+Bến phà nằm trên sông Gianh, nối bờ Bắc (phường Bắc Gianh) với bờ Nam (xã Bắc Trạch), tỉnh Quảng Trị. Bạn bấm “Xem trên bản đồ” ở mục này để xem vị trí và chỉ đường.
 
-## Em nên chú ý điều gì khi tham quan Bến phà Gianh?
+## Mình nên chú ý điều gì khi tham quan Bến phà Gianh?
 - đến phà Gianh nên xem gì
-Em nên xem khu công viên tưởng niệm ở Bến phà Gianh II, gồm đền thờ, nhà trưng bày và mô hình tàu không số bằng gỗ. Đứng bên sông, em thử hình dung vì sao một bến phà lại chịu tới 2.191 trận đánh phá. Đây là nơi tưởng niệm nên em giữ trang nghiêm nhé. Giờ mở cửa thì tài liệu chưa ghi, em hỏi Ban quản lý di tích.
+Bạn nên xem khu công viên tưởng niệm ở Bến phà Gianh II, gồm đền thờ, nhà trưng bày và mô hình tàu không số bằng gỗ. Đứng bên sông, bạn thử hình dung vì sao một bến phà lại chịu tới 2.191 trận đánh phá. Đây là nơi tưởng niệm nên bạn giữ trang nghiêm nhé. Giờ mở cửa thì tài liệu chưa ghi, bạn hỏi Ban quản lý di tích.
 
 # hang-tam
 
@@ -276,7 +276,7 @@ Trưa 14/11/1972, bom Mỹ đánh sập một khối đá hàng trăm tấn, b�
 ## Vì sao con đường vượt Trường Sơn qua Hang Tám Cô được đặt tên là “Đường 20 Quyết Thắng”?
 - đường 20 Quyết Thắng là gì
 - vì sao gọi là đường 20
-Tài liệu của triển lãm chưa giải thích trực tiếp tên gọi này. Điều tài liệu ghi là: đường dài 125 km, khởi công 21/1/1966, thông xe 31/5/1966, là tuyến huyết mạch nối Đông Trường Sơn sang Tây Trường Sơn. Em hỏi thêm thầy cô hoặc tra sách Lịch sử địa phương để biết nguồn gốc tên gọi nhé.
+Tài liệu của triển lãm chưa giải thích trực tiếp tên gọi này. Điều tài liệu ghi là: đường dài 125 km, khởi công 21/1/1966, thông xe 31/5/1966, là tuyến huyết mạch nối Đông Trường Sơn sang Tây Trường Sơn. Bạn hỏi thêm thầy cô hoặc tra sách Lịch sử địa phương để biết nguồn gốc tên gọi nhé.
 
 ## Kết quả công tác quy tập hài cốt và giám định ADN các liệt sĩ Hang Tám Cô vào mùa thu năm 2025 diễn ra như thế nào?
 - Công tác quy tập hài cốt liệt sĩ năm 2025 diễn ra ra sao?
@@ -285,10 +285,10 @@ Tài liệu của triển lãm chưa giải thích trực tiếp tên gọi này
 Từ ngày 1 đến 15/10/2025, Đội quy tập 589 (Bộ Chỉ huy Quân sự tỉnh Quảng Trị) tìm kiếm và giám định ADN thành công hài cốt các liệt sĩ. Ngày 8/11/2025, tỉnh Quảng Trị tổ chức trọng thể lễ truy điệu và an táng 13 liệt sĩ tại ngôi mộ chung ở cửa hang.
 
 ## Bài học về tinh thần cống hiến và giá trị của hòa bình qua sự hy sinh của các anh hùng liệt sĩ tại Hang Tám Cô là gì?
-- Câu chuyện Hang Tám Cô dạy em điều gì về giá trị của hòa bình?
+- Câu chuyện Hang Tám Cô dạy chúng ta điều gì về giá trị của hòa bình?
 - ý nghĩa của Hang Tám Cô
-- em học được gì từ câu chuyện Hang Tám Cô
-Các anh chị hy sinh khi còn rất trẻ, trong lúc giữ tuyến đường cho miền Nam. Tài liệu gọi đây là “khúc tráng ca bất tử về lòng quả cảm và sự hy sinh oanh liệt của tuổi trẻ Việt Nam”. Câu chuyện nhắc em hai điều: hòa bình hôm nay phải đánh đổi bằng tuổi thanh xuân của nhiều người, và đạo lý “Uống nước nhớ nguồn”. Em thử viết thêm cảm nghĩ của riêng mình nhé.
+- mình học được gì từ câu chuyện Hang Tám Cô
+Các anh chị hy sinh khi còn rất trẻ, trong lúc giữ tuyến đường cho miền Nam. Tài liệu gọi đây là “khúc tráng ca bất tử về lòng quả cảm và sự hy sinh oanh liệt của tuổi trẻ Việt Nam”. Câu chuyện nhắc chúng ta hai điều: hòa bình hôm nay phải đánh đổi bằng tuổi thanh xuân của nhiều người, và đạo lý “Uống nước nhớ nguồn”. Bạn thử viết thêm cảm nghĩ của riêng mình nhé.
 
 ## Đường 20 Quyết Thắng dài bao nhiêu km? Khởi công và thông xe vào những ngày nào của năm 1966?
 - đường 20 dài bao nhiêu
@@ -304,7 +304,7 @@ Các anh chị hy sinh khi còn rất trẻ, trong lúc giữ tuyến đường 
 - Hang Tám Cô nằm ở đâu
 - địa chỉ Hang Tám Cô
 - Hang Tám Cô ở xã nào
-Hang ở Km 16+500 trên Đường 20 Quyết Thắng, xã Thượng Trạch, tỉnh Quảng Trị, thuộc vùng lõi Vườn quốc gia Phong Nha – Kẻ Bàng. Em bấm “Xem trên bản đồ” ở mục này để xem vị trí và chỉ đường.
+Hang ở Km 16+500 trên Đường 20 Quyết Thắng, xã Thượng Trạch, tỉnh Quảng Trị, thuộc vùng lõi Vườn quốc gia Phong Nha – Kẻ Bàng. Bạn bấm “Xem trên bản đồ” ở mục này để xem vị trí và chỉ đường.
 
 ## 13 liệt sĩ hy sinh tại Hang Tám Cô gồm những lực lượng nào? Mỗi lực lượng có bao nhiêu người?
 - có bao nhiêu người hy sinh ở Hang Tám Cô
@@ -334,11 +334,11 @@ Năm 2009, tập thể liệt sĩ được phong tặng danh hiệu Anh hùng L�
 - tên các liệt sĩ Hang Tám Cô
 - tám cô gồm những ai
 - có phải chỉ có tám cô gái hy sinh không
-Tài liệu của triển lãm chưa giải thích nguồn gốc tên gọi và chưa ghi tên từng liệt sĩ. Điều tài liệu ghi rõ là có 13 người hy sinh, không phải tám: 8 thanh niên xung phong và 5 chiến sĩ pháo binh. Em có thể hỏi thầy cô hoặc Ban quản lý di tích để biết thêm.
+Tài liệu của triển lãm chưa giải thích nguồn gốc tên gọi và chưa ghi tên từng liệt sĩ. Điều tài liệu ghi rõ là có 13 người hy sinh, không phải tám: 8 thanh niên xung phong và 5 chiến sĩ pháo binh. Bạn có thể hỏi thầy cô hoặc Ban quản lý di tích để biết thêm.
 
-## Em nên chú ý điều gì khi tham quan Hang Tám Cô?
+## Mình nên chú ý điều gì khi tham quan Hang Tám Cô?
 - đến Hang Tám Cô nên làm gì
-Đây là nơi an nghỉ: 13 liệt sĩ được an táng tại ngôi mộ chung ngay cửa hang, nên em giữ trang nghiêm, đi nhẹ, nói khẽ. Hang nằm trong vùng lõi Vườn quốc gia Phong Nha – Kẻ Bàng, trên Đường 20 Quyết Thắng. Giờ mở cửa và quy định vào vườn quốc gia thì tài liệu chưa ghi, em hỏi trước Ban quản lý nhé.
+Đây là nơi an nghỉ: 13 liệt sĩ được an táng tại ngôi mộ chung ngay cửa hang, nên bạn giữ trang nghiêm, đi nhẹ, nói khẽ. Hang nằm trong vùng lõi Vườn quốc gia Phong Nha – Kẻ Bàng, trên Đường 20 Quyết Thắng. Giờ mở cửa và quy định vào vườn quốc gia thì tài liệu chưa ghi, bạn hỏi trước Ban quản lý nhé.
 
 # duong-truong-son
 
@@ -412,9 +412,9 @@ Di tích được xếp hạng theo Quyết định số 2383/QĐ-TTg ngày 09/1
 - đường Trường Sơn đi qua mấy tỉnh
 Hệ thống đường trải qua 11 tỉnh thành, từ Nghệ An đến Bình Phước. Ở Quảng Trị, đường đi qua nhiều xã như Thượng Trạch, Phong Nha, Trường Sơn, Bến Quan, Cồn Tiên, Cam Lộ, Đakrông, Tà Rụt, A Dơi, Lao Bảo, Khe Sanh, Hướng Phùng, Hướng Lập. Vì vậy di tích không có một địa chỉ duy nhất.
 
-## Em nên chú ý điều gì khi tham quan Hệ thống Đường Trường Sơn – Đường Hồ Chí Minh?
+## Mình nên chú ý điều gì khi tham quan Hệ thống Đường Trường Sơn – Đường Hồ Chí Minh?
 - đến đường Trường Sơn nên xem gì
-Di tích trải qua nhiều nơi, nên em chọn một điểm cụ thể để tìm hiểu. Nghĩa trang Liệt sĩ Quốc gia Trường Sơn ở Gio Linh là nơi an nghỉ của hơn 10.000 liệt sĩ, em giữ trang nghiêm khi đến viếng. Trước khi đi, em xem mục Bản đồ để biết vị trí; giờ mở cửa thì tài liệu chưa ghi.
+Di tích trải qua nhiều nơi, nên bạn chọn một điểm cụ thể để tìm hiểu. Nghĩa trang Liệt sĩ Quốc gia Trường Sơn ở Gio Linh là nơi an nghỉ của hơn 10.000 liệt sĩ, bạn giữ trang nghiêm khi đến viếng. Trước khi đi, bạn xem mục Bản đồ để biết vị trí; giờ mở cửa thì tài liệu chưa ghi.
 
 # thanh-co
 
@@ -441,7 +441,7 @@ Cuộc chiến đấu diễn ra trong 81 ngày đêm, từ ngày 28/6/1972 đế
 - Vì sao nói 81 ngày đêm góp phần buộc Mỹ ký Hiệp định Paris?
 - 81 ngày đêm ảnh hưởng thế nào đến Hiệp định Paris
 - ý nghĩa của cuộc chiến đấu bảo vệ Thành cổ
-Trong lúc hai bên đàm phán, việc bộ đội ta bám trụ Thành cổ suốt 81 ngày đêm đã góp phần làm thay đổi cục diện chiến trường. Cùng các thắng lợi khác, cuộc chiến đấu này góp phần buộc Mỹ ký Hiệp định Paris năm 1973, chấm dứt chiến tranh, lập lại hòa bình ở Việt Nam. Khi làm bài, em nêu bối cảnh trước, rồi đến tác động trên chiến trường và trên bàn đàm phán.
+Trong lúc hai bên đàm phán, việc bộ đội ta bám trụ Thành cổ suốt 81 ngày đêm đã góp phần làm thay đổi cục diện chiến trường. Cùng các thắng lợi khác, cuộc chiến đấu này góp phần buộc Mỹ ký Hiệp định Paris năm 1973, chấm dứt chiến tranh, lập lại hòa bình ở Việt Nam. Khi làm bài, bạn nêu bối cảnh trước, rồi đến tác động trên chiến trường và trên bàn đàm phán.
 
 ## Đài tưởng niệm trung tâm Thành cổ Quảng Trị mang nét kiến trúc tâm linh đặc sắc nào và biểu tượng cho điều gì?
 - Đài tưởng niệm trung tâm Thành cổ có ý nghĩa gì?
@@ -482,11 +482,11 @@ Khẩu hiệu thể hiện ý chí quật cường, quyết giữ thành đến 
 ## Thành cổ Quảng Trị nằm ở đâu?
 - địa chỉ Thành cổ
 - Thành cổ ở phường nào
-Thành cổ nằm ở trung tâm phường Quảng Trị, bên bờ sông Thạch Hãn, tỉnh Quảng Trị. Em bấm “Xem trên bản đồ” ở mục này để xem vị trí và chỉ đường.
+Thành cổ nằm ở trung tâm phường Quảng Trị, bên bờ sông Thạch Hãn, tỉnh Quảng Trị. Bạn bấm “Xem trên bản đồ” ở mục này để xem vị trí và chỉ đường.
 
-## Em nên chú ý điều gì khi tham quan Thành cổ Quảng Trị?
+## Mình nên chú ý điều gì khi tham quan Thành cổ Quảng Trị?
 - đến Thành cổ nên xem gì
-Thành cổ là ngôi mộ chung của hàng nghìn liệt sĩ, nên em đi nhẹ, nói khẽ và ăn mặc trang nghiêm. Em nên xem đài tưởng niệm trung tâm thiết kế theo âm dương bát quái, tường thành và hào nước. Nếu đi vào dịp 27/7, em có thể dự lễ thắp nến và thả hoa đăng trên sông Thạch Hãn. Giờ mở cửa thì tài liệu chưa ghi.
+Thành cổ là ngôi mộ chung của hàng nghìn liệt sĩ, nên bạn đi nhẹ, nói khẽ và ăn mặc trang nghiêm. Bạn nên xem đài tưởng niệm trung tâm thiết kế theo âm dương bát quái, tường thành và hào nước. Nếu đi vào dịp 27/7, bạn có thể dự lễ thắp nến và thả hoa đăng trên sông Thạch Hãn. Giờ mở cửa thì tài liệu chưa ghi.
 
 # hien-luong
 
@@ -510,7 +510,7 @@ Cuộc chiến âm thanh: giàn 33 loa phóng thanh bờ Bắc phát đi tiếng
 
 ## Cụm tượng đài “Khát vọng thống nhất” ở bờ Nam sông Bến Hải mang hình tượng kiến trúc gì và thể hiện ý nghĩa tư tưởng nào?
 - tượng đài khát vọng thống nhất
-Tài liệu của triển lãm chưa mô tả cụm tượng đài này. Điều tài liệu ghi là khu di tích Hiền Lương – Bến Hải là biểu tượng cho nỗi đau chia cắt và khát vọng thống nhất non sông của dân tộc. Để trả lời phần hình tượng kiến trúc, em hỏi thầy cô hoặc tra tài liệu của Ban quản lý di tích nhé.
+Tài liệu của triển lãm chưa mô tả cụm tượng đài này. Điều tài liệu ghi là khu di tích Hiền Lương – Bến Hải là biểu tượng cho nỗi đau chia cắt và khát vọng thống nhất non sông của dân tộc. Để trả lời phần hình tượng kiến trúc, bạn hỏi thầy cô hoặc tra tài liệu của Ban quản lý di tích nhé.
 
 ## Ý nghĩa của Lễ hội Thống nhất non sông được tổ chức hằng năm tại Khu di tích Đôi bờ Hiền Lương – Bến Hải là gì?
 - Lễ hội Thống nhất non sông có ý nghĩa gì?
@@ -544,7 +544,7 @@ Cầu bắc qua sông Bến Hải, đúng giới tuyến chia đôi đất nư�
 ## Cầu Hiền Lương sơn màu gì?
 - cầu Hiền Lương sơn hai màu
 - vì sao cầu Hiền Lương có hai màu
-Tài liệu của triển lãm chưa đề cập màu sơn của cầu. Tài liệu có nói về “cuộc chiến màu cờ” ở hai bờ: cột cờ bờ Bắc được nâng từ 12 m lên 34,5 m, với lá cờ rộng 108 m². Chuyện màu sơn cầu, em hỏi thầy cô hoặc Ban quản lý di tích nhé.
+Tài liệu của triển lãm chưa đề cập màu sơn của cầu. Tài liệu có nói về “cuộc chiến màu cờ” ở hai bờ: cột cờ bờ Bắc được nâng từ 12 m lên 34,5 m, với lá cờ rộng 108 m². Chuyện màu sơn cầu, bạn hỏi thầy cô hoặc Ban quản lý di tích nhé.
 
 ## Khu di tích Đôi bờ Hiền Lương – Bến Hải nằm ở xã nào? Di tích được xếp hạng theo quyết định nào?
 - cầu Hiền Lương ở đâu
@@ -553,9 +553,9 @@ Tài liệu của triển lãm chưa đề cập màu sơn của cầu. Tài li�
 - Hiền Lương được công nhận di tích năm nào
 Khu trung tâm nằm ở cầu Hiền Lương, xã Bến Hải, tỉnh Quảng Trị. Di tích được xếp hạng quốc gia đặc biệt theo Quyết định số 2383/QĐ-TTg ngày 09/12/2013, vì là biểu tượng cho nỗi đau chia cắt và khát vọng thống nhất non sông.
 
-## Em nên chú ý điều gì khi tham quan Đôi bờ Hiền Lương – Bến Hải?
+## Mình nên chú ý điều gì khi tham quan Đôi bờ Hiền Lương – Bến Hải?
 - đến cầu Hiền Lương nên xem gì
-Em nên đi bộ qua cầu Hiền Lương, xem cột cờ và tìm hiểu giàn loa phóng thanh, rồi thử hình dung hai bờ sông gần nhau mà 21 năm không thể qua lại. Nếu đi dịp 30/4, em có thể dự Lễ hội Thống nhất non sông. Giờ mở cửa thì tài liệu chưa ghi, em hỏi Ban quản lý di tích.
+Bạn nên đi bộ qua cầu Hiền Lương, xem cột cờ và tìm hiểu giàn loa phóng thanh, rồi thử hình dung hai bờ sông gần nhau mà 21 năm không thể qua lại. Nếu đi dịp 30/4, bạn có thể dự Lễ hội Thống nhất non sông. Giờ mở cửa thì tài liệu chưa ghi, bạn hỏi Ban quản lý di tích.
 
 # vinh-moc
 
@@ -633,8 +633,8 @@ Người dân sống ở tầng 2, sâu 18 m, đây cũng là nơi họp của �
 ## Địa đạo Vịnh Mốc nằm ở đâu?
 - địa chỉ địa đạo Vịnh Mốc
 - Vịnh Mốc ở xã nào
-Địa đạo nằm ở xã Cửa Tùng, tỉnh Quảng Trị. Em bấm “Xem trên bản đồ” ở mục này để xem vị trí và chỉ đường.
+Địa đạo nằm ở xã Cửa Tùng, tỉnh Quảng Trị. Bạn bấm “Xem trên bản đồ” ở mục này để xem vị trí và chỉ đường.
 
-## Em nên chú ý điều gì khi tham quan Địa đạo Vịnh Mốc và hệ thống làng hầm Vĩnh Linh?
+## Mình nên chú ý điều gì khi tham quan Địa đạo Vịnh Mốc và hệ thống làng hầm Vĩnh Linh?
 - đến địa đạo Vịnh Mốc nên xem gì
-Em nên đi lần lượt các tầng để thấy mỗi tầng một chức năng: tầng 1 chiến đấu, tầng 2 sinh hoạt, tầng 3 làm kho. Đừng bỏ qua căn hầm hộ sinh, nơi 17 em bé chào đời. Đường hầm nằm sâu tới 22–23 m dưới đất nên em đi theo đoàn và nghe hướng dẫn tại chỗ. Giờ mở cửa thì tài liệu chưa ghi.
+Bạn nên đi lần lượt các tầng để thấy mỗi tầng một chức năng: tầng 1 chiến đấu, tầng 2 sinh hoạt, tầng 3 làm kho. Đừng bỏ qua căn hầm hộ sinh, nơi 17 em bé chào đời. Đường hầm nằm sâu tới 22–23 m dưới đất nên bạn đi theo đoàn và nghe hướng dẫn tại chỗ. Giờ mở cửa thì tài liệu chưa ghi.
