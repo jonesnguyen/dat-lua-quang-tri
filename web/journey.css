@@ -432,7 +432,8 @@ body.jr-playing .dl-chat-fab { display: none; }
 .jr-board tbody th { font-weight: 600; }
 .jr-board-sub { display: block; margin-top: .1rem; color: var(--smoke); font-size: .8rem; font-weight: 400; }
 .jr-board-students td:nth-child(3) { white-space: nowrap; }
-.jr-board td.jr-board-when { white-space: nowrap; color: var(--smoke); font-size: .88rem; }
+.jr-board td.jr-board-when { white-space: nowrap; }
+.jr-board-rule { max-width: 56rem; margin: 0 0 .6rem; }
 .jr-board .jr-board-when-sub { display: none; } /* thời gian hoàn thành dưới tên: chỉ hiện khi màn hình hẹp */
 .jr-board-gap td { padding: .1rem; color: var(--smoke); text-align: center !important; }
 .jr-board em { margin-left: .3rem; padding: .1rem .5rem; border-radius: 999px; background: var(--gold-2); color: var(--night); font-size: .75rem; font-style: normal; font-weight: 700; }

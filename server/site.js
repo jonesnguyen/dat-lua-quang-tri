@@ -98,7 +98,8 @@ export function readJourneySites(dir = path.join(ROOT, "assets", "data", "hanh-t
 export function journeyLimits(sites = readJourneySites()) {
   const points = (s) => s.mystery.clues.length * 10 + 30 // manh mối, giải mã đúng ngay lần đầu
     + s.quiz.level1.length * 15 + 80 + s.quiz.level3.length * 30; // ba cấp thử thách
-  return { stamps: sites.length, stars: sites.length * 3, points: sites.reduce((sum, s) => sum + points(s), 0) };
+  // seconds: thời gian làm bài gửi lên nhiều nhất (MAX_SECONDS ở web/journey-store.js)
+  return { stamps: sites.length, stars: sites.length * 3, points: sites.reduce((sum, s) => sum + points(s), 0), seconds: 7 * 24 * 3600 };
 }
 
 /** Câu trắc nghiệm trong Hành trình khám phá lịch sử (cấp 1, cấp 3 và câu bí ẩn) để đưa vào ngân hàng câu hỏi */

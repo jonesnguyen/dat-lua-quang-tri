@@ -55,7 +55,46 @@ test("chơi hoàn hảo cả bảy di tích được đúng mức điểm tối 
     J.checkStamp(s.id);
   }
   const { points, stars, stamps } = J.totals();
-  assert.deepEqual({ points, stars, stamps }, { ...max });
+  assert.deepEqual({ points, stars, stamps }, { points: max.points, stars: max.stars, stamps: max.stamps });
+});
+
+test("thời gian làm bài: mỗi cấp lấy lần điểm cao nhất, bằng điểm mà nhanh hơn thì lấy thời gian mới; bản cũ chưa đo thì null", () => {
+  const { J, storage } = openStore();
+  assert.equal(J.totals().seconds, 0, "chưa làm bài thì 0 giây");
+  J.findClue("thanh-co", "a");
+  assert.equal(J.totals().seconds, 0, "tìm manh mối không tính vào thời gian làm bài");
+  let r = J.recordLevel("thanh-co", 1, 60, true, 95_400);
+  assert.deepEqual([r.isRecord, r.faster, J.totals().seconds], [true, false, 95]);
+  r = J.recordLevel("thanh-co", 1, 60, true, 80_000);
+  assert.deepEqual([r.isRecord, r.faster, J.levelState("thanh-co", 1).ms], [false, true, 80_000], "bằng điểm mà nhanh hơn thì lấy thời gian mới");
+  r = J.recordLevel("thanh-co", 1, 60, true, 90_000);
+  assert.deepEqual([r.faster, J.levelState("thanh-co", 1).ms], [false, 80_000], "chậm hơn thì giữ");
+  J.recordLevel("thanh-co", 1, 50, true, 10_000);
+  assert.equal(J.levelState("thanh-co", 1).ms, 80_000, "điểm thấp hơn thì giữ");
+  r = J.recordLevel("thanh-co", 1, 70, true, 120_000);
+  assert.deepEqual([r.isRecord, J.levelState("thanh-co", 1).ms], [true, 120_000], "điểm cao hơn thì lấy thời gian của lần ấy, dù chậm hơn");
+  J.recordLevel("thanh-co", 2, 0, false, 30_000);
+  assert.equal(J.totals().seconds, 120, "cấp chưa có điểm không tính");
+  J.recordLevel("vinh-moc", 2, 80, true, 45_600);
+  assert.equal(J.totals().seconds, 166, "cộng các cấp ở mọi di tích");
+  assert.equal(openStore(Object.fromEntries(storage)).J.totals().seconds, 166, "mở lại trang vẫn còn");
+  J.recordLevel("hien-luong", 1, 10, false, 30 * 24 * 3600 * 1000);
+  assert.equal(J.totals().seconds, J.MAX_SECONDS, "quá mức máy chủ nhận thì gửi đúng mức tối đa");
+  assert.equal(J.MAX_SECONDS, max.seconds, "khớp mức tối đa ở máy chủ");
+
+  // Bản cũ: cấp đã có điểm mà chưa đo thời gian thì tổng là null, không coi thiếu là nhanh
+  const level = { best: 60, passed: true, plays: 1, last: 60, at: 1 };
+  const old = { v: 1, sites: { "thanh-co": { seen: {}, clues: {}, mystery: null, levels: { 1: level }, stampAt: null, checkinAt: null } },
+    profile: { name: "", className: "", school: "" }, relaxed: false, board: null, join: null };
+  const o = openStore({ "dlqt-hanh-trinh-v1": JSON.stringify(old) }).J;
+  assert.equal(o.totals().seconds, null);
+  o.recordLevel("thanh-co", 1, 50, true, 30_000);
+  assert.equal(o.totals().seconds, null, "thấp hơn kỷ lục cũ thì vẫn chưa đo được");
+  r = o.recordLevel("thanh-co", 1, 60, true, 70_000);
+  assert.deepEqual([r.faster, o.totals().seconds], [false, 70], "chơi lại bằng kỷ lục cũ thì đo được");
+
+  assert.deepEqual([0, 45, 60, 725, 3725].map((n) => J.duration(n)), ["0 giây", "45 giây", "1 phút 00 giây", "12 phút 05 giây", "1 giờ 02 phút 05 giây"]);
+  assert.deepEqual([null, undefined, NaN].map((n) => J.duration(n)), ["", "", ""]);
 });
 
 test("dấu ấn cần cả giải mã và Cấp 1; huy hiệu lên theo số sao; trả lời sai thì ít điểm hơn", () => {
@@ -90,7 +129,7 @@ test("họ tên, lớp, trường lưu trên máy và tự điền lại; bản 
 test("ghi tên lên Bảng vàng: điểm tăng là máy tự gửi; thầy cô gỡ tên thì thôi gửi; tự gỡ tên được", async () => {
   const calls = [];
   const ok = (body) => ({
-    me: { id: 7, rank: 2, total: 5, points: body.points, stars: body.stars, stamps: body.stamps, hidden: false, classKey: "10a1", schoolKey: "thptdongha",
+    me: { id: 7, rank: 2, total: 5, points: body.points, stars: body.stars, stamps: body.stamps, seconds: body.seconds, hidden: false, classKey: "10a1", schoolKey: "thptdongha",
       reachedAt: "2026-12-18T06:05:10.000Z" },
     students: [], classes: [], schools: [],
   });
@@ -113,7 +152,7 @@ test("ghi tên lên Bảng vàng: điểm tăng là máy tự gửi; thầy cô 
   assert.deepEqual([first.p, first.method], ["/api/bang-vang", "POST"]);
   assert.match(first.body.token, /^[0-9a-f]{64}$/);
   assert.deepEqual({ ...first.body, token: "" },
-    { token: "", name: "Nguyễn Văn An", className: "10A1", school: "THPT Đông Hà", points: 10, stars: 0, stamps: 0 }, "điểm, sao, dấu ấn tự điền");
+    { token: "", name: "Nguyễn Văn An", className: "10A1", school: "THPT Đông Hà", points: 10, stars: 0, stamps: 0, seconds: 0 }, "điểm, sao, dấu ấn, thời gian làm bài tự điền");
   assert.equal(J.board.rank, 2);
   assert.equal(J.board.reachedAt, "2026-12-18T06:05:10.000Z", "nhớ thời gian hoàn thành để hiện hàng của mình khi ngoài top");
 
@@ -129,23 +168,34 @@ test("ghi tên lên Bảng vàng: điểm tăng là máy tự gửi; thầy cô 
   await tick();
   assert.equal(calls.length, 2, "điểm không tăng thì không gửi");
 
+  // Thời gian làm bài: điểm tăng thì gửi kèm; chơi lại bằng điểm mà chậm hơn thì thôi, nhanh hơn thì tự gửi để bảng xếp lại
+  J.recordLevel("thanh-co", 1, 60, true, 90_000);
+  await tick();
+  assert.deepEqual([calls.length, calls[2].body.points, calls[2].body.seconds, J.board.seconds], [3, 90, 90, 90]);
+  J.recordLevel("thanh-co", 1, 60, true, 95_000);
+  await tick();
+  assert.equal(calls.length, 3, "bằng điểm mà chậm hơn thì không gửi");
+  J.recordLevel("thanh-co", 1, 60, true, 70_000);
+  await tick();
+  assert.deepEqual([calls.length, calls[3].body.points, calls[3].body.seconds, J.board.seconds], [4, 90, 70, 70], "bằng điểm mà nhanh hơn thì tự gửi");
+
   // Thầy cô đã gỡ tên: thôi tự gửi
   reply = () => Object.assign(new Error("Thầy cô đã gỡ tên của máy này khỏi Bảng vàng."), { status: 410 });
   J.findClue("thanh-co", "d");
   await tick();
-  assert.equal(calls.length, 3);
+  assert.equal(calls.length, 5);
   assert.equal(J.board, null);
   assert.ok(events.some((e) => e.type === "dlqt:board" && e.detail.removed));
   J.findClue("thanh-co", "e");
   await tick();
-  assert.equal(calls.length, 3);
+  assert.equal(calls.length, 5);
 
   // Ghi tên lại thì dùng chuỗi mới; tự gỡ tên
   reply = (method, body) => (method === "DELETE" ? { ok: true, students: [], classes: [], schools: [] } : ok(body));
   await J.joinBoard();
-  assert.notEqual(calls[3].body.token, first.body.token);
+  assert.notEqual(calls[5].body.token, first.body.token);
   await J.leaveBoard();
-  assert.deepEqual([calls[4].method, calls[4].body], ["DELETE", { token: calls[3].body.token }]);
+  assert.deepEqual([calls[6].method, calls[6].body], ["DELETE", { token: calls[5].body.token }]);
   assert.equal(J.board, null);
 });
 
@@ -304,8 +354,9 @@ test("Bảng vàng: tự ghi họ tên, lớp, trường; xếp hạng cá nhân
   };
   const teacher = (method, p, body) => call(method, `/teacher${p}`, body, "mat-khau-thu");
   const tok = (n) => crypto.createHash("sha256").update(`may-${n}`).digest("hex"); // chuỗi ngẫu nhiên của từng máy
-  const join = (n, name, className, school, points, stars = 3, stamps = 1) =>
-    call("POST", "/bang-vang", { token: tok(n), name, className, school, points, stars, stamps });
+  // seconds: thời gian làm bài; bỏ trống như máy chơi từ bản cũ (chưa đo)
+  const join = (n, name, className, school, points, stars = 3, stamps = 1, seconds = undefined) =>
+    call("POST", "/bang-vang", { token: tok(n), name, className, school, points, stars, stamps, seconds });
 
   const early = await call("GET", "/bang-vang");
   assert.equal(early.status, 503, "chưa tạo bảng thì báo rõ, không phải lỗi 500");
@@ -328,7 +379,8 @@ test("Bảng vàng: tự ghi họ tên, lớp, trường; xếp hạng cá nhân
   const good = { token: tok(0), name: "Nguyễn Văn An", className: "10A1", school: "THPT Đông Hà", points: 10, stars: 0, stamps: 0 };
   const bad = [[{ name: "A" }, /họ và tên/], [{ name: "12345" }, /họ và tên/], [{ name: undefined }, /họ và tên/],
     [{ className: "" }, /lớp/], [{ className: "Lớp" }, /lớp/], [{ school: "X" }, /trường/], [{ token: "abc" }, /Dữ liệu/],
-    [{ points: max.points + 1 }, /Dữ liệu/], [{ points: 10.5 }, /Dữ liệu/], [{ stars: max.stars + 1 }, /Dữ liệu/], [{ stamps: -1 }, /Dữ liệu/]];
+    [{ points: max.points + 1 }, /Dữ liệu/], [{ points: 10.5 }, /Dữ liệu/], [{ stars: max.stars + 1 }, /Dữ liệu/], [{ stamps: -1 }, /Dữ liệu/],
+    [{ seconds: -1 }, /Dữ liệu/], [{ seconds: 1.5 }, /Dữ liệu/], [{ seconds: "60" }, /Dữ liệu/], [{ seconds: max.seconds + 1 }, /Dữ liệu/]];
   for (const [change, msg] of bad) {
     const r = await call("POST", "/bang-vang", { ...good, ...change });
     assert.equal(r.status, 400, JSON.stringify(change));
@@ -341,29 +393,47 @@ test("Bảng vàng: tự ghi họ tên, lớp, trường; xếp hạng cá nhân
   assert.deepEqual([r.body.me.name, r.body.me.rank, r.body.students.length], ["Nguyễn Văn An", null, 0]);
   const anId = r.body.me.id;
 
-  // Máy tự gửi điểm: cùng một dòng, giữ mức cao nhất; sửa họ tên thì bảng đổi theo
+  // Máy tự gửi điểm: cùng một dòng, giữ mức cao nhất; sửa họ tên thì bảng đổi theo. Máy chơi từ bản cũ không gửi thời gian làm bài: null
   r = await join(1, "Nguyễn Văn Ân", "10A1", "THPT Đông Hà", 200);
   const { reachedAt: anAt, ...anMe } = r.body.me;
   assert.deepEqual(anMe, { id: anId, name: "Nguyễn Văn Ân", className: "10A1", school: "THPT Đông Hà", classKey: "10a1", schoolKey: "thptdongha",
-    points: 200, stars: 3, stamps: 1, hidden: false, rank: 1, total: 1 });
+    points: 200, stars: 3, stamps: 1, seconds: null, hidden: false, rank: 1, total: 1 });
   const savedAt = (await pool.query("SELECT updated_at FROM honor_board WHERE id = $1", [anId])).rows[0].updated_at;
   assert.equal(anAt, savedAt.toISOString(), "thời gian hoàn thành là lúc đạt mức điểm này");
-  r = await join(1, "Nguyễn Văn Ân", "10A1", "THPT Đông Hà", 120, 2, 1);
+  r = await join(1, "Nguyễn Văn Ân", "10A1", "THPT Đông Hà", 120, 2, 1, 30);
   assert.equal(r.body.me.points, 200, "điểm thấp hơn không ghi đè");
-  assert.equal(r.body.me.reachedAt, anAt, "gửi lại điểm thấp hơn thì giữ thời gian hoàn thành cũ");
+  assert.deepEqual([r.body.me.seconds, r.body.me.reachedAt], [null, anAt], "điểm thấp hơn thì giữ thời gian làm bài và lúc đạt cũ");
 
   // Nhiều bạn, nhiều lớp, nhiều trường: viết khác nhau vẫn gom đúng lớp, đúng trường
-  await join(2, "Trần Thị Bình", "lớp 10a1", "Trường THPT Đông Hà", 900, 12, 4);
-  await join(3, "Lê Văn Cường", "11B2", "Trung học phổ thông Đông Hà", 200);
-  r = await join(4, "Phạm Thị Dung", "10A1", "THCS Đông Hà", 50, 1, 0);
-  assert.deepEqual(r.body.students.map((s) => [s.name, s.points]),
-    [["Trần Thị Bình", 900], ["Nguyễn Văn Ân", 200], ["Lê Văn Cường", 200], ["Phạm Thị Dung", 50]], "bằng điểm và sao thì ai đạt trước đứng trên");
+  await join(2, "Trần Thị Bình", "lớp 10a1", "Trường THPT Đông Hà", 900, 12, 4, 600);
+  await join(3, "Lê Văn Cường", "11B2", "Trung học phổ thông Đông Hà", 200, 3, 1, 250);
+  r = await join(4, "Phạm Thị Dung", "10A1", "THCS Đông Hà", 50, 1, 0, 40);
+  const order = (b) => b.students.map((x) => [x.name, x.points, x.seconds]);
+  assert.deepEqual(order(r.body), [["Trần Thị Bình", 900, 600], ["Lê Văn Cường", 200, 250], ["Nguyễn Văn Ân", 200, null], ["Phạm Thị Dung", 50, 40]],
+    "bằng điểm: bạn đã đo thời gian làm bài đứng trước bạn chưa đo");
   const at = Object.fromEntries(r.body.students.map((s) => [s.name, s.reachedAt]));
   assert.ok(Object.values(at).every((t) => !Number.isNaN(Date.parse(t))), "bảng công khai có thời gian hoàn thành của từng bạn");
   assert.equal(at["Nguyễn Văn Ân"], anAt);
-  assert.ok(Date.parse(at["Nguyễn Văn Ân"]) <= Date.parse(at["Lê Văn Cường"]), "bằng điểm: bạn hoàn thành trước đứng trên");
   assert.equal(r.body.me.reachedAt, at["Phạm Thị Dung"]);
   assert.equal(r.body.me.rank, 4);
+
+  // Bằng điểm thì ai làm bài nhanh hơn đứng trên; chậm hơn hay điểm thấp hơn thì không đổi gì; vẫn bằng thì ai đạt trước
+  r = await join(1, "Nguyễn Văn Ân", "10A1", "THPT Đông Hà", 200, 3, 1, 300);
+  assert.deepEqual([r.body.me.seconds, r.body.me.rank], [300, 3], "lần đầu đo được: lấy thời gian, vẫn sau bạn nhanh hơn");
+  assert.ok(Date.parse(r.body.me.reachedAt) > Date.parse(anAt), "lúc đạt đổi theo thời gian mới");
+  r = await join(1, "Nguyễn Văn Ân", "10A1", "THPT Đông Hà", 200, 3, 1, 240);
+  assert.deepEqual(order(r.body).slice(0, 3), [["Trần Thị Bình", 900, 600], ["Nguyễn Văn Ân", 200, 240], ["Lê Văn Cường", 200, 250]],
+    "bằng điểm thì ai làm bài nhanh hơn đứng trên");
+  const anFast = r.body.me.reachedAt;
+  r = await join(1, "Nguyễn Văn Ân", "10A1", "THPT Đông Hà", 200, 3, 1, 260);
+  assert.deepEqual([r.body.me.seconds, r.body.me.reachedAt], [240, anFast], "bằng điểm mà chậm hơn thì giữ");
+  r = await join(1, "Nguyễn Văn Ân", "10A1", "THPT Đông Hà", 190, 3, 1, 100);
+  assert.deepEqual([r.body.me.points, r.body.me.seconds, r.body.me.reachedAt], [200, 240, anFast], "điểm thấp hơn thì giữ cả điểm và thời gian");
+  r = await join(1, "Nguyễn Văn Ân", "10A1", "THPT Đông Hà", 200, 3, 1);
+  assert.deepEqual([r.body.me.seconds, r.body.me.reachedAt], [240, anFast], "bằng điểm mà không gửi thời gian (trang cũ còn mở) thì giữ");
+  r = await join(3, "Lê Văn Cường", "11B2", "Trung học phổ thông Đông Hà", 200, 3, 1, 240);
+  assert.deepEqual(order(r.body).slice(1, 3).map(([n]) => n), ["Nguyễn Văn Ân", "Lê Văn Cường"], "bằng điểm, bằng thời gian thì ai đạt trước đứng trên");
+  assert.equal(r.body.me.rank, 3);
   assert.deepEqual(r.body.classes.map((c) => [c.schoolKey, c.classKey, c.students, c.points]),
     [["thptdongha", "10a1", 2, 1100], ["thptdongha", "11b2", 1, 200], ["thcsdongha", "10a1", 1, 50]]);
   assert.deepEqual(r.body.schools.map((s) => [s.schoolKey, s.classes, s.students, s.points]), [["thptdongha", 2, 3, 1300], ["thcsdongha", 1, 1, 50]]);
@@ -380,6 +450,8 @@ test("Bảng vàng: tự ghi họ tên, lớp, trường; xếp hạng cá nhân
   const list = (await teacher("GET", "/bang-vang")).body.entries;
   assert.equal(list.length, 5);
   assert.ok(list.every((e) => !("token_hash" in e)), "trang giáo viên cũng không thấy chuỗi của máy");
+  assert.deepEqual(list.slice(0, 3).map((e) => [e.name, e.points, e.seconds]),
+    [["Trần Thị Bình", 900, 600], ["Đéo Ai Bằng", 300, null], ["Nguyễn Văn Ân", 200, 240]], "trang giáo viên xếp như bảng công khai, có thời gian làm bài");
   const idOf = (name) => list.find((e) => e.name === name).id;
   assert.equal((await teacher("PATCH", `/bang-vang/${idOf("Trần Thị Bình")}`, { hidden: true })).status, 200);
   r = await join(2, "Trần Thị Bình", "10A1", "THPT Đông Hà", 1000, 12, 4);
@@ -397,8 +469,8 @@ test("Bảng vàng: tự ghi họ tên, lớp, trường; xếp hạng cá nhân
   r = await join(4, "Phạm Thị Dung", "10A1", "THCS Đông Hà", 60, 1, 0);
   assert.equal(r.status, 410);
   assert.match(r.body.error, /gỡ tên/);
-  assert.deepEqual((await pool.query("SELECT name, class_name, school, points FROM honor_board WHERE id = $1", [dung])).rows[0],
-    { name: "", class_name: "", school: "", points: 0 });
+  assert.deepEqual((await pool.query("SELECT name, class_name, school, points, seconds FROM honor_board WHERE id = $1", [dung])).rows[0],
+    { name: "", class_name: "", school: "", points: 0, seconds: null });
   assert.ok(!(await teacher("GET", "/bang-vang")).body.entries.some((e) => e.id === dung));
   for (const p of ["/bang-vang/abc", "/bang-vang/99999999999", "/bang-vang/0"]) {
     assert.equal((await teacher("PATCH", p, { hidden: true })).status, 404, p);

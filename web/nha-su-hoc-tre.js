@@ -8,7 +8,8 @@
   const app = document.getElementById("jr-app");
   const $ = (sel) => app.querySelector(sel);
   const num = (n) => Number(n).toLocaleString("vi-VN");
-  // Thời gian hoàn thành trên Bảng vàng (lúc đạt mức điểm đang có) theo giờ Việt Nam, máy đặt múi giờ nào cũng vậy:
+  // Lúc đạt mức điểm và thời gian làm bài đang có (dòng nhỏ dưới thời gian hoàn thành trên Bảng vàng), theo giờ Việt Nam,
+  // máy đặt múi giờ nào cũng vậy:
   // "13:05, 18/12/2026" (có dấu phẩy: chỉ cách một khoảng trắng thì giờ và ngày dính vào nhau).
   const two = (n) => String(n).padStart(2, "0");
   const when = (iso) => {
@@ -74,7 +75,7 @@
       <div data-marks></div>
       <section class="jr-sec jr-sec-dark" id="bang-vang"><div class="jr-wrap">
         <div class="jr-sec-head"><p class="jr-no">Xếp hạng</p><h2>Bảng vàng tuổi trẻ Quảng Trị</h2>
-          <p>Ghi họ tên, lớp, trường một lần. Từ đó điểm, huy hiệu và dấu ấn của bạn tự cập nhật lên bảng mỗi khi chơi trên máy này.</p></div>
+          <p>Ghi họ tên, lớp, trường một lần. Từ đó điểm, huy hiệu, dấu ấn và thời gian làm bài của bạn tự cập nhật lên bảng mỗi khi chơi trên máy này.</p></div>
         <div class="jr-board-me" id="thong-tin">
           <div class="jr-board-joined" data-board-joined hidden></div>
           <form class="jr-board-form" data-board-form>
@@ -224,7 +225,7 @@
     msg.textContent = text || "";
   }
 
-  // Điểm, huy hiệu, dấu ấn, sao: tự điền từ tiến trình, người học không phải gõ.
+  // Điểm, huy hiệu, dấu ấn, sao, thời gian làm bài: tự điền từ tiến trình, người học không phải gõ.
   function autoHtml() {
     const t = totals();
     const n = index.sites.length;
@@ -232,7 +233,8 @@
     return `<div><dt>Điểm</dt><dd>${num(t.points)}</dd></div>
       <div><dt>Huy hiệu</dt><dd>${badge.index ? esc(badge.name) : "Chưa có"}</dd></div>
       <div><dt>Dấu ấn</dt><dd>${t.stamps}/${n}</dd></div>
-      <div><dt>Sao</dt><dd>${t.stars}/${n * J.LEVELS.length}</dd></div>`;
+      <div><dt>Sao</dt><dd>${t.stars}/${n * J.LEVELS.length}</dd></div>
+      <div><dt>Thời gian làm bài</dt><dd>${t.seconds > 0 ? J.duration(t.seconds) : "—"}</dd></div>`;
   }
 
   function joinedHtml(me) {
@@ -243,7 +245,7 @@
     return `<p class="jr-board-who"><strong>${esc(p.name)}</strong><span>${esc(whoLine(p))}</span></p>
       <p class="jr-board-rank">${status}</p>
       <dl class="jr-board-auto">${autoHtml()}</dl>
-      <p class="jr-small">Điểm, huy hiệu và dấu ấn tự cập nhật lên bảng mỗi khi bạn chơi trên máy này.</p>
+      <p class="jr-small">Điểm, huy hiệu, dấu ấn và thời gian làm bài tự cập nhật lên bảng mỗi khi bạn chơi trên máy này.</p>
       <div class="jr-actions">
         <button type="button" class="jr-btn jr-btn-line jr-btn-sm" data-board-edit>Sửa họ tên, lớp, trường</button>
         <button type="button" class="jr-btn jr-btn-line jr-btn-sm" data-board-leave>Gỡ tên khỏi Bảng vàng</button>
@@ -399,25 +401,29 @@
     const place = (rank) => `<td><span class="jr-place${rank <= 3 ? ` is-top${rank}` : ""}">${num(rank)}</span></td>`;
     const mine = (on, label) => (on ? ` <em>${label}</em>` : "");
     const sub = (text) => `<span class="jr-board-sub">${esc(text)}</span>`;
-    // Thời gian hoàn thành: cột riêng ở cuối; màn hình hẹp thì thành dòng nhỏ dưới tên (CSS chọn một trong hai).
+    // Thời gian hoàn thành: thời gian làm bài (bằng điểm thì ai nhanh hơn đứng trên), dòng nhỏ bên dưới là lúc đạt.
+    // Cột riêng ở cuối; màn hình hẹp thì thành dòng nhỏ dưới tên (CSS chọn một trong hai).
     const studentRow = (r, rank, isMe) => {
       const badge = J.badge(r.stars);
+      const took = r.seconds > 0 ? J.duration(r.seconds) : ""; // 0: chưa làm cấp thử thách nào; null: máy chơi từ bản cũ, chưa đo
       const at = when(r.reachedAt);
       return `<tr${isMe ? ' class="is-mine"' : ""}>${place(rank)}
-        <th scope="row">${esc(r.name)}${mine(isMe, "Bạn")}${sub(`${classLabel(r.className)} · ${r.school}`)}${at ? `<span class="jr-board-sub jr-board-when-sub">Hoàn thành lúc ${at}</span>` : ""}</th>
+        <th scope="row">${esc(r.name)}${mine(isMe, "Bạn")}${sub(`${classLabel(r.className)} · ${r.school}`)}${took ? `<span class="jr-board-sub jr-board-when-sub">Hoàn thành trong ${took}</span>` : ""}</th>
         <td>${badge.index ? esc(badge.name) : "—"}${sub(`${num(r.stars)} sao`)}</td>
         <td class="jr-hide-s">${num(r.stamps)}</td>
         <td><strong>${num(r.points)}</strong></td>
-        <td class="jr-board-when">${at || "—"}</td></tr>`;
+        <td class="jr-board-when">${took || "—"}${at ? `<span class="jr-board-sub">lúc ${at}</span>` : ""}</td></tr>`;
     };
     let body = rows.map((r, i) => studentRow(r, i + 1, me?.id === r.id)).join("");
     // Ngoài top: thêm hàng của mình ở cuối, đúng hạng.
     if (me?.rank > rows.length && !rows.some((r) => r.id === me.id)) {
       const p = J.profile;
       body += '<tr class="jr-board-gap" aria-hidden="true"><td colspan="6">⋯</td></tr>'
-        + studentRow({ name: p.name, className: p.className, school: p.school, points: me.points, stars: me.stars, stamps: me.stamps, reachedAt: me.reachedAt }, me.rank, true);
+        + studentRow({ name: p.name, className: p.className, school: p.school, points: me.points, stars: me.stars, stamps: me.stamps, seconds: me.seconds, reachedAt: me.reachedAt }, me.rank, true);
     }
-    $("[data-board-list]").innerHTML = `<table class="jr-board jr-board-students">
+    $("[data-board-list]").innerHTML = `<p class="jr-small jr-board-rule">Xếp theo điểm. Bằng điểm thì ai làm bài nhanh hơn đứng trên
+      (thời gian làm bài: cộng các cấp thử thách, mỗi cấp lấy lần điểm cao nhất, không tính lúc đọc giải thích).</p>
+      <table class="jr-board jr-board-students">
       <caption class="sr-only">Bảng vàng tuổi trẻ Quảng Trị</caption>
       <thead><tr><th scope="col">Hạng</th><th scope="col">Học sinh</th><th scope="col">Huy hiệu</th><th scope="col" class="jr-hide-s">Dấu ấn</th><th scope="col">Điểm</th><th scope="col" class="jr-board-when">Thời gian hoàn thành</th></tr></thead>
       <tbody>${body}</tbody></table>`;

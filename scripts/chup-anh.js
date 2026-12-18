@@ -210,13 +210,14 @@ try {
   // 2. Chơi xong 3 di tích (ghi thẳng vào tiến trình trên máy, như khi chơi đủ các chặng) và ghi họ tên
   await evaluate(`(async () => {
     const J = window.DLQT_JOURNEY;
-    for (const id of ${JSON.stringify(SITES)}) {
+    for (const [k, id] of ${JSON.stringify(SITES)}.entries()) {
       const s = await J.site(id);
       s.mystery.clues.forEach((c) => J.findClue(id, c.id));
       J.answerMystery(id, true);
-      J.recordLevel(id, 1, s.quiz.level1.length * 15, true);
-      J.recordLevel(id, 2, 80, true);
-      J.recordLevel(id, 3, s.quiz.level3.length * 30, true);
+      // thời gian làm bài từng cấp (ms), như khi chơi thật
+      J.recordLevel(id, 1, s.quiz.level1.length * 15, true, 62000 + k * 3100);
+      J.recordLevel(id, 2, 80, true, 95000 + k * 5200);
+      J.recordLevel(id, 3, s.quiz.level3.length * 30, true, 118000 + k * 7300);
       J.checkStamp(id);
     }
     J.setProfile(${JSON.stringify(STUDENT)});
@@ -251,9 +252,12 @@ try {
   await evaluate("window.dispatchEvent(new Event('online'))");
   await waitFor("Boolean(DLQT_JOURNEY.board) && !DLQT_JOURNEY.joinPending", "tự ghi tên khi có mạng lại", 20000);
   await sleep(500);
-  const saved = await pool.query("SELECT name, class_name, school, points, stamps FROM honor_board WHERE name = $1", [STUDENT.name]);
-  check(saved.rowCount === 1 && saved.rows[0].stamps === SITES.length,
-    `Có mạng lại: máy tự ghi tên, cơ sở dữ liệu có đúng 1 dòng "${STUDENT.name}" (${saved.rows[0]?.points} điểm, ${saved.rows[0]?.stamps} dấu ấn)`);
+  const saved = await pool.query("SELECT name, class_name, school, points, stamps, seconds FROM honor_board WHERE name = $1", [STUDENT.name]);
+  const took = await evaluate("[DLQT_JOURNEY.totals().seconds, DLQT_JOURNEY.duration(DLQT_JOURNEY.totals().seconds)]");
+  check(saved.rowCount === 1 && saved.rows[0].stamps === SITES.length && saved.rows[0].seconds === took[0],
+    `Có mạng lại: máy tự ghi tên, cơ sở dữ liệu có đúng 1 dòng "${STUDENT.name}" (${saved.rows[0]?.points} điểm, ${saved.rows[0]?.stamps} dấu ấn, thời gian làm bài ${took[1]})`);
+  check(await evaluate(`document.querySelector(".jr-board-students tbody td.jr-board-when")?.textContent.startsWith(${JSON.stringify(took[1])})`),
+    `Bảng vàng: cột Thời gian hoàn thành hiện "${took[1]}"`);
   await shot("11-ghi-ten-tu-gui-lai.png", "#bang-vang");
 
   // 4. Chứng nhận: xem trên trang; chia sẻ nhiều lần (cả hôm khác) vẫn một trang

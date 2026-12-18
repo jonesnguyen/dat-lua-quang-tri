@@ -7,6 +7,7 @@ import { query } from "../db.js";
 import { draftMcqs, reloadKnowledge, aiInfo, AiUnavailableError } from "../ai.js";
 import { claudeToday } from "../claude.js";
 import { loadResult } from "./quiz.js";
+import { ORDER as BOARD_ORDER } from "./board.js";
 import { seed } from "../../db/seed.js";
 import { forgetCertImages } from "./certificate.js";
 import { certContent, certTargetExists } from "../cert-image.js";
@@ -155,9 +156,9 @@ teacherRouter.post("/questions/draft", wrap(async (req, res) => {
 // Học sinh tự ghi họ tên, lớp, trường; máy học sinh tự gửi điểm. Mục đã gỡ không hiện ở đây nữa.
 teacherRouter.get("/bang-vang", wrap(async (_req, res) => {
   const r = await query(
-    `SELECT id, name, class_name, school, points, stars, stamps, hidden, created_at, updated_at
+    `SELECT id, name, class_name, school, points, stars, stamps, seconds, hidden, created_at, updated_at
        FROM honor_board WHERE NOT removed
-      ORDER BY points DESC, stars DESC, updated_at, id LIMIT 2000`);
+      ORDER BY ${BOARD_ORDER} LIMIT 2000`);
   res.json({ entries: r.rows });
 }));
 
@@ -178,7 +179,7 @@ teacherRouter.patch("/bang-vang/:id", wrap(async (req, res) => {
 teacherRouter.delete("/bang-vang/:id", wrap(async (req, res) => {
   const r = await query(
     `UPDATE honor_board SET removed = true, hidden = true, name = '', class_name = '', school = '', class_key = '', school_key = '',
-            points = 0, stars = 0, stamps = 0
+            points = 0, stars = 0, stamps = 0, seconds = NULL
       WHERE id = $1 AND NOT removed`, [boardId(req)]);
   if (!r.rowCount) return res.status(404).json({ error: NOT_FOUND });
   res.json({ ok: true });

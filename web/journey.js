@@ -194,9 +194,10 @@
 
       <section class="jr-sec" id="thu-thach"><div class="jr-wrap">
         <div class="jr-sec-head"><p class="jr-no">Chặng 04</p><h2>Thử thách kiến thức</h2>
-          <p>Ba cấp độ, mỗi cấp một sao. Vượt Cấp 1 và giải mã bí mật ở chặng 03 để ghi dấu ấn ${esc(data.short)}.</p></div>
+          <p>Ba cấp độ, mỗi cấp một sao. Vượt Cấp 1 và giải mã bí mật ở chặng 03 để ghi dấu ấn ${esc(data.short)}.
+            Máy tính thời gian làm bài (lúc trả lời, không tính lúc đọc giải thích): trên Bảng vàng, bằng điểm thì ai làm nhanh hơn đứng trên.</p></div>
         <label class="jr-switch"><input type="checkbox" data-relaxed${J.relaxed ? " checked" : ""}>
-          <span>Chế độ thong thả: không đếm giờ, không có điểm thưởng tốc độ</span></label>
+          <span>Chế độ thong thả: không đếm ngược từng câu, không có điểm thưởng tốc độ (thời gian làm bài vẫn được tính)</span></label>
         <div class="jr-levels" data-levels></div>
         <div class="jr-game" data-game hidden></div>
         <aside class="jr-test">
@@ -576,9 +577,10 @@
         const info = L.n === 2
           ? `Xếp ${Math.min(4, orderable.length)} mốc thời gian · nối ${quiz.pairs.length} cặp thông tin`
           : `${questionsOf(L.n).length} câu · ${L.seconds} giây mỗi câu · đúng ${L.pass} câu để vượt cấp`;
-        const state = st?.passed ? `Đã vượt cấp · kỷ lục ${st.best} điểm`
+        const time = st?.best > 0 && st.ms != null ? ` trong ${J.duration(st.ms / 1000)}` : "";
+        const state = st?.passed ? `Đã vượt cấp · kỷ lục ${st.best} điểm${time}`
           : !open ? `Vượt Cấp ${L.n - 1} để mở`
-          : st ? `Kỷ lục ${st.best} điểm · chưa vượt cấp` : "Sẵn sàng";
+          : st ? `Kỷ lục ${st.best} điểm${time} · chưa vượt cấp` : "Sẵn sàng";
         return `<article class="jr-level${st?.passed ? " is-passed" : ""}${open ? "" : " is-locked"}">
           <p class="jr-level-no"><span>Cấp ${L.n}</span><span class="jr-level-stars" aria-hidden="true">${"★".repeat(L.n)}</span></p>
           <h3>${esc(L.name)}</h3>
@@ -627,6 +629,7 @@
       const list = shuffle(questionsOf(n));
       const timed = !J.relaxed;
       let i = 0, score = 0, correct = 0, frame = 0, left = 1, answered = false;
+      let shownAt = 0, spent = 0; // thời gian làm bài: cộng lúc trả lời từng câu, không tính lúc đọc giải thích
 
       function ask() {
         answered = false;
@@ -639,6 +642,7 @@
              <div class="jr-choices">${order.map((k, j) => `<button type="button" class="jr-choice" data-k="${k}"><span class="jr-key">${"ABCD"[j]}</span>${esc(q.choices[k])}</button>`).join("")}</div>
              <div class="jr-after" data-after></div>`;
         $(".jr-q", gameBox).focus({ preventScroll: true });
+        shownAt = performance.now();
         if (timed) tick();
       }
       function tick() {
@@ -662,6 +666,8 @@
         if (answered) return;
         answered = true;
         cancelAnimationFrame(frame);
+        const took = performance.now() - shownAt;
+        spent += timed ? Math.min(took, L.seconds * 1000) : took; // hết giờ (kể cả lúc ẩn thẻ) thì tính đúng số giây của câu
         const q = list[i];
         const ok = k === q.answer;
         let gain = 0;
@@ -693,7 +699,7 @@
           if (i < list.length) ask();
           else {
             const passed = correct >= L.pass;
-            showResult(n, L, passed, score, `Đúng ${correct}/${list.length} câu`);
+            showResult(n, L, passed, score, `Đúng ${correct}/${list.length} câu`, spent);
           }
         }
       };
@@ -711,6 +717,7 @@
       const chosen = new Map(); // mốc -> thứ tự người chơi chọn
       const locked = new Set();
       let checks = 0, orderScore = 0, orderOk = false, orderDone = false, msg = "";
+      let t0 = 0, orderMs = 0, m0 = 0; // thời gian làm bài: lúc xếp mốc + lúc nối, không tính lúc xem đáp án giữa hai phần
 
       function renderOrder() {
         gameBox.innerHTML = gameHead(2, L, "Phần 1/2 · Xếp mốc thời gian") + `
@@ -752,7 +759,7 @@
         } else {
           msg = `Đúng ${locked.size}/${shown.length} vị trí. Các mốc đúng được giữ lại, hãy xếp tiếp phần còn lại (còn ${L.maxChecks - checks} lần kiểm tra).`;
         }
-        if (orderDone) shown = picked;
+        if (orderDone) { shown = picked; orderMs = performance.now() - t0; }
         renderOrder();
       }
 
@@ -761,6 +768,7 @@
       let sel = null, mistakes = 0;
       const matched = [];
       function renderMatch() {
+        m0 = performance.now();
         const left = shuffle(pairs.map((_, k) => k));
         const right = shuffle(pairs.map((_, k) => k));
         gameBox.innerHTML = gameHead(2, L, "Phần 2/2 · Nối thông tin") + `
@@ -796,10 +804,11 @@
         }
         sel = null;
         if (matched.length === pairs.length) {
+          const ms = orderMs + (performance.now() - m0);
           const matchScore = Math.max(0, 40 - 5 * mistakes);
           const matchOk = mistakes <= L.maxMistakes;
           setTimeout(() => showResult(2, L, orderOk && matchOk, orderScore + matchScore,
-            `Xếp mốc: ${orderOk ? `đúng sau ${checks} lần kiểm tra` : "chưa đạt"} · Nối: sai ${mistakes} lần`), 500);
+            `Xếp mốc: ${orderOk ? `đúng sau ${checks} lần kiểm tra` : "chưa đạt"} · Nối: sai ${mistakes} lần`, ms), 500);
         }
       }
 
@@ -826,15 +835,16 @@
         const m = e.target.closest("[data-m]");
         if (m && !m.disabled) pickMatch(m);
       };
+      t0 = performance.now();
       renderOrder();
       return { stop() {} };
     }
 
-    function showResult(n, L, passed, score, line) {
+    function showResult(n, L, passed, score, line, ms) {
       document.body.classList.remove("jr-playing");
       const allStars = () => J.totals(index.sites.map((s) => s.id)).stars;
       const before = J.badge(allStars()).index;
-      const res = J.recordLevel(id, n, score, passed);
+      const res = J.recordLevel(id, n, score, passed, ms);
       const badge = J.badge(allStars());
       const stamped = passed ? J.checkStamp(id) : false;
       const st = J.levelState(id, n);
@@ -844,7 +854,9 @@
           <p class="jr-no">Kết quả Cấp ${n}</p>
           <div class="jr-medal${passed ? "" : " is-dim"}" aria-hidden="true"><span>${"★".repeat(n)}</span></div>
           <h3>${passed ? `Vượt Cấp ${n}!${res.firstPass ? " Thêm một sao" : ""}` : "Chưa vượt cấp, thử lại nhé"}</h3>
-          <p>${esc(line)} · <strong>${score} điểm</strong>${res.isRecord ? " · kỷ lục mới!" : ` · kỷ lục ${st.best} điểm`}</p>
+          <p>${esc(line)} · <strong>${score} điểm</strong> trong ${J.duration(ms / 1000)}${res.isRecord ? " · kỷ lục mới!"
+            : res.faster ? " · kỷ lục mới: bằng điểm mà nhanh hơn!"
+            : ` · kỷ lục ${st.best} điểm${st.best > 0 && st.ms != null ? ` trong ${J.duration(st.ms / 1000)}` : ""}`}</p>
           ${badge.index > before ? `<p class="jr-badge-new"><span aria-hidden="true">${"★".repeat(badge.index)}</span> Huy hiệu mới: <strong>${esc(badge.name)}</strong></p>` : ""}
           ${stamped ? `<div class="jr-stamp-new"><div class="jr-seal"><span>${esc(data.short)}</span><small>${J.date(Date.now())}</small></div>
               <p><strong>Đã ghi dấu ấn ${esc(data.short)}!</strong></p>

@@ -1,7 +1,7 @@
 // Tiến trình "Hành trình khám phá lịch sử" dùng chung cho trang triển lãm, trang di tích và trang Nhà sử học trẻ.
 // Lưu trên trình duyệt (localStorage): điểm, sao, dấu ấn, và họ tên, lớp, trường nếu người học tự ghi (để in chứng nhận).
 // Chỉ gửi lên máy chủ sau khi người học tự bấm ghi tên lên Bảng vàng tuổi trẻ Quảng Trị (web/nha-su-hoc-tre.js);
-// từ đó mỗi khi điểm tăng, máy tự gửi họ tên, lớp, trường, điểm, số sao, số dấu ấn.
+// từ đó mỗi khi điểm tăng, máy tự gửi họ tên, lớp, trường, điểm, số sao, số dấu ấn và thời gian làm bài.
 // Bấm ghi tên lúc mất mạng hay máy chủ bận: máy nhớ lại và tự ghi tên khi gửi được, không cần bấm lại.
 (function () {
   const KEY = "dlqt-hanh-trinh-v1";
@@ -22,6 +22,8 @@
     { min: 14, name: "Nhà sử học trẻ" },
   ];
   const CLUE_POINTS = 10;
+  // Thời gian làm bài gửi lên Bảng vàng nhiều nhất là bấy nhiêu giây (khớp journeyLimits() ở server/site.js).
+  const MAX_SECONDS = 7 * 24 * 3600;
 
   const TOKEN_RE = /^[0-9a-f]{64}$/;
   const clean = (v, max) => String(v ?? "").normalize("NFC").replace(/\s+/g, " ").trim().slice(0, max);
@@ -93,13 +95,21 @@
     return correct ? m.points : 0;
   }
 
-  function recordLevel(id, n, score, passed) {
+  /**
+   * Ghi một lần chơi cấp thử thách. ms: thời gian làm bài của lần chơi này (web/journey.js chỉ tính lúc trả lời,
+   * không tính lúc đọc giải thích). Mỗi cấp giữ điểm cao nhất và thời gian của lần đạt điểm ấy; chơi lại bằng điểm
+   * mà nhanh hơn thì lấy thời gian mới. Bản cũ chưa đo thời gian thì ms là null.
+   */
+  function recordLevel(id, n, score, passed, ms) {
     const r = rec(id);
     const prev = r.levels[n] || { best: 0, passed: false, plays: 0 };
     const isRecord = score > prev.best;
-    r.levels[n] = { best: Math.max(prev.best, score), passed: prev.passed || passed, plays: prev.plays + 1, last: score, at: Date.now() };
+    const time = Number.isFinite(ms) && ms >= 0 ? Math.round(ms) : null;
+    const keepTime = isRecord || (score === prev.best && time != null && (prev.ms == null || time < prev.ms));
+    r.levels[n] = { best: Math.max(prev.best, score), passed: prev.passed || passed, plays: prev.plays + 1, last: score, at: Date.now(),
+      ms: keepTime ? time : prev.ms ?? null };
     save();
-    return { isRecord, firstPass: passed && !prev.passed };
+    return { isRecord, firstPass: passed && !prev.passed, faster: !isRecord && keepTime && prev.ms != null && score > 0 };
   }
   const levelState = (id, n) => peek(id)?.levels?.[n] || null;
   const levelUnlocked = (id, n) => n === 1 || Boolean(levelState(id, n - 1)?.passed);
@@ -132,14 +142,41 @@
       + Object.values(r.levels).reduce((sum, l) => sum + (l.best || 0), 0);
   }
 
+  /** Thời gian làm bài (ms) ở một di tích: cộng các cấp có điểm. null: có cấp chơi từ bản cũ, chưa đo thời gian. */
+  function levelMs(id) {
+    let sum = 0;
+    for (const l of Object.values(peek(id)?.levels || {})) {
+      if (!(l.best > 0)) continue;
+      if (!Number.isFinite(l.ms)) return null;
+      sum += l.ms;
+    }
+    return sum;
+  }
+
+  /** seconds: thời gian làm bài để đạt số điểm đang có (Bảng vàng: bằng điểm thì ai nhanh hơn đứng trên); null nếu chưa đo được. */
   function totals(ids) {
     const list = ids || Object.keys(state.sites);
-    return list.reduce((t, id) => ({
-      stars: t.stars + stars(id),
-      stamps: t.stamps + (hasStamp(id) ? 1 : 0),
-      checkins: t.checkins + (peek(id)?.checkinAt ? 1 : 0),
-      points: t.points + points(id),
-    }), { stars: 0, stamps: 0, checkins: 0, points: 0 });
+    const t = list.reduce((t, id) => {
+      const ms = levelMs(id);
+      return {
+        stars: t.stars + stars(id),
+        stamps: t.stamps + (hasStamp(id) ? 1 : 0),
+        checkins: t.checkins + (peek(id)?.checkinAt ? 1 : 0),
+        points: t.points + points(id),
+        ms: t.ms == null || ms == null ? null : t.ms + ms,
+      };
+    }, { stars: 0, stamps: 0, checkins: 0, points: 0, ms: 0 });
+    const { ms, ...rest } = t;
+    return { ...rest, seconds: ms == null ? null : Math.min(Math.round(ms / 1000), MAX_SECONDS) };
+  }
+
+  /** "45 giây", "12 phút 05 giây", "1 giờ 02 phút 05 giây"; không có số giây thì "". */
+  function duration(sec) {
+    if (sec == null || !Number.isFinite(Number(sec))) return "";
+    const s = Math.max(0, Math.round(Number(sec)));
+    const two = (n) => String(n).padStart(2, "0");
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+    return h ? `${h} giờ ${two(m)} phút ${two(r)} giây` : m ? `${m} phút ${two(r)} giây` : `${r} giây`;
   }
 
   function badge(totalStars) {
@@ -193,11 +230,11 @@
     const before = state.board;
     const sent = { ...state.profile };
     try {
-      const data = await callBoard("POST", { token, ...sent, points: t.points, stars: t.stars, stamps: t.stamps });
+      const data = await callBoard("POST", { token, ...sent, points: t.points, stars: t.stars, stamps: t.stamps, seconds: t.seconds });
       const { me } = data;
       state.board = {
         token, id: me.id, rank: me.rank, total: me.total, points: me.points, stars: me.stars, stamps: me.stamps,
-        reachedAt: me.reachedAt, hidden: me.hidden, classKey: me.classKey, schoolKey: me.schoolKey, sent, at: Date.now(),
+        seconds: me.seconds, reachedAt: me.reachedAt, hidden: me.hidden, classKey: me.classKey, schoolKey: me.schoolKey, sent, at: Date.now(),
       };
       if (state.join?.token === token) state.join = null;
       fails = 0;
@@ -270,7 +307,11 @@
     if (state.join) return true;
     const b = state.board;
     if (!b) return false;
-    if (totals().points > (b.points || 0)) return true;
+    const t = totals();
+    if (t.points > (b.points || 0)) return true;
+    // Bằng điểm mà làm bài nhanh hơn (chơi lại một cấp, cùng điểm nhưng nhanh hơn), hay máy chủ chưa có thời gian (null): gửi để
+    // bảng xếp lại. Máy chủ bản cũ không trả seconds (undefined) thì thôi, để khỏi gửi đi gửi lại.
+    if (t.points === b.points && t.seconds != null && (b.seconds === null || t.seconds < b.seconds)) return true;
     // Họ tên, lớp, trường khác lần gửi trước (máy ghi tên từ bản cũ chưa nhớ đã gửi gì: gửi một lần cho chắc).
     const now = sig(state.profile);
     return now !== b.refused && (!b.sent || now !== sig(b.sent));
@@ -328,14 +369,14 @@
   const starText = (n, max = 3) => "★".repeat(n) + "☆".repeat(Math.max(0, max - n));
 
   window.DLQT_JOURNEY = {
-    LEVELS, BADGES, CLUE_POINTS,
+    LEVELS, BADGES, CLUE_POINTS, MAX_SECONDS,
     get profile() { return { ...state.profile }; },
     get name() { return state.profile.name; },
     get board() { return state.board ? { ...state.board } : null; },
     get joinPending() { return Boolean(state.join); },
     get relaxed() { return state.relaxed; },
     peek, markSeen, isSeen, findClue, hasClue, answerMystery, recordLevel, levelState, levelUnlocked,
-    stars, checkStamp, hasStamp, checkin, points, totals, badge, routeProgress, setProfile, setRelaxed, reset,
+    stars, checkStamp, hasStamp, checkin, points, totals, duration, badge, routeProgress, setProfile, setRelaxed, reset,
     joinBoard, syncBoard, leaveBoard, cancelJoin,
     index, site, covers, coverHTML, esc, date, starText,
   };

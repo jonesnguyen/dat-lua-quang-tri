@@ -8,7 +8,8 @@ import { cleanText, groupKey, isRude } from "../board-text.js";
 
 // Bảng vàng tuổi trẻ Quảng Trị: xếp hạng điểm "Hành trình khám phá lịch sử".
 // - Không cần lớp hay mã lớp do thầy cô tạo: học sinh tự ghi họ tên, lớp, trường một lần trên máy của mình.
-// - Điểm, số sao, số dấu ấn do máy học sinh tự gửi lên mỗi khi tăng; huy hiệu tính từ số sao.
+// - Điểm, số sao, số dấu ấn, thời gian làm bài do máy học sinh tự gửi lên mỗi khi tăng; huy hiệu tính từ số sao.
+// - Xếp hạng: điểm cao trước; bằng điểm thì ai làm bài nhanh hơn đứng trên (chưa đo thời gian thì đứng sau); vẫn bằng thì ai đạt trước.
 // - Mỗi máy giữ một chuỗi ngẫu nhiên. Máy chủ chỉ lưu bản băm của chuỗi đó, nên chỉ máy ấy sửa hay tự gỡ được tên mình.
 // - Bảng hiện công khai họ tên, lớp, trường. Thầy cô ẩn hoặc gỡ tên trong trang giáo viên.
 // - Điểm tính trên máy học sinh nên chỉ để khích lệ, không dùng chấm điểm.
@@ -59,6 +60,7 @@ const Entry = z.object({
   points: z.number().int().min(0).max(max.points),
   stars: z.number().int().min(0).max(max.stars),
   stamps: z.number().int().min(0).max(max.stamps),
+  seconds: z.number().int().min(0).max(max.seconds).nullish(), // thời gian làm bài; máy chơi từ bản cũ chưa đo thì null
 });
 const FIELD_ERRORS = {
   name: "Em ghi họ và tên (2–60 ký tự, có chữ cái).",
@@ -68,15 +70,16 @@ const FIELD_ERRORS = {
 const BAD_REQUEST = "Dữ liệu gửi lên chưa đúng. Em tải lại trang rồi thử lại nhé.";
 const REMOVED = "Thầy cô đã gỡ tên của máy này khỏi Bảng vàng. Muốn ghi lại, em kiểm tra họ tên, lớp, trường rồi bấm ghi tên.";
 
-// Hiện trên bảng: không bị ẩn, không bị gỡ, đã có điểm. Bằng điểm và sao thì ai đạt trước xếp trên.
-// reachedAt (cột "Thời gian hoàn thành"): lúc đạt mức điểm đang có; gửi lại điểm thấp hơn hay bằng thì giữ nguyên.
+// Hiện trên bảng: không bị ẩn, không bị gỡ, đã có điểm.
+// Xếp hạng: điểm cao trước; bằng điểm thì ai làm bài nhanh hơn (seconds nhỏ hơn) đứng trên, chưa đo thời gian thì đứng sau;
+// vẫn bằng thì ai đạt trước (updated_at). Cột "Thời gian hoàn thành": seconds, kèm reachedAt là lúc đạt.
 const LIVE = "NOT hidden AND NOT removed AND points > 0";
-const ORDER = "points DESC, stars DESC, updated_at, id";
+export const ORDER = "points DESC, seconds ASC NULLS LAST, updated_at, id";
 
 async function readBoard() {
   const [students, classes, schools] = await Promise.all([
     query(
-      `SELECT id, name, class_name AS "className", school, points, stars, stamps, updated_at AS "reachedAt"
+      `SELECT id, name, class_name AS "className", school, points, stars, stamps, seconds, updated_at AS "reachedAt"
          FROM honor_board WHERE ${LIVE} ORDER BY ${ORDER} LIMIT $1`, [TOP]),
     // Lớp tính trong từng trường. Tên lớp, tên trường hiện theo cách viết của bạn vừa lên điểm gần nhất.
     query(
@@ -119,9 +122,11 @@ boardRouter.post("/bang-vang", limiter, newNameLimiter, wrap(async (req, res) =>
   if (schoolKey.length < 2) return res.status(400).json({ error: FIELD_ERRORS.school });
 
   // Giữ mức cao nhất từng đạt. Chữ tục thì ẩn chờ thầy cô xem; thầy cô đã cho hiện lại thì gửi lại y như cũ vẫn hiện.
+  // Thời gian làm bài đi cùng số điểm: điểm tăng thì lấy thời gian mới (dù chậm hơn); bằng điểm mà nhanh hơn (hay lần đầu
+  // đo được) thì lấy thời gian mới; còn lại giữ nguyên. Lúc đạt (updated_at) đổi theo mỗi khi điểm hay thời gian đổi.
   const saved = await query(
-    `INSERT INTO honor_board AS b (token_hash, name, class_name, school, class_key, school_key, points, stars, stamps, hidden)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+    `INSERT INTO honor_board AS b (token_hash, name, class_name, school, class_key, school_key, points, stars, stamps, hidden, seconds)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
      ON CONFLICT (token_hash) DO UPDATE SET
        name = EXCLUDED.name, class_name = EXCLUDED.class_name, school = EXCLUDED.school,
        class_key = EXCLUDED.class_key, school_key = EXCLUDED.school_key,
@@ -129,10 +134,15 @@ boardRouter.post("/bang-vang", limiter, newNameLimiter, wrap(async (req, res) =>
        stars = GREATEST(b.stars, EXCLUDED.stars),
        stamps = GREATEST(b.stamps, EXCLUDED.stamps),
        hidden = b.hidden OR (EXCLUDED.hidden AND (b.name, b.class_name, b.school) IS DISTINCT FROM (EXCLUDED.name, EXCLUDED.class_name, EXCLUDED.school)),
-       updated_at = CASE WHEN EXCLUDED.points > b.points THEN now() ELSE b.updated_at END
+       seconds = CASE WHEN EXCLUDED.points > b.points
+                        OR (EXCLUDED.points = b.points AND EXCLUDED.seconds < COALESCE(b.seconds, 2147483647))
+                      THEN EXCLUDED.seconds ELSE b.seconds END,
+       updated_at = CASE WHEN EXCLUDED.points > b.points
+                           OR (EXCLUDED.points = b.points AND EXCLUDED.seconds < COALESCE(b.seconds, 2147483647))
+                         THEN now() ELSE b.updated_at END
      WHERE NOT b.removed
-     RETURNING id, name, class_name, school, class_key, school_key, points, stars, stamps, hidden, updated_at`,
-    [hashToken(e.token), e.name, e.className, e.school, classKey, schoolKey, e.points, e.stars, e.stamps, isRude(e.name, e.className, e.school)],
+     RETURNING id, name, class_name, school, class_key, school_key, points, stars, stamps, hidden, seconds, updated_at`,
+    [hashToken(e.token), e.name, e.className, e.school, classKey, schoolKey, e.points, e.stars, e.stamps, isRude(e.name, e.className, e.school), e.seconds ?? null],
   );
   if (!saved.rowCount) return res.status(410).json({ error: REMOVED });
   const row = saved.rows[0];
@@ -144,7 +154,7 @@ boardRouter.post("/bang-vang", limiter, newNameLimiter, wrap(async (req, res) =>
   res.json({
     me: {
       id: row.id, name: row.name, className: row.class_name, school: row.school, classKey: row.class_key, schoolKey: row.school_key,
-      points: row.points, stars: row.stars, stamps: row.stamps, hidden: row.hidden, reachedAt: row.updated_at,
+      points: row.points, stars: row.stars, stamps: row.stamps, seconds: row.seconds, hidden: row.hidden, reachedAt: row.updated_at,
       rank: place.rows[0]?.rank ?? null, total: place.rows[0]?.total ?? null,
     },
     ...(await readBoard()),

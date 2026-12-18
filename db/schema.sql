@@ -95,9 +95,14 @@ CREATE TABLE IF NOT EXISTS honor_board (
   hidden      BOOLEAN NOT NULL DEFAULT false,
   removed     BOOLEAN NOT NULL DEFAULT false,
   created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()   -- lúc đạt mức điểm này; bằng điểm thì ai đạt trước xếp trên
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()   -- lúc đạt mức điểm (và thời gian làm bài) này
 );
-CREATE INDEX IF NOT EXISTS honor_board_rank_idx ON honor_board (points DESC, stars DESC, updated_at) WHERE NOT hidden AND NOT removed;
+-- Thời gian làm bài (giây) để đạt số điểm này: cộng các cấp thử thách có điểm, mỗi cấp lấy lần điểm cao nhất (web/journey-store.js).
+-- NULL: chưa đo (máy học sinh chơi từ bản cũ). Xếp hạng: điểm cao trước; bằng điểm thì ai làm nhanh hơn trước;
+-- chưa đo thì đứng sau; vẫn bằng thì ai đạt trước.
+ALTER TABLE honor_board ADD COLUMN IF NOT EXISTS seconds INT CHECK (seconds >= 0);
+DROP INDEX IF EXISTS honor_board_rank_idx;
+CREATE INDEX IF NOT EXISTS honor_board_order_idx ON honor_board (points DESC, seconds, updated_at) WHERE NOT hidden AND NOT removed;
 
 -- Bảng vàng bản cũ (mã lớp + số thứ tự): bỏ đi nếu chưa có ai ghi điểm; đã có điểm thì giữ nguyên để thầy cô tự quyết.
 -- Hai lệnh IF lồng nhau: PL/pgSQL chỉ đọc câu SELECT khi chạy tới, nên máy chưa từng có bảng cũ không báo lỗi.
