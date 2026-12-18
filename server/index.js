@@ -4,6 +4,7 @@ import path from "node:path";
 import { config } from "./config.js";
 import { pool } from "./db.js";
 import { ROOT, isMainModule } from "./site.js";
+import { ROOT_FILES, sendPage } from "./pages.js";
 import { chatRouter } from "./routes/chat.js";
 import { quizRouter } from "./routes/quiz.js";
 import { teacherRouter } from "./routes/teacher.js";
@@ -61,18 +62,20 @@ export function createApp() {
   app.use("/assets/data", express.static(path.join(ROOT, "assets", "data"), { ...opts, maxAge: 0 }));
   app.use("/assets", express.static(path.join(ROOT, "assets"), opts));
   app.use("/web", express.static(path.join(ROOT, "web"), { ...opts, maxAge: 0 }));
-  app.get("/", (_req, res) => res.sendFile(path.join(ROOT, "index.html")));
-  for (const file of ["style.css", "main.js", "map.js"]) {
+  for (const file of ROOT_FILES) {
     app.get(`/${file}`, (_req, res) => res.sendFile(path.join(ROOT, file)));
   }
+  // Các trang HTML: máy chủ gắn mã phiên bản vào CSS/JS (server/pages.js), cập nhật xong là trình duyệt tải bản mới,
+  // không phải tự đổi ?v= trong HTML.
+  app.get("/", sendPage("index.html"));
   // Hành trình khám phá lịch sử, Nhà sử học trẻ, in mã QR: trang tĩnh nằm cạnh index.html để chạy được cả trên GitHub Pages.
   for (const page of ["di-tich", "nha-su-hoc-tre", "ma-qr"]) {
-    app.get([`/${page}`, `/${page}.html`], (_req, res) => res.sendFile(path.join(ROOT, `${page}.html`)));
+    app.get([`/${page}`, `/${page}.html`], sendPage(`${page}.html`));
   }
   // Trang chứng nhận chia sẻ lên Facebook (có ảnh, tiêu đề mang họ tên học sinh)
   app.use(certPageRouter);
-  app.get(["/kiem-tra", "/kiem-tra.html"], (_req, res) => res.sendFile(path.join(ROOT, "web", "kiem-tra.html")));
-  app.get(["/giao-vien", "/giao-vien.html"], (_req, res) => res.sendFile(path.join(ROOT, "web", "giao-vien.html")));
+  app.get(["/kiem-tra", "/kiem-tra.html"], sendPage("web/kiem-tra.html"));
+  app.get(["/giao-vien", "/giao-vien.html"], sendPage("web/giao-vien.html"));
 
   app.use((err, _req, res, _next) => {
     console.error(err);

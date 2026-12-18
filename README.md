@@ -38,6 +38,7 @@ server/                    Máy chủ Express: API chat, bài kiểm tra, Bảng
   claude.js                Kết nối Claude API: khóa, thử kết nối, giới hạn câu mỗi ngày, giải thích lỗi
   guide.js                 Trả lời bằng câu soạn sẵn, trích tài liệu hoặc AI ngoại tuyến
   local-llm.js             Chạy mô hình ngoại tuyến (node-llama-cpp), hàng chờ câu hỏi
+  pages.js                 Gửi các trang HTML, tự gắn mã phiên bản (?v=) vào CSS/JS để trình duyệt luôn tải bản mới
   retrieval.js             Tìm đoạn tài liệu liên quan để đưa cho mô hình ngoại tuyến
   site.js                  Đọc index.html làm nguồn kiến thức, đọc dữ liệu hành trình và câu hỏi kiểm tra
 db/schema.sql              Cấu trúc bảng
@@ -204,6 +205,14 @@ GitHub Pages chỉ chạy trang tĩnh, không chạy được Node.js và Postgr
 4. Gói Free ngủ sau 15 phút không có truy cập và mất khoảng 1 phút để thức dậy, nên mở trang trước giờ học vài phút. Không nên dùng Postgres miễn phí của Render vì bị xóa sau 30 ngày.
 
 Muốn giữ trang ở GitHub Pages: mở `web/config.js`, điền địa chỉ máy chủ Render vào `DLQT_API_BASE`. Chatbot sẽ gọi sang máy chủ; nút "Kiểm tra" nên trỏ thẳng tới địa chỉ máy chủ. Bản đồ chạy được cả trên GitHub Pages vì Leaflet và ranh giới tỉnh đã nằm trong repo.
+
+### Cập nhật bản mới lên máy chủ
+
+Máy chủ tự gắn mã phiên bản vào đường dẫn mọi file CSS và JS trong trang, ví dụ `web/journey.js?v=3f9a1c2b7d`. Mã tính từ nội dung file (`server/pages.js`), nên sửa file nào thì đường dẫn file đó đổi theo. Chép bản mới lên máy chủ xong, người xem chỉ cần tải lại trang là chạy bản mới, kể cả khi Cloudflare đang cho trình duyệt giữ JS và CSS 4 giờ.
+
+- Không cần tự sửa `?v=` trong file HTML, không cần xóa bộ nhớ đệm của Cloudflare.
+- Người xem thấy ngay HTML, CSS, JS mới mà không cần khởi động lại máy chủ. Vẫn phải khởi động lại khi sửa file trong `server/`, `.env`, hoặc khi muốn chatbot và Bảng vàng dùng nội dung mới của `index.html` và dữ liệu di tích (máy chủ đọc các phần này lúc khởi động).
+- Ảnh và video không được gắn mã. Thay ảnh mà giữ nguyên tên file thì có thể vài giờ sau người xem mới thấy ảnh mới; muốn thấy ngay thì đặt tên file mới rồi sửa đường dẫn.
 
 ## Tối ưu bản đồ (giai đoạn 1)
 
