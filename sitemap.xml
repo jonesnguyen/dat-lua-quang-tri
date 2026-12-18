@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Danh sách trang công khai để Google tìm (khai báo ở Google Search Console). Thêm di tích thì thêm một dòng di-tich.html?id=<mã>;
+     test/seo.test.js kiểm tra danh sách này khớp các di tích và địa chỉ chuẩn (canonical) của từng trang. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://datluaquangtri.com/</loc></url>
+  <url><loc>https://datluaquangtri.com/di-tich.html</loc></url>
+  <url><loc>https://datluaquangtri.com/di-tich.html?id=trung-thuan</loc></url>
+  <url><loc>https://datluaquangtri.com/di-tich.html?id=ben-pha-gianh</loc></url>
+  <url><loc>https://datluaquangtri.com/di-tich.html?id=hang-tam</loc></url>
+  <url><loc>https://datluaquangtri.com/di-tich.html?id=duong-truong-son</loc></url>
+  <url><loc>https://datluaquangtri.com/di-tich.html?id=thanh-co</loc></url>
+  <url><loc>https://datluaquangtri.com/di-tich.html?id=hien-luong</loc></url>
+  <url><loc>https://datluaquangtri.com/di-tich.html?id=vinh-moc</loc></url>
+  <url><loc>https://datluaquangtri.com/nha-su-hoc-tre.html</loc></url>
+  <url><loc>https://datluaquangtri.com/kiem-tra.html</loc></url>
+</urlset>

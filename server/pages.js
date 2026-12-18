@@ -8,8 +8,14 @@ import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { ROOT } from "./site.js";
 
-/** File ở thư mục gốc mà máy chủ phục vụ, ngoài web/ và assets/ */
-export const ROOT_FILES = ["style.css", "main.js", "map.js"];
+/**
+ * File ở thư mục gốc mà máy chủ phục vụ, ngoài web/ và assets/: mã trang, và các tệp cho máy tìm kiếm, trình duyệt
+ * (robots.txt, sitemap.xml, tìm trên thanh địa chỉ, biểu tượng trang; xem README mục Tìm trên Google).
+ */
+export const ROOT_FILES = ["style.css", "main.js", "map.js",
+  "robots.txt", "sitemap.xml", "opensearch.xml", "favicon.ico", "favicon.svg", "apple-touch-icon.png"];
+/** Kiểu nội dung riêng cho file ở thư mục gốc (file khác lấy theo đuôi tên) */
+export const ROOT_TYPES = { "opensearch.xml": "application/opensearchdescription+xml" };
 
 const memo = new Map();
 /** Đọc file một lần rồi nhớ; file đổi (thời điểm sửa hoặc kích thước khác) thì đọc lại, không cần khởi động lại máy chủ. */
@@ -76,12 +82,15 @@ export async function addVersions(html, root = ROOT) {
   )));
 }
 
-/** Express: gửi trang HTML (đường dẫn tính từ thư mục gốc mã nguồn) đã gắn mã phiên bản; trình duyệt luôn hỏi lại máy chủ. */
-export function sendPage(rel, root = ROOT) {
+/**
+ * Express: gửi trang HTML (đường dẫn tính từ thư mục gốc mã nguồn) đã gắn mã phiên bản; trình duyệt luôn hỏi lại máy chủ.
+ * transform(html, req), nếu có, sửa trang theo từng yêu cầu, vd thẻ tìm kiếm riêng từng di tích (server/seo.js).
+ */
+export function sendPage(rel, root = ROOT, transform = null) {
   const file = path.join(root, rel);
-  return async (_req, res) => {
+  return async (req, res) => {
     const html = await remember("html", file, (buf) => buf.toString("utf8"));
     res.set("Cache-Control", "no-cache"); // trang không đổi thì trình duyệt chỉ nhận 304 (ETag)
-    res.type("html").send(await addVersions(html, root));
+    res.type("html").send(await addVersions(transform ? transform(html, req) : html, root));
   };
 }

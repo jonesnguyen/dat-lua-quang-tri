@@ -1,0 +1,10 @@
+# Đất lửa Quảng Trị (https://datluaquangtri.com)
+# Máy tìm kiếm được đọc mọi trang công khai.
+# Không đọc /api/: dữ liệu cho trang tự tải (Bảng vàng có họ tên học sinh, chatbot, bài kiểm tra).
+# Trang chứng nhận /chung-nhan/... và trang giáo viên, in mã QR vẫn để đọc được (Facebook cần đọc trang chứng nhận),
+# nhưng có thẻ noindex nên không hiện trên Google.
+User-agent: *
+Disallow: /api/
+Allow: /
+
+Sitemap: https://datluaquangtri.com/sitemap.xml

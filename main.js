@@ -93,6 +93,23 @@
       applyFilter();
     });
   });
+  // Tìm từ thanh địa chỉ của trình duyệt (opensearch.xml) hay liên kết có ?q=: điền sẵn ô tìm, lọc danh mục, cuộn tới mục này.
+  // Ảnh, phông chữ, bản đồ phía trên tải sau làm mục trôi xuống: căn lại khi trang tải xong, trừ khi người xem đã tự cuộn
+  // (giống keepMapInView() trong web/journey-home.js).
+  const asked = new URLSearchParams(location.search).get("q")?.trim().slice(0, 100);
+  if (asked) {
+    search.value = asked;
+    applyFilter();
+    const show = () => document.getElementById("danh-muc")?.scrollIntoView({ behavior: "instant", block: "start" });
+    let touched = false;
+    for (const type of ["wheel", "touchstart", "pointerdown", "keydown"]) {
+      window.addEventListener(type, () => { touched = true; }, { once: true, passive: true });
+    }
+    requestAnimationFrame(show);
+    new Promise((done) => (document.readyState === "complete" ? done() : window.addEventListener("load", done, { once: true })))
+      .then(() => document.fonts?.ready)
+      .then(() => { if (!touched) show(); });
+  }
 
   // ---------- Xem ảnh: Ảnh / Ảnh 3D / Video ----------
   const dialog = document.querySelector("#lightbox");

@@ -20,10 +20,14 @@ index.html                 Nội dung trang triển lãm (chỉ HTML, khoảng 6
 di-tich.html               Hành trình khám phá lịch sử của từng di tích
 nha-su-hoc-tre.html        Dấu ấn lịch sử, Huy hiệu, Bảng vàng, chứng nhận
 ma-qr.html                 In mã QR đặt tại di tích
+robots.txt, sitemap.xml    Cho máy tìm kiếm: được đọc trang nào, danh sách trang cần tìm (xem mục Tìm trên Google)
+opensearch.xml             Tìm di tích ngay trên thanh địa chỉ của trình duyệt (mở ô Tra cứu với ?q=)
+favicon.ico, favicon.svg   Biểu tượng trang; apple-touch-icon.png cho iPhone, iPad
 style.css                  Giao diện trang triển lãm
 main.js                    Mã trang: mục lục, tìm kiếm, xem ảnh, đánh dấu câu ôn tập
 map.js                     Bản đồ lịch sử (danh sách, tuyến, thẻ di tích, dòng thời gian) và nút "Xem trên bản đồ"; tọa độ 7 di tích ở đầu file
 assets/images/             Ảnh di tích (.webp dùng trên trang, .jpg là bản gốc)
+assets/images/chia-se/     Ảnh chia sẻ 1200 × 630 (Facebook, Zalo, Google) của từng trang, từng di tích
 assets/data/               quang-tri.geojson: ranh giới tỉnh đã rút gọn (khoảng 12 KB)
 assets/data/hanh-trinh/    Nội dung Hành trình khám phá lịch sử: index.json (danh mục, tuyến) và mỗi di tích một file
 assets/vendor/             Leaflet 1.9.4 và Leaflet.markercluster 1.5.3 (tự lưu, không gọi CDN)
@@ -44,6 +48,7 @@ server/                    Máy chủ Express: API chat, bài kiểm tra, Bảng
   migrate.js               Tạo, cập nhật bảng (db/schema.sql); máy chủ tự chạy mỗi lần khởi động
   pages.js                 Gửi các trang HTML, tự gắn mã phiên bản (?v=) vào CSS/JS để trình duyệt luôn tải bản mới
   retrieval.js             Tìm đoạn tài liệu liên quan để đưa cho mô hình ngoại tuyến
+  seo.js                   Thẻ cho Google, Facebook của trang từng di tích: tiêu đề, mô tả, ảnh chia sẻ, JSON-LD
   site.js                  Đọc index.html làm nguồn kiến thức, đọc dữ liệu hành trình và câu hỏi kiểm tra
 db/schema.sql              Cấu trúc bảng
 db/cau-hoi-kiem-tra/       Câu hỏi của bài kiểm tra, mỗi di tích một file 30 câu (có đáp án, không phục vụ ra ngoài)
@@ -52,6 +57,7 @@ knowledge/                 Tài liệu bổ sung cho chatbot (tùy chọn)
 models/                    Mô hình AI ngoại tuyến (.gguf), không đưa lên GitHub
 scripts/tai-mo-hinh.js     Tải mô hình: npm run ai:model
 scripts/chup-anh.js        Chạy thử Hành trình khám phá và chụp ảnh từng bước: npm run chup-anh (ảnh ở anh-kiem-thu/)
+scripts/tao-anh-chia-se.js Vẽ lại ảnh chia sẻ và biểu tượng trang: npm run anh-chia-se
 render.yaml                Cấu hình đưa lên Render (xem mục Đưa lên mạng)
 test/                      Kiểm thử: npm test
 ```
@@ -126,7 +132,8 @@ Sửa file `assets/data/hanh-trinh/<mã di tích>.json` rồi tải lại trang 
 2. `map.js`: thêm tọa độ vào `places`.
 3. `assets/data/hanh-trinh/`: chép một file `.json` có sẵn thành `<mã>.json` rồi thay nội dung; thêm di tích vào `sites` của `index.json` theo đúng thứ tự trên trang, và vào `stops` của tuyến nếu có.
 4. `db/cau-hoi-kiem-tra/<mã>.json`: 30 câu của bài kiểm tra.
-5. Chạy `npm test`. Vài test ghi sẵn số lượng (7 di tích, 210 câu trắc nghiệm, 15 mục, 12 ảnh): sửa theo số mới. Test đạt thì chạy `npm run db:seed`.
+5. `sitemap.xml`: thêm dòng `di-tich.html?id=<mã>`; chạy `npm run anh-chia-se` để có ảnh chia sẻ cho di tích mới.
+6. Chạy `npm test`. Vài test ghi sẵn số lượng (7 di tích, 210 câu trắc nghiệm, 15 mục, 12 ảnh): sửa theo số mới. Test đạt thì chạy `npm run db:seed`.
 
 Thẻ ở trang chủ, ghim bản đồ, ô dấu ấn, điểm tối đa và mã QR tự có thêm di tích mới. Riêng mốc sao của ba huy hiệu đặt cố định ở `BADGES` trong `web/journey-store.js`.
 
@@ -225,6 +232,28 @@ Máy chủ tự gắn mã phiên bản vào đường dẫn mọi file CSS và J
 - Người xem thấy ngay HTML, CSS, JS mới mà không cần khởi động lại máy chủ. Vẫn phải khởi động lại khi sửa file trong `server/`, `.env`, hoặc khi muốn chatbot và Bảng vàng dùng nội dung mới của `index.html` và dữ liệu di tích (máy chủ đọc các phần này lúc khởi động).
 - Ảnh và video không được gắn mã. Thay ảnh mà giữ nguyên tên file thì có thể vài giờ sau người xem mới thấy ảnh mới; muốn thấy ngay thì đặt tên file mới rồi sửa đường dẫn.
 - Bản mới có sửa cấu trúc bảng (`db/schema.sql`): máy chủ tự cập nhật cơ sở dữ liệu mỗi lần khởi động, không mất dữ liệu; chạy `npm run db:init` cũng được.
+
+## Tìm trên Google
+
+Trang có sẵn những gì Google cần để tìm thấy và hiện trang gọn gàng trên kết quả tìm kiếm:
+
+- Mỗi trang công khai có tiêu đề, mô tả, địa chỉ chuẩn (`canonical`) ở `https://datluaquangtri.com` và thẻ chia sẻ (Open Graph) kèm ảnh 1200 × 630 trong `assets/images/chia-se/`.
+- Trang từng di tích (`di-tich.html?id=<mã>`): máy chủ tự ghi tiêu đề, mô tả, ảnh chia sẻ và dữ liệu có cấu trúc (JSON-LD) của đúng di tích đó, lấy từ `assets/data/hanh-trinh/<mã>.json` (`server/seo.js`). Google, Facebook, Zalo thấy tên di tích ngay, không phải chờ JavaScript.
+- Trang chủ có JSON-LD `WebSite` để Google hiện tên trang "Đất lửa Quảng Trị" trên kết quả.
+- `robots.txt` cho đọc mọi trang trừ `/api/`; `sitemap.xml` liệt kê các trang cần tìm. Biểu tượng trang là tệp riêng (`favicon.ico`, `favicon.svg`), vì Google không hiện biểu tượng viết thẳng trong trang.
+- Không lên Google: trang giáo viên, in mã QR, trang chứng nhận `/chung-nhan/…` (có `noindex`) và Bảng vàng (họ tên tải qua `/api/`), để họ tên học sinh không hiện trên Google.
+- Tìm trên thanh địa chỉ: `opensearch.xml` cho trình duyệt biết cách tìm trong trang. Đã mở trang một lần thì trên Chrome, Edge gõ `datluaquangtri.com` rồi nhấn Tab để tìm (máy nào chưa có thì bật trong phần cài đặt công cụ tìm kiếm của trình duyệt); Firefox thêm được trang vào danh sách công cụ tìm. Địa chỉ `https://datluaquangtri.com/?q=vịnh mốc` mở mục Tra cứu di tích, lọc sẵn theo từ đã gõ. Google đã bỏ ô tìm trong trang ngay trên kết quả tìm kiếm từ cuối năm 2024, nên phần này chỉ có trên trình duyệt.
+
+Việc cần làm một lần để trang lên Google:
+
+1. Vào [Google Search Console](https://search.google.com/search-console), thêm tài sản kiểu **Miền** (Domain): `datluaquangtri.com`.
+2. Xác minh quyền sở hữu bằng bản ghi DNS: tên miền đang dùng Cloudflare nên Search Console có thể tự thêm qua Cloudflare; không thì chép chuỗi `google-site-verification=…` vào Cloudflare → DNS → Add record, kiểu TXT, Name `@`.
+3. Mục **Sơ đồ trang web** (Sitemaps): gửi `sitemap.xml`.
+4. Mục **Kiểm tra URL**: dán địa chỉ trang chủ, bấm **Yêu cầu lập chỉ mục**; làm thêm với vài trang di tích nếu muốn.
+
+Google thường cần vài ngày đến vài tuần mới hiện trang. [Bing Webmaster Tools](https://www.bing.com/webmasters) nhập được trang từ Search Console.
+
+Đổi tên, khẩu hiệu, hạng di tích hay thêm di tích: chạy `npm run anh-chia-se` để vẽ lại ảnh chia sẻ (thêm di tích thì thêm dòng vào `sitemap.xml`; `npm test` báo nếu thiếu). Đổi tên miền: sửa `SITE_URL` trong `server/seo.js` và thay `https://datluaquangtri.com` trong các trang HTML, `robots.txt`, `sitemap.xml`, `opensearch.xml`. Facebook còn giữ bản xem trước cũ thì dán liên kết vào [Sharing Debugger](https://developers.facebook.com/tools/debug/) rồi bấm Scrape Again.
 
 ## Tối ưu bản đồ (giai đoạn 1)
 

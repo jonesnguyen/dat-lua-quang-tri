@@ -66,7 +66,7 @@
   let coverMap = null; // ảnh nền từng ô, có sau khi tải xong dữ liệu các di tích
   function renderPicker(index) {
     if (!coverMap) J.covers().then((m) => { coverMap = m; renderPicker(index); });
-    document.title = "Chọn di tích — Hành trình khám phá lịch sử Quảng Trị";
+    document.title = "Hành trình khám phá lịch sử — Đất lửa Quảng Trị"; // giống <title> trong di-tich.html (Google đọc tiêu đề này)
     const t = J.totals(index.sites.map((s) => s.id));
     app.innerHTML = `
       <section class="jr-pick"><div class="jr-wrap">

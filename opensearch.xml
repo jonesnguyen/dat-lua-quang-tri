@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Tìm di tích ngay trên thanh địa chỉ của trình duyệt: mở ô Tra cứu di tích ở trang chủ với từ đã gõ (main.js đọc ?q=). -->
+<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">
+  <ShortName>Đất lửa Quảng Trị</ShortName>
+  <Description>Tìm di tích lịch sử tỉnh Quảng Trị theo tên, địa phương, sự kiện</Description>
+  <InputEncoding>UTF-8</InputEncoding>
+  <Language>vi</Language>
+  <Image height="16" width="16" type="image/x-icon">https://datluaquangtri.com/favicon.ico</Image>
+  <Url type="text/html" method="get" template="https://datluaquangtri.com/?q={searchTerms}"/>
+</OpenSearchDescription>

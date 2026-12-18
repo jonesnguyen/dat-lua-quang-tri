@@ -15,7 +15,8 @@
     "db:seed": "node db/seed.js",
     "ai:model": "node scripts/tai-mo-hinh.js",
     "test": "node --test test/*.test.js",
-    "chup-anh": "node scripts/chup-anh.js"
+    "chup-anh": "node scripts/chup-anh.js",
+    "anh-chia-se": "node scripts/tao-anh-chia-se.js"
   },
   "license": "MIT",
   "dependencies": {
