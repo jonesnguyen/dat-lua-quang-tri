@@ -69,13 +69,14 @@ const BAD_REQUEST = "Dữ liệu gửi lên chưa đúng. Em tải lại trang r
 const REMOVED = "Thầy cô đã gỡ tên của máy này khỏi Bảng vàng. Muốn ghi lại, em kiểm tra họ tên, lớp, trường rồi bấm ghi tên.";
 
 // Hiện trên bảng: không bị ẩn, không bị gỡ, đã có điểm. Bằng điểm và sao thì ai đạt trước xếp trên.
+// reachedAt (cột "Thời gian hoàn thành"): lúc đạt mức điểm đang có; gửi lại điểm thấp hơn hay bằng thì giữ nguyên.
 const LIVE = "NOT hidden AND NOT removed AND points > 0";
 const ORDER = "points DESC, stars DESC, updated_at, id";
 
 async function readBoard() {
   const [students, classes, schools] = await Promise.all([
     query(
-      `SELECT id, name, class_name AS "className", school, points, stars, stamps
+      `SELECT id, name, class_name AS "className", school, points, stars, stamps, updated_at AS "reachedAt"
          FROM honor_board WHERE ${LIVE} ORDER BY ${ORDER} LIMIT $1`, [TOP]),
     // Lớp tính trong từng trường. Tên lớp, tên trường hiện theo cách viết của bạn vừa lên điểm gần nhất.
     query(
@@ -130,7 +131,7 @@ boardRouter.post("/bang-vang", limiter, newNameLimiter, wrap(async (req, res) =>
        hidden = b.hidden OR (EXCLUDED.hidden AND (b.name, b.class_name, b.school) IS DISTINCT FROM (EXCLUDED.name, EXCLUDED.class_name, EXCLUDED.school)),
        updated_at = CASE WHEN EXCLUDED.points > b.points THEN now() ELSE b.updated_at END
      WHERE NOT b.removed
-     RETURNING id, name, class_name, school, class_key, school_key, points, stars, stamps, hidden`,
+     RETURNING id, name, class_name, school, class_key, school_key, points, stars, stamps, hidden, updated_at`,
     [hashToken(e.token), e.name, e.className, e.school, classKey, schoolKey, e.points, e.stars, e.stamps, isRude(e.name, e.className, e.school)],
   );
   if (!saved.rowCount) return res.status(410).json({ error: REMOVED });
@@ -143,7 +144,7 @@ boardRouter.post("/bang-vang", limiter, newNameLimiter, wrap(async (req, res) =>
   res.json({
     me: {
       id: row.id, name: row.name, className: row.class_name, school: row.school, classKey: row.class_key, schoolKey: row.school_key,
-      points: row.points, stars: row.stars, stamps: row.stamps, hidden: row.hidden,
+      points: row.points, stars: row.stars, stamps: row.stamps, hidden: row.hidden, reachedAt: row.updated_at,
       rank: place.rows[0]?.rank ?? null, total: place.rows[0]?.total ?? null,
     },
     ...(await readBoard()),

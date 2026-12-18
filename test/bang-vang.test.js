@@ -90,7 +90,8 @@ test("họ tên, lớp, trường lưu trên máy và tự điền lại; bản 
 test("ghi tên lên Bảng vàng: điểm tăng là máy tự gửi; thầy cô gỡ tên thì thôi gửi; tự gỡ tên được", async () => {
   const calls = [];
   const ok = (body) => ({
-    me: { id: 7, rank: 2, total: 5, points: body.points, stars: body.stars, stamps: body.stamps, hidden: false, classKey: "10a1", schoolKey: "thptdongha" },
+    me: { id: 7, rank: 2, total: 5, points: body.points, stars: body.stars, stamps: body.stamps, hidden: false, classKey: "10a1", schoolKey: "thptdongha",
+      reachedAt: "2026-12-18T06:05:10.000Z" },
     students: [], classes: [], schools: [],
   });
   let reply = (method, body) => ok(body);
@@ -114,6 +115,7 @@ test("ghi tên lên Bảng vàng: điểm tăng là máy tự gửi; thầy cô 
   assert.deepEqual({ ...first.body, token: "" },
     { token: "", name: "Nguyễn Văn An", className: "10A1", school: "THPT Đông Hà", points: 10, stars: 0, stamps: 0 }, "điểm, sao, dấu ấn tự điền");
   assert.equal(J.board.rank, 2);
+  assert.equal(J.board.reachedAt, "2026-12-18T06:05:10.000Z", "nhớ thời gian hoàn thành để hiện hàng của mình khi ngoài top");
 
   // Điểm tăng: tự gửi, gom nhiều lần tăng vào một lần, cùng chuỗi ngẫu nhiên của máy
   J.findClue("thanh-co", "b");
@@ -341,10 +343,14 @@ test("Bảng vàng: tự ghi họ tên, lớp, trường; xếp hạng cá nhân
 
   // Máy tự gửi điểm: cùng một dòng, giữ mức cao nhất; sửa họ tên thì bảng đổi theo
   r = await join(1, "Nguyễn Văn Ân", "10A1", "THPT Đông Hà", 200);
-  assert.deepEqual(r.body.me, { id: anId, name: "Nguyễn Văn Ân", className: "10A1", school: "THPT Đông Hà", classKey: "10a1", schoolKey: "thptdongha",
+  const { reachedAt: anAt, ...anMe } = r.body.me;
+  assert.deepEqual(anMe, { id: anId, name: "Nguyễn Văn Ân", className: "10A1", school: "THPT Đông Hà", classKey: "10a1", schoolKey: "thptdongha",
     points: 200, stars: 3, stamps: 1, hidden: false, rank: 1, total: 1 });
+  const savedAt = (await pool.query("SELECT updated_at FROM honor_board WHERE id = $1", [anId])).rows[0].updated_at;
+  assert.equal(anAt, savedAt.toISOString(), "thời gian hoàn thành là lúc đạt mức điểm này");
   r = await join(1, "Nguyễn Văn Ân", "10A1", "THPT Đông Hà", 120, 2, 1);
   assert.equal(r.body.me.points, 200, "điểm thấp hơn không ghi đè");
+  assert.equal(r.body.me.reachedAt, anAt, "gửi lại điểm thấp hơn thì giữ thời gian hoàn thành cũ");
 
   // Nhiều bạn, nhiều lớp, nhiều trường: viết khác nhau vẫn gom đúng lớp, đúng trường
   await join(2, "Trần Thị Bình", "lớp 10a1", "Trường THPT Đông Hà", 900, 12, 4);
@@ -352,6 +358,11 @@ test("Bảng vàng: tự ghi họ tên, lớp, trường; xếp hạng cá nhân
   r = await join(4, "Phạm Thị Dung", "10A1", "THCS Đông Hà", 50, 1, 0);
   assert.deepEqual(r.body.students.map((s) => [s.name, s.points]),
     [["Trần Thị Bình", 900], ["Nguyễn Văn Ân", 200], ["Lê Văn Cường", 200], ["Phạm Thị Dung", 50]], "bằng điểm và sao thì ai đạt trước đứng trên");
+  const at = Object.fromEntries(r.body.students.map((s) => [s.name, s.reachedAt]));
+  assert.ok(Object.values(at).every((t) => !Number.isNaN(Date.parse(t))), "bảng công khai có thời gian hoàn thành của từng bạn");
+  assert.equal(at["Nguyễn Văn Ân"], anAt);
+  assert.ok(Date.parse(at["Nguyễn Văn Ân"]) <= Date.parse(at["Lê Văn Cường"]), "bằng điểm: bạn hoàn thành trước đứng trên");
+  assert.equal(r.body.me.reachedAt, at["Phạm Thị Dung"]);
   assert.equal(r.body.me.rank, 4);
   assert.deepEqual(r.body.classes.map((c) => [c.schoolKey, c.classKey, c.students, c.points]),
     [["thptdongha", "10a1", 2, 1100], ["thptdongha", "11b2", 1, 200], ["thcsdongha", "10a1", 1, 50]]);

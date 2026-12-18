@@ -8,6 +8,15 @@
   const app = document.getElementById("jr-app");
   const $ = (sel) => app.querySelector(sel);
   const num = (n) => Number(n).toLocaleString("vi-VN");
+  // Thời gian hoàn thành trên Bảng vàng (lúc đạt mức điểm đang có) theo giờ Việt Nam, máy đặt múi giờ nào cũng vậy:
+  // "13:05, 18/12/2026" (có dấu phẩy: chỉ cách một khoảng trắng thì giờ và ngày dính vào nhau).
+  const two = (n) => String(n).padStart(2, "0");
+  const when = (iso) => {
+    const t = Date.parse(iso);
+    if (Number.isNaN(t)) return "";
+    const v = new Date(t + 7 * 3600e3); // UTC+7, Việt Nam không đổi giờ theo mùa
+    return `<time datetime="${new Date(t).toISOString()}">${two(v.getUTCHours())}:${two(v.getUTCMinutes())}, ${two(v.getUTCDate())}/${two(v.getUTCMonth() + 1)}/${v.getUTCFullYear()}</time>`;
+  };
   let index = null;
   let cert = null; // chứng nhận đang mở: { kind: "route" | "site" | "stamps" | "badge" | "board", id }
 
@@ -81,7 +90,7 @@
               <button type="button" class="jr-btn jr-btn-line" data-profile-save>Chỉ lưu trên máy này</button>
               <button type="button" class="jr-btn jr-btn-line" data-edit-cancel hidden>Hủy</button>
             </div>
-            <p class="jr-small">Ghi tên lên Bảng vàng thì họ tên, lớp, trường cùng điểm, huy hiệu, số dấu ấn hiện công khai trên bảng; điểm do máy này tự gửi mỗi khi tăng.
+            <p class="jr-small">Ghi tên lên Bảng vàng thì họ tên, lớp, trường cùng điểm, huy hiệu, số dấu ấn và thời gian hoàn thành hiện công khai trên bảng; điểm do máy này tự gửi mỗi khi tăng.
               Bạn tự gỡ tên được bất cứ lúc nào; thầy cô có thể ẩn hoặc gỡ tên không phù hợp. "Chỉ lưu trên máy này" thì không gửi đi đâu, chỉ dùng để in chứng nhận.</p>
           </form>
         </div>
@@ -390,24 +399,27 @@
     const place = (rank) => `<td><span class="jr-place${rank <= 3 ? ` is-top${rank}` : ""}">${num(rank)}</span></td>`;
     const mine = (on, label) => (on ? ` <em>${label}</em>` : "");
     const sub = (text) => `<span class="jr-board-sub">${esc(text)}</span>`;
+    // Thời gian hoàn thành: cột riêng ở cuối; màn hình hẹp thì thành dòng nhỏ dưới tên (CSS chọn một trong hai).
     const studentRow = (r, rank, isMe) => {
       const badge = J.badge(r.stars);
+      const at = when(r.reachedAt);
       return `<tr${isMe ? ' class="is-mine"' : ""}>${place(rank)}
-        <th scope="row">${esc(r.name)}${mine(isMe, "Bạn")}${sub(`${classLabel(r.className)} · ${r.school}`)}</th>
+        <th scope="row">${esc(r.name)}${mine(isMe, "Bạn")}${sub(`${classLabel(r.className)} · ${r.school}`)}${at ? `<span class="jr-board-sub jr-board-when-sub">Hoàn thành lúc ${at}</span>` : ""}</th>
         <td>${badge.index ? esc(badge.name) : "—"}${sub(`${num(r.stars)} sao`)}</td>
         <td class="jr-hide-s">${num(r.stamps)}</td>
-        <td><strong>${num(r.points)}</strong></td></tr>`;
+        <td><strong>${num(r.points)}</strong></td>
+        <td class="jr-board-when">${at || "—"}</td></tr>`;
     };
     let body = rows.map((r, i) => studentRow(r, i + 1, me?.id === r.id)).join("");
     // Ngoài top: thêm hàng của mình ở cuối, đúng hạng.
     if (me?.rank > rows.length && !rows.some((r) => r.id === me.id)) {
       const p = J.profile;
-      body += '<tr class="jr-board-gap" aria-hidden="true"><td colspan="5">⋯</td></tr>'
-        + studentRow({ name: p.name, className: p.className, school: p.school, points: me.points, stars: me.stars, stamps: me.stamps }, me.rank, true);
+      body += '<tr class="jr-board-gap" aria-hidden="true"><td colspan="6">⋯</td></tr>'
+        + studentRow({ name: p.name, className: p.className, school: p.school, points: me.points, stars: me.stars, stamps: me.stamps, reachedAt: me.reachedAt }, me.rank, true);
     }
     $("[data-board-list]").innerHTML = `<table class="jr-board jr-board-students">
       <caption class="sr-only">Bảng vàng tuổi trẻ Quảng Trị</caption>
-      <thead><tr><th scope="col">Hạng</th><th scope="col">Học sinh</th><th scope="col">Huy hiệu</th><th scope="col" class="jr-hide-s">Dấu ấn</th><th scope="col">Điểm</th></tr></thead>
+      <thead><tr><th scope="col">Hạng</th><th scope="col">Học sinh</th><th scope="col">Huy hiệu</th><th scope="col" class="jr-hide-s">Dấu ấn</th><th scope="col">Điểm</th><th scope="col" class="jr-board-when">Thời gian hoàn thành</th></tr></thead>
       <tbody>${body}</tbody></table>`;
   }
 

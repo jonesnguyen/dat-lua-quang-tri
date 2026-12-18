@@ -432,6 +432,8 @@ body.jr-playing .dl-chat-fab { display: none; }
 .jr-board tbody th { font-weight: 600; }
 .jr-board-sub { display: block; margin-top: .1rem; color: var(--smoke); font-size: .8rem; font-weight: 400; }
 .jr-board-students td:nth-child(3) { white-space: nowrap; }
+.jr-board td.jr-board-when { white-space: nowrap; color: var(--smoke); font-size: .88rem; }
+.jr-board .jr-board-when-sub { display: none; } /* thời gian hoàn thành dưới tên: chỉ hiện khi màn hình hẹp */
 .jr-board-gap td { padding: .1rem; color: var(--smoke); text-align: center !important; }
 .jr-board em { margin-left: .3rem; padding: .1rem .5rem; border-radius: 999px; background: var(--gold-2); color: var(--night); font-size: .75rem; font-style: normal; font-weight: 700; }
 .jr-board strong { font: 800 1.35rem/1 var(--serif); color: var(--gold-2); }
@@ -521,6 +523,11 @@ body.jr-playing .dl-chat-fab { display: none; }
 }
 
 /* ---------- Màn hình hẹp ---------- */
+@media (max-width: 960px) {
+  /* Bảng vàng chật: bỏ cột Thời gian hoàn thành (tiêu đề các cột bị bẻ dòng), hiện thành dòng nhỏ dưới tên */
+  .jr-board .jr-board-when { display: none; }
+  .jr-board .jr-board-when-sub { display: block; }
+}
 @media (max-width: 860px) {
   .jr-explore { grid-template-columns: 1fr; }
 }

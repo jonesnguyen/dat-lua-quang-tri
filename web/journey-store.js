@@ -197,7 +197,7 @@
       const { me } = data;
       state.board = {
         token, id: me.id, rank: me.rank, total: me.total, points: me.points, stars: me.stars, stamps: me.stamps,
-        hidden: me.hidden, classKey: me.classKey, schoolKey: me.schoolKey, sent, at: Date.now(),
+        reachedAt: me.reachedAt, hidden: me.hidden, classKey: me.classKey, schoolKey: me.schoolKey, sent, at: Date.now(),
       };
       if (state.join?.token === token) state.join = null;
       fails = 0;
