@@ -43,6 +43,8 @@
   const classLabel = (c) => (/^lớp(\s|$)/iu.test(c) ? c : `Lớp ${c}`);
   const schoolLabel = (s) => (/^trường(\s|$)/iu.test(s) ? s : `Trường ${s}`);
   const whoLine = (p, full) => [p.className && classLabel(p.className), p.school && (full ? schoolLabel(p.school) : p.school)].filter(Boolean).join(" · ");
+  // Cách ghi một Dấu ấn lịch sử (checkStamp() ở web/journey-store.js), nhắc ở các ô chứng nhận còn khóa.
+  const STAMP_HOW = "ở một di tích, giải mã bí mật (chặng 03) và vượt Cấp 1";
 
   /**
    * #tuyen-<mã tuyến>: tuyến đã xong thì mở chứng nhận, chưa xong thì cuộn tới thẻ tuyến.
@@ -146,7 +148,8 @@
         <ol class="jr-badges">${J.BADGES.slice(1).map((b, i) => badgeHtml(b, i + 1, t.stars)).join("")}</ol>
         ${shareBoxHtml("badge", String(badge.index), {
           title: badge.index ? `Chứng nhận Huy hiệu “${badge.name}”` : "Chứng nhận Huy hiệu nhà sử học trẻ",
-          ready: badge.index > 0 && t.stamps > 0, why: "Ghi Dấu ấn lịch sử đầu tiên để nhận huy hiệu và chứng nhận." })}
+          ready: badge.index > 0 && t.stamps > 0,
+          why: badge.index ? `Cần ít nhất một Dấu ấn lịch sử để nhận chứng nhận huy hiệu: ${STAMP_HOW}.` : "Ghi Dấu ấn lịch sử đầu tiên để nhận huy hiệu và chứng nhận." })}
       </div></section>`;
 
     const c = cert && certData(cert, badge);
@@ -264,10 +267,14 @@
     $("[data-profile-save]").hidden = Boolean(me);
     $("[data-edit-cancel]").hidden = !me;
     // Chứng nhận Bảng vàng: chỉ vẽ lại khi có thay đổi, để không mất chữ đang gõ khi máy tự gửi điểm.
-    const ready = Boolean(me?.rank) && !me.hidden;
-    const why = !me ? "Ghi tên lên Bảng vàng ở trên để nhận chứng nhận Bảng vàng."
+    // Như hai ô Dấu ấn, Huy hiệu: phải có ít nhất một Dấu ấn, vì chứng nhận ghi hành trình khám phá đã hoàn thành
+    // (certData() trả null nếu chưa có). Có điểm, có sao mà chưa giải mã bí mật thì vẫn chưa có Dấu ấn.
+    const stamps = totals().stamps;
+    const ready = Boolean(me?.rank) && !me.hidden && stamps > 0;
+    const why = !me ? `Ghi tên lên Bảng vàng ở trên${stamps ? "" : " và có ít nhất một Dấu ấn lịch sử"} để nhận chứng nhận Bảng vàng.`
       : me.hidden ? "Tên của bạn đang tạm ẩn trên bảng, chờ thầy cô xem lại."
-        : "Có điểm là tên bạn hiện trên bảng và nhận được chứng nhận.";
+        : !me.rank ? "Có điểm là tên bạn hiện trên bảng. Có thêm ít nhất một Dấu ấn lịch sử là nhận được chứng nhận."
+          : `Tên bạn đã có trên Bảng vàng. Để nhận chứng nhận, cần ít nhất một Dấu ấn lịch sử: ${STAMP_HOW}.`;
     const html = shareBoxHtml("board", "bang-vang", {
       title: "Chứng nhận Bảng vàng tuổi trẻ Quảng Trị", ready, why }); // chứng nhận không ghi hạng
     const box = $("[data-board-share]");
@@ -301,8 +308,12 @@
 
   function shareFromBox(box, how) {
     const msg = box.querySelector("[data-share-msg]");
-    if (box.dataset.shareWhy) {
-      msg.textContent = box.dataset.shareWhy;
+    const next = { kind: box.dataset.shareKind, id: box.dataset.shareId };
+    // Ô chưa khóa mà tiến trình chưa đủ (ô vẽ từ trước khi tiến trình đổi): báo lý do, đừng để bấm mà không thấy gì.
+    const why = box.dataset.shareWhy || (certData(next, J.badge(totals().stars)) ? ""
+      : `Chưa nhận được chứng nhận này: cần ít nhất một Dấu ấn lịch sử (${STAMP_HOW}).`);
+    if (why) {
+      msg.textContent = why;
       msg.classList.add("is-err");
       return;
     }
@@ -323,7 +334,7 @@
     if (!editing) fillForm();
     // Đã ghi tên lên Bảng vàng mà sửa họ tên, lớp, trường: cập nhật luôn trên bảng.
     const update = changed && J.board ? () => J.joinBoard() : null;
-    cert = { kind: box.dataset.shareKind, id: box.dataset.shareId };
+    cert = next;
     render();
     if (how === "fb") shareFacebook(update);
     else {

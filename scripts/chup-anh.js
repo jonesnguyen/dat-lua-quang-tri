@@ -1,7 +1,7 @@
 // Tự động chạy thử và chụp ảnh Hành trình khám phá lịch sử: npm run chup-anh
 // - Dựng máy chủ tạm với cơ sở dữ liệu tạm (tạo rồi xóa ngay), không đụng dữ liệu thật.
 // - Mở Chrome (hoặc Edge) không hiện cửa sổ, chơi thử 3 di tích, ghi tên Bảng vàng lúc mất mạng rồi có mạng lại,
-//   xem và chia sẻ chứng nhận, vào trang giáo viên; chụp ảnh từng bước trên máy tính và điện thoại.
+//   xem và chia sẻ chứng nhận (cả khi tên đã lên Bảng vàng mà chưa có Dấu ấn), vào trang giáo viên; chụp ảnh từng bước trên máy tính và điện thoại.
 // - Trên điện thoại: nút nổi (lên đầu trang, xuống cuối trang, hướng dẫn viên AI) đang cuộn thì hiện, dừng cuộn thì không che trang.
 // - Ảnh lưu ở thư mục anh-kiem-thu/ (không đưa lên GitHub), kèm ket-qua.txt ghi các bước kiểm tra và lỗi JavaScript nếu có.
 // Cần Node 22 trở lên, PostgreSQL chạy trên máy này (DATABASE_URL trong .env) và Chrome hoặc Edge. Đường dẫn trình duyệt khác:
@@ -264,6 +264,11 @@ try {
   await evaluate("document.querySelector('[data-share-kind=\"stamps\"] [data-share-go=\"view\"]').click()");
   await waitFor("Boolean(document.querySelector('#chung-nhan'))", "khung chứng nhận");
   await shot("12-chung-nhan.png", "#chung-nhan");
+  // Ô Bảng vàng (đã ghi tên, có Dấu ấn): "Xem chứng nhận" mở chứng nhận. Đóng chứng nhận Dấu ấn trước vì hai bản giống nhau.
+  await evaluate("document.querySelector('[data-cert-close]').click()");
+  await evaluate("document.querySelector('[data-board-share] [data-share-go=\"view\"]').click()");
+  check(await waitFor("Boolean(document.querySelector('#chung-nhan .jr-cert-name'))", "chứng nhận Bảng vàng").catch(() => false),
+    "Bảng vàng: đã ghi tên, có Dấu ấn thì bấm \"Xem chứng nhận\" hiện chứng nhận");
   const share = (date) => evaluate(`DLQT.api("/api/chung-nhan", { method: "POST", body: { kind: "stamps", id: "dau-an", ...${JSON.stringify(STUDENT)},
     badge: "Người am hiểu", date: "${date}", sites: ${JSON.stringify(SITES)} } })`);
   const today = new Date().toISOString().slice(0, 10);
@@ -327,6 +332,22 @@ try {
   check(covered.length === 0, covered.length ? `Điện thoại, dừng cuộn: nút nổi che trang ở ${covered.length} chỗ`
     : "Điện thoại, dừng cuộn: nút nổi không che chữ, nút bấm, ô nhập (3 trang, 18 vị trí)");
   covered.forEach((c) => console.log(`        ${c}`));
+
+  // 8. Tên đã lên Bảng vàng mà chưa có Dấu ấn (có điểm, có sao, chưa giải mã bí mật): trước đây ba nút của ô Bảng vàng bấm không thấy gì.
+  // Tạm bỏ Dấu ấn trên máy này (bước cuối nên không cần trả lại; điểm không đổi nên máy không gửi gì lên Bảng vàng).
+  await evaluate(`(() => { const st = JSON.parse(localStorage.getItem("dlqt-hanh-trinh-v1"));
+    for (const r of Object.values(st.sites)) r.stampAt = null;
+    localStorage.setItem("dlqt-hanh-trinh-v1", JSON.stringify(st)); })()`);
+  await open("/nha-su-hoc-tre.html", journeyReady + " && Boolean(document.querySelector('[data-board-share] .jr-share')) && Boolean(DLQT_JOURNEY.board?.rank)");
+  await evaluate("document.querySelector('[data-board-share]').scrollIntoView({ block: 'center' })");
+  await evaluate("document.querySelector('[data-board-share] [data-share-go=\"view\"]').click()");
+  await sleep(400);
+  const noStamp = await evaluate(`(() => { const box = document.querySelector('[data-board-share] .jr-share'), m = box.querySelector('[data-share-msg]');
+    return { locked: box.classList.contains('is-locked'), err: m.classList.contains('is-err'), msg: m.textContent.trim(),
+      cert: Boolean(document.querySelector('#chung-nhan')), stamps: DLQT_JOURNEY.totals().stamps }; })()`);
+  await screen("20-dien-thoai-bang-vang-chua-co-dau-an.png");
+  check(noStamp.stamps === 0 && noStamp.locked && noStamp.err && !noStamp.cert && noStamp.msg.includes("Dấu ấn"),
+    `Bảng vàng: tên đã lên bảng mà chưa có Dấu ấn thì bấm "Xem chứng nhận" báo lý do: "${noStamp.msg}"`);
 
   check(jsErrors.length === 0, jsErrors.length ? `Lỗi JavaScript, lỗi tải tệp: ${jsErrors.length}` : "Không có lỗi JavaScript hay lỗi tải tệp");
   jsErrors.forEach((e) => console.log(`        ${e}`));
