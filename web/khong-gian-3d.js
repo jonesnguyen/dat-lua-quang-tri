@@ -563,6 +563,123 @@ function stoneTex() {
   for (let i = 0; i < 900; i++) { g.fillStyle = r() < 0.5 ? `rgba(20,24,20,${r() * 0.12})` : `rgba(230,228,220,${r() * 0.08})`; g.beginPath(); g.arc(r() * N, r() * N, 1 + r() * 7, 0, 7); g.fill(); }
   return tex(c, true, 1);
 }
+/** Vữa xám ấm trát tường Cổng Tiền (một ô 4 m), theo ảnh chụp cổng hôm nay: loang màu, vệt nước mưa chảy dọc, mốc đen, vết rạn, lỗ sứt. */
+function plasterTex() {
+  const N = 512, [c, g] = makeCanvas(N), img = g.createImageData(N, N), r = rng(61);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const m = fbm((x / N) * 5, (y / N) * 5, 4, 31, 5), f = fbm((x / N) * 28, (y / N) * 28, 2, 33, 28), k = 150 + (m - 0.5) * 56 + (f - 0.5) * 22, i = (y * N + x) * 4;
+    img.data[i] = k * 1.03; img.data[i + 1] = k; img.data[i + 2] = k * 0.9; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  for (let i = 0; i < 46; i++) { // vệt nước mưa: sẫm, mờ dần xuống dưới
+    const x = r() * N, w = 3 + r() * 20, y0 = r() * N * 0.6, h = 90 + r() * 330, gr = g.createLinearGradient(0, y0, 0, y0 + h);
+    gr.addColorStop(0, "rgba(34,32,26,0)"); gr.addColorStop(0.3, `rgba(34,32,26,${0.04 + r() * 0.13})`); gr.addColorStop(1, "rgba(34,32,26,0)");
+    g.fillStyle = gr; g.fillRect(x, y0, w, h);
+  }
+  for (let i = 0; i < 520; i++) { g.fillStyle = r() < 0.55 ? `rgba(24,26,20,${r() * 0.14})` : `rgba(236,232,220,${r() * 0.1})`; g.beginPath(); g.arc(r() * N, r() * N, 1 + r() * 9, 0, 7); g.fill(); }
+  g.lineCap = "round";
+  for (let i = 0; i < 16; i++) { // vết rạn
+    let x = r() * N, y = r() * N, a = r() * 6.28;
+    g.strokeStyle = `rgba(26,24,20,${0.3 + r() * 0.3})`; g.lineWidth = 0.8 + r() * 1.1; g.beginPath(); g.moveTo(x, y);
+    for (let j = 0; j < 12; j++) { a += (r() - 0.5) * 1.1; x += Math.cos(a) * (6 + r() * 14); y += Math.sin(a) * (6 + r() * 14); g.lineTo(x, y); }
+    g.stroke();
+  }
+  for (let i = 0; i < 46; i++) { // lỗ sứt do đạn, mảnh bom
+    const x = r() * N, y = r() * N, rad = 1.6 + r() * 3.6;
+    g.fillStyle = "rgba(220,214,200,.55)"; g.beginPath(); g.arc(x - 0.8, y - 0.8, rad + 1.2, 0, 7); g.fill();
+    g.fillStyle = "rgba(38,34,28,.75)"; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill();
+  }
+  return tex(c, true, 1);
+}
+/** Mảng chạm chữ vạn hai bên vòm Cổng Tiền (rộng 1 m, cao 3,5 m): nét sâu sẫm, nét nổi sáng lệch một chút cho có khối. */
+function reliefTex() {
+  const W = 64, H = 224, [c, g] = makeCanvas(W, H), r = rng(67);
+  g.fillStyle = "#8d887c"; g.fillRect(0, 0, W, H);
+  const s = 32, a = s * 0.36;
+  const draw = (dx, color, w) => {
+    g.strokeStyle = color; g.lineWidth = w; g.lineCap = "square";
+    for (let y = 0; y < H; y += s) for (let x = 0; x < W; x += s) {
+      const cx = x + s / 2 + dx, cy = y + s / 2 + dx;
+      g.beginPath();
+      g.moveTo(cx - a, cy); g.lineTo(cx + a, cy); g.moveTo(cx, cy - a); g.lineTo(cx, cy + a);
+      g.moveTo(cx, cy - a); g.lineTo(cx + a, cy - a); g.moveTo(cx + a, cy); g.lineTo(cx + a, cy + a);
+      g.moveTo(cx, cy + a); g.lineTo(cx - a, cy + a); g.moveTo(cx - a, cy); g.lineTo(cx - a, cy - a);
+      g.stroke();
+    }
+  };
+  draw(1.6, "rgba(226,222,210,.7)", 3); draw(0, "#4a473f", 3);
+  for (let i = 0; i < 200; i++) { g.fillStyle = `rgba(30,28,24,${r() * 0.14})`; g.beginPath(); g.arc(r() * W, r() * H, 1 + r() * 4, 0, 7); g.fill(); }
+  return tex(c, true, 1);
+}
+/** Tường gạch cổ trên mặt thành (một ô 4 m, viên gạch 25 × 12,5 cm). kind "nay": gạch đỏ phủ rêu, dây leo bám; kind "ruin": gạch bạc màu
+ *  loang mảng vữa vôi trắng, vết khói, những viên đã bật ra (năm 1972). Trả về ảnh màu và ảnh độ nhám. */
+function mossBrickTex(kind) {
+  const ruin = kind === "ruin", N = 512, [c, g] = makeCanvas(N), [cb, gb] = makeCanvas(N), r = rng(ruin ? 83 : 79);
+  const rows = 32, cols = 16, bh = N / rows, bw = N / cols;
+  g.fillStyle = ruin ? "#5a544c" : "#3d332b"; g.fillRect(0, 0, N, N);
+  gb.fillStyle = "#2b2b2b"; gb.fillRect(0, 0, N, N);
+  for (let y = 0; y < rows; y++) for (let x = -1; x <= cols; x++) {
+    if (r() < (ruin ? 0.05 : 0.025)) continue; // viên bật ra: để lõm
+    const ox = x * bw + (y % 2 ? bw / 2 : 0) + (r() - 0.5) * 1.6, oy = y * bh + (r() - 0.5) * 0.8, v = 0.68 + r() * 0.6, burnt = r() < 0.12 ? 0.72 : 1;
+    const cr = ruin ? 142 : 160, cg = ruin ? 112 : 94, cbb = ruin ? 98 : 72;
+    g.fillStyle = `rgb(${(cr * v * burnt) | 0},${(cg * v * burnt * (0.92 + r() * 0.16)) | 0},${(cbb * v * burnt) | 0})`;
+    g.fillRect(ox + 1, oy + 1, bw - 2, bh - 2);
+    const gv = (170 + r() * 70) | 0;
+    gb.fillStyle = `rgb(${gv},${gv},${gv})`; gb.fillRect(ox + 1, oy + 1, bw - 2, bh - 2);
+  }
+  if (ruin) {
+    for (let i = 0; i < 14; i++) { // mảng vữa vôi còn sót, bạc trắng
+      const cx = r() * N, cy = r() * N, rad = 18 + r() * 56;
+      for (let k = 0; k < 7; k++) {
+        g.fillStyle = `rgba(${196 + ((r() * 18) | 0)},${188 + ((r() * 18) | 0)},${172 + ((r() * 18) | 0)},${0.05 + r() * 0.11})`;
+        g.beginPath(); g.ellipse(cx + (r() - 0.5) * rad, cy + (r() - 0.5) * rad * 0.8, rad * (0.3 + r() * 0.4), rad * (0.2 + r() * 0.3), r() * 3, 0, 7); g.fill();
+      }
+    }
+    for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(18,15,12,${0.08 + r() * 0.2})`; g.beginPath(); g.ellipse(r() * N, r() * N, 6 + r() * 26, 4 + r() * 18, r() * 3, 0, 7); g.fill(); }
+  } else {
+    for (let i = 0; i < 300; i++) { // rêu, địa y
+      g.fillStyle = r() < 0.75 ? `rgba(${58 + ((r() * 24) | 0)},${92 + ((r() * 30) | 0)},${38 + ((r() * 18) | 0)},${0.12 + r() * 0.34})` : `rgba(150,160,120,${0.08 + r() * 0.16})`;
+      g.beginPath(); g.ellipse(r() * N, r() * N, 3 + r() * 20, 2 + r() * 12, r() * 3, 0, 7); g.fill();
+    }
+    for (let i = 0; i < 26; i++) { // vệt rêu đen chảy dọc
+      const x = r() * N, w = 4 + r() * 16, y0 = r() * N, h = 50 + r() * 200, gr = g.createLinearGradient(0, y0, 0, y0 + h);
+      gr.addColorStop(0, "rgba(24,30,18,0)"); gr.addColorStop(0.4, `rgba(24,30,18,${0.2 + r() * 0.25})`); gr.addColorStop(1, "rgba(24,30,18,0)");
+      g.fillStyle = gr; g.fillRect(x, y0, w, h);
+    }
+  }
+  for (let i = 0; i < 900; i++) { g.fillStyle = r() < 0.6 ? `rgba(20,16,12,${r() * 0.1})` : `rgba(220,206,180,${r() * 0.06})`; g.beginPath(); g.arc(r() * N, r() * N, 1 + r() * 5, 0, 7); g.fill(); }
+  // góc ảnh (24 px) là mặt trên tường: đất phủ bụi gạch (1972) hay cỏ rêu (hôm nay); mặt trên tường lấy màu ở đây
+  g.fillStyle = ruin ? "#8a7d6c" : "#5b7a36"; g.fillRect(0, 0, 24, 24);
+  for (let i = 0; i < 60; i++) { g.fillStyle = ruin ? `rgba(${60 + ((r() * 90) | 0)},${52 + ((r() * 80) | 0)},${44 + ((r() * 70) | 0)},.5)` : `rgba(${50 + ((r() * 40) | 0)},${90 + ((r() * 50) | 0)},${30 + ((r() * 30) | 0)},.5)`; g.fillRect(r() * 24, r() * 24, 1 + r() * 3, 1 + r() * 3); }
+  gb.fillStyle = "#8a8a8a"; gb.fillRect(0, 0, 24, 24);
+  return { map: tex(c, true, 1), bump: tex(cb, false, 1) };
+}
+/** Vân lá cho tán cây: chấm sáng tối nhỏ, nhân với màu của từng cây. */
+function leafTex() {
+  const N = 256, [c, g] = makeCanvas(N), r = rng(97);
+  g.fillStyle = "#c2c2c2"; g.fillRect(0, 0, N, N);
+  for (let i = 0; i < 4200; i++) {
+    const v = (r() < 0.5 ? 150 + r() * 36 : 205 + r() * 50) | 0;
+    g.fillStyle = `rgba(${v},${v},${v},${0.35 + r() * 0.4})`;
+    g.beginPath(); g.ellipse(r() * N, r() * N, 1 + r() * 3.2, 0.8 + r() * 2, r() * 3, 0, 7); g.fill();
+  }
+  return tex(c, true, 1);
+}
+/** Mặt tiền nhà phố, một gian rộng 3,4 m cao 3,3 m (một tầng): cửa sổ kính xanh khung sáng, bệ cửa, vệt nước chảy; góc ảnh để trống làm mái bằng. */
+function facadeTex() {
+  const N = 128, [c, g] = makeCanvas(N), r = rng(101);
+  g.fillStyle = "#f2f2ee"; g.fillRect(0, 0, N, N);
+  for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(80,76,66,${r() * 0.05})`; g.beginPath(); g.arc(r() * N, r() * N, 2 + r() * 9, 0, 7); g.fill(); }
+  const x0 = 38, y0 = 30, w = 52, h = 64;
+  g.fillStyle = "rgba(60,56,48,.28)"; g.fillRect(x0 - 3, y0 + h + 3, w + 6, 6); // bóng dưới bệ
+  g.fillStyle = "#d8d6cc"; g.fillRect(x0 - 4, y0 - 4, w + 8, h + 8);       // khung
+  g.fillStyle = "#4f6678"; g.fillRect(x0, y0, w, h);                        // kính
+  const gr = g.createLinearGradient(x0, y0, x0 + w, y0 + h); gr.addColorStop(0, "rgba(190,210,225,.45)"); gr.addColorStop(0.5, "rgba(190,210,225,0)"); g.fillStyle = gr; g.fillRect(x0, y0, w, h);
+  g.fillStyle = "#e6e4da"; g.fillRect(x0 + w / 2 - 1.5, y0, 3, h); g.fillRect(x0, y0 + h * 0.38, w, 3); // chấn song cửa
+  g.fillStyle = "#c9c6ba"; g.fillRect(x0 - 7, y0 + h + 3, w + 14, 4);         // bệ cửa
+  const sg = g.createLinearGradient(0, y0 + h + 7, 0, N); sg.addColorStop(0, "rgba(70,64,52,.22)"); sg.addColorStop(1, "rgba(70,64,52,0)"); g.fillStyle = sg; g.fillRect(x0 - 2, y0 + h + 7, w + 4, N);
+  return tex(c, true, 1);
+}
 /** Gạch lát, một ô 2 m: đá xám (các trục đường) hoặc gạch đỏ (quảng trường, sân thượng của đài). */
 function paveTex(kind) {
   const N = 256, red = kind === "red", [c, g] = makeCanvas(N), r = rng(red ? 31 : 37);
@@ -588,7 +705,7 @@ function flowerTex() {
 function algaeTex() {
   const N = 256, [c, g] = makeCanvas(N), img = g.createImageData(N, N);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const v = fbm((x / N) * 6, (y / N) * 6, 4, 21, 6), w = smooth(0.4, 0.62, v), k = 150 + w * 105, i = (y * N + x) * 4;
+    const v = fbm((x / N) * 6, (y / N) * 6, 4, 21, 6), w = smooth(0.4, 0.62, v), k = 192 + w * 46, i = (y * N + x) * 4;
     img.data[i] = k * 0.95; img.data[i + 1] = k; img.data[i + 2] = k * 0.84; img.data[i + 3] = 255;
   }
   g.putImageData(img, 0, 0);
@@ -689,7 +806,7 @@ function paintPlan(era, L) {
   const lot = (h, pad, color) => { g.save(); g.translate(h.x, h.z); g.rotate(h.rot); g.fillStyle = color; g.fillRect(-h.w / 2 - pad, -h.d / 2 - pad, h.w + pad * 2, h.d + pad * 2); g.restore(); };
   const inner = offsetLoop(OUTLINE, T), innerFoot = offsetLoop(OUTLINE, T + 12);
   const moatO = offsetOut(OUTLINE, MOAT_OUT), moatI = offsetOut(OUTLINE, MOAT_IN);
-  const base = { nay: "#5c8a3b", nguyen: "#6c9944", 1972: "#5b4b3b" }[era];
+  const base = { nay: "#5c8a3b", nguyen: "#6c9944", 1972: "#72665a" }[era];
   g.fillStyle = base; g.fillRect(PLAN.x0, PLAN.z0, W, W);
   if (era === "nay") blot(["#4f7d33", "#6a9a45", "#7aa34f", "#557f3a", "#8a9a5a"], 2600, 8, 46, 0.35);
   if (era === "nguyen") {
@@ -711,7 +828,7 @@ function paintPlan(era, L) {
       for (const h of L.huts) if (Math.hypot(h.x - v.x, h.z - v.z) < v.r + 2) lot(h, 2.5, "#a8936c");
     }
   }
-  if (era === "1972") blot(["#4a3d30", "#6f5d49", "#3a3129", "#5f5b55", "#2c241d", "#7a6a55"], 3200, 6, 40, 0.45);
+  if (era === "1972") blot(["#54483b", "#8a7b66", "#3d342b", "#7d786f", "#2c241d", "#a39682", "#9d9484"], 3200, 6, 40, 0.45);
   // đường
   for (const rd of ROADS) {
     if (era === "nguyen") { if (rd.kind === "ring" || rd.w >= 12 || rd.kind === "river") stroke(rd.pts, "#b39d78", rd.kind === "ring" ? 6 : 5, false); continue; }
@@ -767,7 +884,7 @@ function paintPlan(era, L) {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { g.fillStyle = "#b5a27f"; g.fillRect(sx * 150 - 34, sz * 150 - 32, 68, 64); }
     g.fillStyle = "#b5a27f"; g.fillRect(-205, -20, 50, 40);
   } else {
-    blot(["#3a3129", "#5f5242", "#2a221b", "#6b5a46"], 600, 4, 24, 0.5, [-H, -H, 2 * H]);
+    blot(["#4a3f33", "#7c6d58", "#2f271f", "#8c7d68", "#a09682"], 600, 4, 24, 0.5, [-H, -H, 2 * H]);
     stroke([[0, -H], [0, H]], "#6b6050", 7, false, [12, 10]); stroke([[-H, 0], [H, 0]], "#6b6050", 7, false, [12, 10]);
     // giao thông hào: đường gấp khúc chạy dọc chân tường và quanh trung tâm
     const zig = (pts) => { stroke(pts, "#7d6a55", 3.6); stroke(pts, "#211912", 2.1); };
@@ -782,12 +899,12 @@ function paintPlan(era, L) {
   }
   g.restore();
   // dải cỏ hay đất giữa tường và hào
-  ring(moatI, OUTLINE, era === "1972" ? "#54473a" : era === "nguyen" ? "#719a47" : "#62903f");
+  ring(moatI, OUTLINE, era === "1972" ? "#695c4d" : era === "nguyen" ? "#719a47" : "#62903f");
   if (era === "1972") {
     for (const cr of L.craters) {
       const gr = g.createRadialGradient(cr.x, cr.z, 0, cr.x, cr.z, cr.r * 1.3);
       gr.addColorStop(0, "rgba(28,21,16,.95)"); gr.addColorStop(0.45, "rgba(52,41,31,.9)");
-      gr.addColorStop(0.72, "rgba(140,120,96,.85)"); gr.addColorStop(1, "rgba(90,75,60,0)");
+      gr.addColorStop(0.72, "rgba(186,170,146,.88)"); gr.addColorStop(1, "rgba(120,104,86,0)");
       g.fillStyle = gr; g.beginPath(); g.arc(cr.x, cr.z, cr.r * 1.3, 0, 7); g.fill();
     }
     blot(["rgba(15,12,10,1)"], 160, 6, 22, 0.3);
@@ -945,7 +1062,7 @@ function hipRoof(w, d, h, over = 0.6, up = 0.3) {
 }
 
 /** Tường dựng từng đoạn dọc đường viền; height(s0, s1, i) trả [cao đầu, cao cuối] hoặc null (đoạn sụp hẳn). */
-function wallBand(b, outer, innerPts, { height, base = -0.8, chunk = 6, gaps = LOOP.gap, cum = LOOP.cum, tile = 4 }) {
+function wallBand(b, outer, innerPts, { height, base = -0.8, chunk = 6, gaps = LOOP.gap, cum = LOOP.cum, tile = 4, topUV = null }) {
   const n = outer.length;
   for (let i = 0; i < n; i++) {
     if (gaps[i]) continue;
@@ -964,7 +1081,7 @@ function wallBand(b, outer, innerPts, { height, base = -0.8, chunk = 6, gaps = L
       const U = (s, y) => [s / tile, y / tile];
       b.quad(P(a0, base), P(a1, base), P(a1, h1), P(a0, h0), out, U(s0, base), U(s1, base), U(s1, h1), U(s0, h0));
       b.quad(P(b1, base), P(b0, base), P(b0, h0), P(b1, h1), inn, U(s1, base), U(s0, base), U(s0, h0), U(s1, h1));
-      b.quad(P(a0, h0), P(a1, h1), P(b1, h1), P(b0, h0), [0, 1, 0], U(s0, 0), U(s1, 0), U(s1, th), U(s0, th));
+      b.quad(P(a0, h0), P(a1, h1), P(b1, h1), P(b0, h0), [0, 1, 0], ...(topUV ? [topUV, topUV, topUV, topUV] : [U(s0, 0), U(s1, 0), U(s1, th), U(s0, th)]));
       b.quad(P(a0, base), P(b0, base), P(b0, h0), P(a0, h0), [-dir[0], 0, -dir[2]], U(0, base), U(th, base), U(th, h0), U(0, h0));
       b.quad(P(a1, base), P(b1, base), P(b1, h1), P(a1, h1), dir, U(0, base), U(th, base), U(th, h1), U(0, h1));
     }
@@ -1012,15 +1129,71 @@ function gateMatrix(gate, lift = 0) {
   const o = outward ? 2 - depth : 2; // gốc khung ở mặt trong (khối đi ra ngoài) hoặc mặt ngoài (khối đi vào trong)
   return M4().makeBasis(X, Y, Z).setPosition(gate.x + gate.ox * o, lift, gate.z + gate.oz * o);
 }
-/** Vọng lâu hai tầng mái trên cổng (thời Nguyễn). Tọa độ theo khung của khối cổng. */
-function pavilion(bk, gate, hh, depth) {
-  const m = gateMatrix(gate), cz = depth / 2;
-  bk.add("stone", box(14, 0.6, 9).translate(0, hh + 0.3, cz), m);
-  for (const x of [-5.6, -1.9, 1.9, 5.6]) for (const z of [cz - 3.4, cz + 3.4]) bk.add("wood", new THREE.CylinderGeometry(0.24, 0.26, 3.4, 8).translate(x, hh + 2.3, z), m);
-  bk.add("roof", hipRoof(13.6, 8.6, 2.1, 1.2, 0.5).translate(0, hh + 4, cz), m);
-  bk.add("wood", box(7.4, 1.7, 4.6).translate(0, hh + 5.1, cz), m);
-  bk.add("roof", hipRoof(8.4, 5.6, 2.3, 0.9, 0.45).translate(0, hh + 5.9, cz), m);
-  bk.add("roof", box(5.2, 0.35, 0.45).translate(0, hh + 8.25, cz), m);
+/** Cổng Tiền theo ảnh chụp cổng trùng tu (và ảnh cổng trước 1972): khối cổng trát vữa xám, hai trụ ốp có mảng chạm chữ vạn, vòm cuốn
+ *  có viền nổi, gờ phào dưới lầu; trên có vọng lâu vuông nhỏ mở cửa vòm, mái ngói men vàng cong bốn góc. Hai bên là tường cùng cao với
+ *  tường thành, có mũ tường. Dựng cho cả thời Nguyễn (vữa vôi sáng) và hôm nay; tọa độ theo khung của khối cổng (z từ 0 đến T + 4). */
+const GATE = { aw: 2.4, spring: 2.9, cw: 5.4, yc: WALL_H + 1.35 };
+function archHole(aw, spring) {
+  const hole = new THREE.Path();
+  hole.moveTo(-aw, -0.7); hole.lineTo(aw, -0.7); hole.lineTo(aw, spring); hole.absarc(0, spring, aw, 0, Math.PI, false); hole.lineTo(-aw, -0.7);
+  return hole;
+}
+function gateSlab(yw, yc, cw, aw, spring) {
+  const w = GATE_W + 8, s = new THREE.Shape();
+  s.moveTo(-w / 2, -0.8); s.lineTo(w / 2, -0.8); s.lineTo(w / 2, yw); s.lineTo(cw, yw); s.lineTo(cw, yc); s.lineTo(-cw, yc); s.lineTo(-cw, yw); s.lineTo(-w / 2, yw); s.closePath();
+  s.holes.push(archHole(aw, spring));
+  const g = new THREE.ExtrudeGeometry(s, { depth: T + 4, bevelEnabled: false, curveSegments: 14 });
+  const uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 4, uv.getY(i) / 4);
+  return g;
+}
+function plasterGate(bk, gate) {
+  const { aw, spring, cw, yc } = GATE, yw = WALL_H, w = GATE_W + 8, D = T + 4, m = gateMatrix(gate), put = (key, geo) => bk.add(key, geo, m);
+  put("wallPlaster", gateSlab(yw, yc, cw, aw, spring));
+  for (const sx of [-1, 1]) {
+    put("wallPlaster", box(w / 2 - cw + 0.4, 0.4, D + 0.8).translate(sx * (cw + (w / 2 - cw) / 2 - 0.2), yw + 0.2, D / 2)); // mũ tường hai bên
+    put("wallPlaster", box(1.5, yc + 0.6, D + 0.7).translate(sx * 4.55, (yc - 0.6) / 2, D / 2)); // trụ ốp
+    put("wallPlaster", box(1.9, 0.7, D + 1.0).translate(sx * 4.55, 0.25, D / 2));
+    put("wallPlaster", box(1.9, 0.26, D + 1.0).translate(sx * 4.55, yc - 0.13, D / 2));
+    put("relief", box(0.95, 3.3, D + 0.12).translate(sx * (aw + 0.28 + 0.475), 2.15, D / 2)); // mảng chạm chữ vạn cạnh vòm
+  }
+  put("wallPlaster", box(2 * cw + 0.9, 0.42, D + 0.9).translate(0, yc + 0.21, D / 2)); // gờ phào đỉnh cổng
+  const R = aw + 0.34, ring = new THREE.Shape(); // viền nổi quanh vòm cuốn, mặt trong và mặt ngoài
+  ring.moveTo(-R, -0.7); ring.lineTo(R, -0.7); ring.lineTo(R, spring); ring.absarc(0, spring, R, 0, Math.PI, false); ring.lineTo(-R, -0.7);
+  ring.holes.push(archHole(aw, spring));
+  const rg = new THREE.ExtrudeGeometry(ring, { depth: 0.2, bevelEnabled: false, curveSegments: 14 });
+  for (let i = 0; i < rg.attributes.uv.count; i++) rg.attributes.uv.setXY(i, rg.attributes.uv.getX(i) / 4, rg.attributes.uv.getY(i) / 4);
+  put("wallPlaster", rg.clone().translate(0, 0, -0.16)); put("wallPlaster", rg.translate(0, 0, D - 0.04));
+  // vọng lâu: thân vuông 3,6 m, cửa vòm bốn mặt, gờ, mái ngói men vàng cong bốn góc, mấu đỉnh
+  const y0 = yc + 0.42, cz = D / 2, bw = 3.6;
+  put("wallPlaster", box(bw, 2.1, bw).translate(0, y0 + 1.05, cz));
+  put("wallPlaster", box(bw + 0.3, 0.22, bw + 0.3).translate(0, y0 + 2.2, cz));
+  const win = new THREE.Shape();
+  win.moveTo(-0.55, 0); win.lineTo(0.55, 0); win.lineTo(0.55, 0.65); win.absarc(0, 0.65, 0.55, 0, Math.PI, false); win.lineTo(-0.55, 0);
+  const wg = new THREE.ShapeGeometry(win, 12);
+  for (const [ry, dx, dz] of [[0, 0, 1], [Math.PI, 0, -1], [Math.PI / 2, 1, 0], [-Math.PI / 2, -1, 0]])
+    put("tunnel", wg.clone().rotateY(ry).translate(dx * (bw / 2 + 0.015), y0 + 0.45, cz + dz * (bw / 2 + 0.015)));
+  put("glazed", hipRoof(bw + 0.4, bw + 0.4, 1.1, 0.75, 0.45).translate(0, y0 + 2.31, cz));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) put("bronze", new THREE.ConeGeometry(0.1, 0.5, 5).translate(sx * (bw / 2 + 0.2 + 0.75), y0 + 2.31 + 0.45 + 0.2, cz + sz * (bw / 2 + 0.2 + 0.75)));
+  put("glazed", box(0.6, 0.3, 0.6).translate(0, y0 + 2.31 + 1.1 + 0.12, cz));
+}
+/** Cổng Hậu chưa trùng tu (ảnh chụp cổng gạch cổ): khối gạch đỏ phủ rêu, vòm cuốn, đỉnh phủ đất cỏ mọc bụi, cánh cửa sắt gỉ hé mở, mảng đá chạm ở chân. */
+function brickGate(bk, gate) {
+  const aw = 2.3, spring = 2.4, cw = 6.2, yw = WALL_H, yc = WALL_H + 1.1, D = T + 4, m = gateMatrix(gate), put = (key, geo) => bk.add(key, geo, m);
+  put("brick", gateSlab(yw, yc, cw, aw, spring));
+  put("moss", box(2 * cw - 0.6, 0.55, D - 1.2).translate(0, yc + 0.2, D / 2));
+  put("moss", box(GATE_W + 7, 0.4, D - 1.6).translate(0, yw + 0.1, D / 2));
+  const r = rng(977);
+  for (let i = 0; i < 9; i++) {
+    const x = (r() - 0.5) * 2 * (cw - 1), big = Math.abs(x) < cw - 0.8, s = 0.45 + r() * 0.55;
+    put("hedge", new THREE.IcosahedronGeometry(s, 1).scale(1.3, 0.8, 1.1).translate(x, (big ? yc + 0.55 : yw + 0.35) + s * 0.3, D / 2 + (r() - 0.5) * 5));
+  }
+  const L = 2.2, th = 1.0;
+  for (const [sx, ph] of [[1, th], [-1, -th]]) { // hai cánh cửa sắt gỉ mở về một phía
+    const x = sx * (aw - Math.cos(th) * L / 2 - 0.05), z = D / 2 - 0.9 + Math.sin(th) * L / 2;
+    put("rust", box(L, spring + 0.6, 0.1).translate(0, (spring + 0.6) / 2, 0).rotateY(ph).translate(x, 0, z));
+  }
+  for (const sx of [-1, 1]) for (const z of [0.1, D - 0.1]) put("gateStone", uvWorld(box(1.9, 1.0, 0.3).translate(sx * 3.55, 0.35, z), 1.2));
 }
 function bridge(bk, gate, variant) {
   const len = 42, cx = gate.x + gate.ox * (4 + len / 2), cz = gate.z + gate.oz * (4 + len / 2);
@@ -1031,9 +1204,52 @@ function bridge(bk, gate, variant) {
     bk.add(key, box(8, 1, 14), at(cx, -0.6, cz, rot).multiply(M4().makeTranslation(0, 0, 12)).multiply(M4().makeRotationX(0.12)));
     return;
   }
-  bk.add(key, box(8, 1, len), at(cx, 0.4, cz, rot));
-  for (const x of [-3.85, 3.85]) bk.add(key, box(0.35, 0.9, len), at(cx, 1.3, cz, rot).multiply(M4().makeTranslation(x, 0, 0)));
-  for (const z of [-10, 10]) bk.add(key, box(6, 3.4, 1.6), at(cx, -1.6, cz, rot).multiply(M4().makeTranslation(0, 0, z)));
+  // cầu đá có lan can chấn song (ảnh cầu trước Cổng Tiền): mặt lát phiến xám, lan can thấp có song con tiện, trụ vuông có mũ mỗi 6 m
+  const m = at(cx, 0, cz, rot), put = (k, geo) => bk.add(k, geo, m);
+  put(key, box(8, 1, len).translate(0, 0.4, 0));
+  const top = new Builder(), y = 0.905, U = (x, z) => [x / 2, z / 2];
+  top.quad([-4, y, -len / 2], [4, y, -len / 2], [4, y, len / 2], [-4, y, len / 2], [0, 1, 0], U(-4, -len / 2), U(4, -len / 2), U(4, len / 2), U(-4, len / 2));
+  put("paveGray", top.geo());
+  for (const sx of [-1, 1]) {
+    const x = sx * 3.72, bal = [];
+    for (let z = -len / 2 + 0.3; z <= len / 2 - 0.2; z += 0.52) bal.push(box(0.13, 0.5, 0.13).translate(x, 0.9 + 0.42 + 0.25, z));
+    put(key, box(0.56, 0.42, len).translate(x, 0.9 + 0.21, 0));
+    put(key, mergeGeos(bal));
+    put(key, box(0.52, 0.2, len).translate(x, 0.9 + 0.42 + 0.5 + 0.1, 0));
+    for (let z = -len / 2 + 0.3; z <= len / 2; z += (len - 0.6) / 7) {
+      put(key, box(0.66, 1.5, 0.66).translate(x, 0.9 + 0.75, z));
+      put(key, box(0.86, 0.16, 0.86).translate(x, 0.9 + 1.58, z));
+    }
+  }
+  for (const z of [-10, 10]) put(key, box(6, 3.4, 1.6).translate(0, -1.6, z));
+}
+
+/** Tháp sắt khung chéo (ảnh tư liệu 1972): bốn chân thu dần từ b0 lên b1 mét, sàn trên đỉnh; cabin có lan can và thùng canh, không thì thùng nước hình trụ. */
+function latticeTower(bk, x, z, h, b0, b1, cabin) {
+  const list = [], legs = [[-1, -1], [1, -1], [1, 1], [-1, 1]], gy = groundH(x, z) - 0.3, hh = h + 0.3;
+  const P = (sx, sz, t) => [x + (sx * lerp(b0, b1, t)) / 2, gy + hh * t, z + (sz * lerp(b0, b1, t)) / 2];
+  for (const [sx, sz] of legs) list.push(rod(P(sx, sz, 0), P(sx, sz, 1), 0.1, 5));
+  const n = Math.max(2, Math.round(h / 2.2));
+  for (let i = 0; i < n; i++) {
+    const t0 = i / n, t1 = (i + 1) / n;
+    for (let k = 0; k < 4; k++) {
+      const [ax, az] = legs[k], [bx, bz] = legs[(k + 1) % 4];
+      list.push(rod(P(ax, az, t0), P(bx, bz, t1), 0.045, 4), rod(P(bx, bz, t0), P(ax, az, t1), 0.045, 4), rod(P(ax, az, t1), P(bx, bz, t1), 0.06, 4));
+    }
+  }
+  const top = gy + hh, w = b1 + 0.9;
+  list.push(box(w, 0.14, w).translate(x, top, z));
+  if (cabin) {
+    for (const [sx, sz] of legs) list.push(rod([x + (sx * w) / 2, top, z + (sz * w) / 2], [x + (sx * w) / 2, top + 1, z + (sz * w) / 2], 0.035, 4));
+    for (let k = 0; k < 4; k++) { const [ax, az] = legs[k], [bx, bz] = legs[(k + 1) % 4]; list.push(rod([x + (ax * w) / 2, top + 1, z + (az * w) / 2], [x + (bx * w) / 2, top + 1, z + (bz * w) / 2], 0.035, 4)); }
+    bk.add("steel", mergeGeos(list));
+    bk.add("olive", box(1.7, 1.35, 1.35).translate(x - 0.2, top + 0.82, z + 0.1));
+    bk.add("steel", box(1.9, 0.1, 1.55).translate(x - 0.2, top + 1.55, z + 0.1));
+  } else {
+    bk.add("steel", mergeGeos(list));
+    bk.add("concrete", new THREE.CylinderGeometry(1.35, 1.35, 1.9, 14).translate(x, top + 1.05, z));
+    bk.add("steel", new THREE.ConeGeometry(1.5, 0.7, 14).translate(x, top + 2.35, z));
+  }
 }
 
 // ---------- Vật liệu ----------
@@ -1044,7 +1260,7 @@ function makeMats() {
   const brick = (color) => std({ map: TX.brick.map, bumpMap: TX.brick.bump, bumpScale: 2.2, color });
   const common = {
     stone: std({ color: 0xd8d2c6, roughness: 0.8 }),
-    bridge: std({ color: 0xb9b3a8, roughness: 0.85 }),
+    bridge: std({ color: 0xa5a297, roughness: 0.88 }),
     wood: std({ color: 0x7a2f22, roughness: 0.7 }),
     roof: std({ map: TX.tile, color: 0x5a4a40, roughness: 0.75 }),
     roofRed: std({ map: TX.tile, color: 0xb0502e, roughness: 0.7 }),
@@ -1081,11 +1297,17 @@ function makeMats() {
     crate: std({ color: 0x5c5a3b }),
     brass: std({ color: 0xa88a45, roughness: 0.4, metalness: 0.7 }),
     sandbag: std({ color: 0x9a8a66, roughness: 1, bumpMap: TX.noise, bumpScale: 1.5 }),
+    // vữa trát cổng, mảng chạm, cửa sắt gỉ, đất cỏ phủ đỉnh cổng cũ, tôn lợp nhà bị bom (theo ảnh tư liệu và ảnh hiện nay)
+    relief: std({ map: TX.relief, roughness: 0.9 }),
+    rust: std({ color: 0x6b3d24, roughness: 0.8, metalness: 0.35, bumpMap: TX.noise, bumpScale: 2 }),
+    moss: std({ color: 0x5d7a34, roughness: 1, bumpMap: TX.noise, bumpScale: 3 }),
+    tin: std({ color: 0x8c8d86, roughness: 0.6, metalness: 0.45, side: THREE.DoubleSide }),
   };
+  const plaster = (color) => std({ map: TX.plaster, color, roughness: 0.95 });
   Object.assign(mats, {
-    nguyen: { ...common, brick: brick(0xffffff), rampart: common.grass },
-    1972: { ...common, brick: brick(0x7d6c60), rampart: common.earth, stone: std({ color: 0x77706a }) },
-    nay: { ...common, brick: brick(0xb8907c), rampart: common.grass },
+    nguyen: { ...common, brick: brick(0xffffff), rampart: common.grass, wallPlaster: plaster(0xf3ead6) },
+    1972: { ...common, brick: std({ map: TX.brickRuin.map, bumpMap: TX.brickRuin.bump, bumpScale: 1.4, color: 0xe9dfd2 }), rampart: common.earth, stone: std({ color: 0x77706a }), wallPlaster: plaster(0xd2c9ba) },
+    nay: { ...common, brick: std({ map: TX.brickNay.map, bumpMap: TX.brickNay.bump, bumpScale: 1.3, color: 0xe9e4da }), rampart: common.grass, wallPlaster: plaster(0xffffff) },
   });
 }
 
@@ -1223,7 +1445,7 @@ function buildWater() {
   water.position.y = WATER_Y; water.receiveShadow = true; water.name = "nuoc";
   scene.add(water);
   // mặt hào: hôm nay phủ bèo, rêu xanh nhạt như ảnh chụp từ trên cao; thời Nguyễn và năm 1972 cùng màu nước sông
-  moatMat = new THREE.MeshStandardMaterial({ color: 0x9fb585, map: TX.algae, roughness: 0.6, metalness: 0, normalMap: TX.water, normalScale: new THREE.Vector2(0.12, 0.12) });
+  moatMat = new THREE.MeshStandardMaterial({ color: 0x80875b, map: TX.algae, roughness: 0.55, metalness: 0, normalMap: TX.water, normalScale: new THREE.Vector2(0.12, 0.12) }); // nước hào ngả nâu rêu như ảnh chụp trên cao
   addRipples(moatMat);
   for (const era of ["nguyen", "1972", "nay"]) {
     const m = new THREE.Mesh(moatGeo, era === "nay" ? moatMat : waterMat);
@@ -1248,7 +1470,7 @@ function buildWalls() {
     // đỉnh tường lởm chởm liền một dải, nhiều đoạn sụp hẳn; gạch vụn rải hai bên chân tường
     const top = (s) => clamp(fbm(s / 16, 5.1, 3, 17) * (WALL_H + 2.2) - 1.1 + (hash2(Math.round(s * 2.2), 7, 3) - 0.5) * 1.1, 0.35, WALL_H - 0.15);
     const height = (s0, s1) => (fbm(s0 / 48, 2.7, 3, 13) < 0.37 && gateDist(s0) > 28 ? null : [top(s0), top(s1)]);
-    const b = new Builder(); wallBand(b, pts, innerT, { height, chunk: 2.2 });
+    const b = new Builder(); wallBand(b, pts, innerT, { height, chunk: 2.2, topUV: [0.02, 0.98] });
     B[1972].add("brick", b.geo());
     const r = rng(1972), spots = milSpots();
     for (let i = 0; i < (LOW ? 520 : 1000); i++) {
@@ -1260,8 +1482,30 @@ function buildWalls() {
       g.applyMatrix4(M4().makeRotationFromEuler(new THREE.Euler(r() * 0.8, r() * 6.3, r() * 0.8)));
       const key = r() < 0.7 ? "brick" : "ruin"; // bốc số xong mới bỏ, để các khối khác giữ nguyên chỗ
       if (spots.some(([sx, sz2, rad]) => Math.hypot(x - sx, z - sz2) < rad + sz * 1.3 + 1)) continue; // chừa ụ pháo, ổ súng máy, xác xe (milSpots)
-      B[1972].add(key, g, at(x, groundH(x, z) + sz * 0.15, z));
+      g.applyMatrix4(at(x, groundH(x, z) + sz * 0.15, z));
+      B[1972].add(key, uvWorld(g, 3));
     }
+    // trụ gạch nham nhở nhô lên trên mặt tường vỡ, mảng tôn xoắn, tháp sắt canh có thùng trên đỉnh và tháp nước nhỏ (ảnh tư liệu 1972)
+    const r2 = rng(5151);
+    for (let i = 0; i < (LOW ? 60 : 130); i++) {
+      const s = r2() * LOOP.len, p = loopPoint(s), hh = height(s, s);
+      const w = 0.8 + r2() * 0.9, d = 0.8 + r2() * 0.7, h = 0.9 + r2() * r2() * 3, off = 0.3 + r2() * 1.1, ry = (r2() - 0.5) * 0.5, tx = (r2() - 0.5) * 0.12;
+      if (p.gap || !hh || gateDist(s) < 22) continue;
+      const g = box(w, h, d).translate(0, h / 2 - 0.15, 0);
+      g.applyMatrix4(M4().makeRotationFromEuler(new THREE.Euler(tx, ry, 0)).setPosition(p.x + p.ix * off, hh[0], p.z + p.iz * off));
+      B[1972].add("brick", uvWorld(g, 3));
+    }
+    const free = (x, z, pad = 6) => !milSpots().some(([sx, sz2, rad]) => Math.hypot(x - sx, z - sz2) < rad + pad);
+    for (let i = 0, n = 0; i < 400 && n < (LOW ? 40 : 90); i++) {
+      const x = (r2() - 0.5) * 2 * (H - 14), z = (r2() - 0.5) * 2 * (H - 14), y = groundH(x, z);
+      if (!free(x, z, 3)) continue;
+      n++;
+      const g = box(1.8 + r2() * 1.6, 0.035, 0.8 + r2() * 0.7);
+      g.applyMatrix4(M4().makeRotationFromEuler(new THREE.Euler((r2() - 0.5) * 0.9, r2() * 6.28, (r2() - 0.5) * 0.9)).setPosition(x, y + 0.35 + r2() * 0.5, z));
+      B[1972].add("tin", g);
+    }
+    latticeTower(B[1972], -95, 70, 13, 3.3, 2.0, true);
+    latticeTower(B[1972], -58, 22, 8.5, 2.2, 1.7, false);
     const rb = new Builder(); rampBand(rb, innerT, foot, (s0, s1) => [1.2 + fbm(s0 / 40, 3, 2, 5) * 2.4, 1.2 + fbm(s1 / 40, 3, 2, 5) * 2.4]); B[1972].add("rampart", rb.geo());
   }
   // Hôm nay: tường gạch mỏng còn lại dọc hào (gần cổng cao hơn), phía trong là lũy đất phủ cỏ thoải xuống, như ảnh chụp từ trên cao
@@ -1271,29 +1515,24 @@ function buildWalls() {
       const f = (s) => { const g = gateDist(s); if (g < 34) return WALL_H; return 1.9 + fbm(s / 26, 1.3, 3, 9) * 1.4; };
       return [f(s0), f(s1)];
     };
-    const b = new Builder(); wallBand(b, pts, thin, { height: h });
-    B.nay.add("brick", b.geo());
+    // hai bên Cổng Tiền, đoạn tường đã trùng tu: vữa xám cao bằng tường thành; còn lại là gạch cổ phủ rêu
+    const tienS = GATES.find((g) => g.side === "tien").s, nearTien = (s) => { const d = Math.abs(s - tienS); return Math.min(d, LOOP.len - d) < 30; };
+    const b = new Builder(), bp = new Builder();
+    wallBand(b, pts, thin, { height: (s0, s1) => (nearTien((s0 + s1) / 2) ? null : h(s0, s1)), topUV: [0.02, 0.98] });
+    wallBand(bp, pts, thin, { height: (s0, s1) => (nearTien((s0 + s1) / 2) ? [WALL_H, WALL_H] : null) });
+    B.nay.add("brick", b.geo()); B.nay.add("wallPlaster", bp.geo());
     const rb = new Builder(); rampBand(rb, thin, foot, () => [1.7, 1.7]); B.nay.add("rampart", rb.geo());
   }
   // Cổng, cầu qua hào
   for (const gate of GATES) {
-    const n = gateBody("nguyen");
-    B.nguyen.add("brick", n.geo, gateMatrix(gate));
-    pavilion(B.nguyen, gate, n.hh, n.depth);
+    plasterGate(B.nguyen, gate); // thời Nguyễn: cổng trát vữa vôi, vọng lâu nhỏ, như hình dạng cổng trùng tu hôm nay
     bridge(B.nguyen, gate, "nguyen");
     const w = gateBody("1972");
     B[1972].add("brick", w.geo, gateMatrix(gate));
     bridge(B[1972], gate, "1972");
-    if (gate.side === "tien" || gate.side === "hau") {
-      const t = gateBody("nay");
-      B.nay.add("gateStone", t.geo, gateMatrix(gate)); // cổng hôm nay: đá xám phong hóa, như ảnh chụp từ trong vòm cổng
-      const m = gateMatrix(gate);
-      for (let x = -12; x <= 12; x += 2.4) B.nay.add("gateStone", box(1.2, 1.1, 1).translate(x, t.hh + 0.55, 0.5), m.clone());
-      if (gate.side === "tien") { // lầu nhỏ mái ngói đỏ trên Cổng Tiền
-        B.nay.add("plaster", box(6, 1.8, 3.4).translate(0, t.hh + 0.9, (T + 4) / 2), m.clone());
-        B.nay.add("roofRed", hipRoof(6, 3.4, 1.3, 0.6, 0.25).translate(0, t.hh + 1.8, (T + 4) / 2), m.clone());
-      }
-    } else {
+    if (gate.side === "tien") plasterGate(B.nay, gate); // Cổng Tiền trùng tu
+    else if (gate.side === "hau") brickGate(B.nay, gate); // Cổng Hậu còn nguyên gạch cổ
+    else {
       const m = gateMatrix(gate);
       for (const x of [-GATE_W / 2 - 1.5, GATE_W / 2 + 1.5]) B.nay.add("brick", box(3, 4.2, T + 2).translate(x, 2.1, (T + 4) / 2), m.clone());
     }
@@ -1659,10 +1898,11 @@ function instanced(geo, mat, items, place, colorOf) {
   mesh.computeBoundingSphere();
   return mesh;
 }
+/** Tán cây: cầu mềm có mấp mô như chùm lá (không còn là khối đa giác phẳng), vân lá nằm ở vật liệu. */
 function crownGeo(seed, tall) {
-  const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position;
+  const g = new THREE.SphereGeometry(1, LOW ? 9 : 14, LOW ? 6 : 10), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = 0.82 + 0.32 * vnoise(x * 2 + 5, z * 2 + y * 1.7, seed);
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = 0.8 + 0.3 * vnoise(x * 2.2 + 5, z * 2.2 + y * 1.8, seed) + 0.12 * vnoise(x * 6 + 1, z * 6 + y * 5, seed + 3);
     p.setXYZ(i, x * n, y * n * (tall ? 1.5 : 0.92), z * n);
   }
   g.computeVertexNormals();
@@ -1670,7 +1910,7 @@ function crownGeo(seed, tall) {
 }
 function buildVegetation(L) {
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5b4332, roughness: 1 });
-  const crownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, flatShading: true });
+  const crownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: TX.leaf, bumpMap: TX.leaf, bumpScale: 1.2, roughness: 0.95 });
   const trunk = new THREE.CylinderGeometry(0.2, 0.32, 1, 6).translate(0, 0.5, 0);
   const crowns = [crownGeo(1, false), crownGeo(2, true)];
   const greens = [0x3f6e2c, 0x4d7f33, 0x5a8a3a, 0x355f27, 0x6b8f3e];
@@ -1719,10 +1959,21 @@ function buildTown(L) {
   const body = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
   const roof = hipRoof(1, 1, 0.5, 0.08, 0.04);
   const wallMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88 });
+  // nhà phố hôm nay có cửa sổ mỗi tầng: tọa độ ảnh tính theo mét thật của từng nhà (cỡ nhà lấy từ ma trận mỗi bản)
+  const facadeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: TX.facade, roughness: 0.88 });
+  facadeMat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace("#include <uv_vertex>", `#include <uv_vertex>
+      #ifdef USE_INSTANCING
+      { vec3 isc = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+        vec3 an = abs(normal);
+        vMapUv = an.y > 0.5 ? vec2(0.02) : (an.x > 0.5 ? vec2(position.z * isc.z, position.y * isc.y - 0.2) : vec2(position.x * isc.x, position.y * isc.y - 0.2)) / vec2(3.4, 3.3); }
+      #endif`);
+  };
+  facadeMat.customProgramCacheKey = () => "mat-tien-nha-pho";
   const roofMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: TX.tile, roughness: 0.75 });
   const walls = [0xf1ece0, 0xe9e0cf, 0xf3e6c4, 0xdfe6e3, 0xf0d9c8, 0xe6e9ef, 0xd9cfbf, 0xfaf4e6];
   const roofs = [0xb4532f, 0xc0643a, 0x9e4b2f, 0x7d3b2a, 0x55687a, 0xa85a3a, 0x3f7f8c, 0x3a64a0, 0xc23b2e];
-  eraGroups.nay.add(instanced(body, wallMat, L.houses, (o, h) => { o.position.set(h.x, 0, h.z); o.rotation.y = -h.rot; o.scale.set(h.w, h.h, h.d); }, (c, h) => c.setHex(walls[Math.floor(h.c * walls.length)])));
+  eraGroups.nay.add(instanced(body, facadeMat, L.houses, (o, h) => { o.position.set(h.x, 0, h.z); o.rotation.y = -h.rot; o.scale.set(h.w, h.h, h.d); }, (c, h) => c.setHex(walls[Math.floor(h.c * walls.length)])));
   const roofed = L.houses.filter((h) => h.roof);
   eraGroups.nay.add(instanced(roof, roofMat, roofed, (o, h) => { o.position.set(h.x, h.h, h.z); o.rotation.y = -h.rot; o.scale.set(h.w, Math.min(h.w, h.d) * 0.9, h.d); }, (c, h) => c.setHex(roofs[Math.floor(h.rc * roofs.length)])));
   // 1972: nhà chỉ còn khung tường vỡ
@@ -1736,8 +1987,9 @@ function buildTown(L) {
   }
   const ruinMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, side: THREE.DoubleSide });
   const kept = L.houses.filter((h) => h.keep < 0.82);
-  eraGroups[1972].add(instanced(rb.geo(), ruinMat, kept, (o, h) => { o.position.set(h.x, 0, h.z); o.rotation.y = -h.rot + h.c; o.scale.set(h.w, 1.5 + h.h * 0.45 * h.rc, h.d); }, (c, h) => c.setHex(0x6e645a).offsetHSL(0, 0, (h.c - 0.5) * 0.1)));
-  const rubble = new THREE.IcosahedronGeometry(1, 0);
+  eraGroups[1972].add(instanced(rb.geo(), ruinMat, kept, (o, h) => { o.position.set(h.x, 0, h.z); o.rotation.y = -h.rot + h.c; o.scale.set(h.w, 1.5 + h.h * 0.45 * h.rc, h.d); }, (c, h) => c.setHex(0x91877b).offsetHSL(0, 0, (h.c - 0.5) * 0.1)));
+  const rubble = new THREE.IcosahedronGeometry(1, 1);
+  { const q = rubble.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), k = 0.72 + 0.5 * vnoise(x * 3.1 + 2, z * 3.1 + y * 2.3, 9); q.setXYZ(i, x * k, y * k, z * k); } rubble.computeVertexNormals(); }
   const rub = [];
   const rr = rng(17);
   const per = kept.length > 1500 ? 2 : 3; // phố dày thì bớt gạch vụn mỗi nhà cho nhẹ máy
@@ -1749,7 +2001,7 @@ function buildTown(L) {
     rub.push({ x: lerp(p[0], q[0], t) + ix * o, z: lerp(p[1], q[1], t) + iz * o, s: 0.5 + rr() * 1.7, c: rr(), brick: true });
   }
   eraGroups[1972].add(instanced(rubble, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true }), rub, (o, t) => { o.position.set(t.x, t.s * 0.3, t.z); o.scale.set(t.s, t.s * 0.6, t.s); o.rotation.set(t.c * 3, t.c * 7, t.c * 5); },
-    (c, t) => c.setHex(t.brick ? 0x6e4a3c : 0x6a6158).offsetHSL(0, 0, (t.c - 0.5) * 0.12)));
+    (c, t) => c.setHex(t.brick ? 0x86695b : 0x8a8378).offsetHSL(0, 0, (t.c - 0.5) * 0.14)));
   const bunker = new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2);
   eraGroups[1972].add(instanced(bunker, new THREE.MeshStandardMaterial({ color: 0x8a7a5c, roughness: 1, bumpMap: TX.noise, bumpScale: 2 }), L.bunkers, (o, t) => { o.position.set(t.x, -0.2, t.z); o.scale.set(4.2 * t.s, 1.6 * t.s, 3.2 * t.s); }));
   // Thời Nguyễn: nhà tranh trong làng
@@ -2752,7 +3004,7 @@ function applyPreset(key) {
   scene.environment = envFor(state.rain ? `${key}-mua` : key); // ánh sáng phản chiếu lấy từ trời mưa xám, không phải trời xanh có nắng
   scene.environmentIntensity = P.env;
   if (waterMat) waterMat.color.setHex(state.era === "1972" ? wetHex(0x3b4237) : P.water);
-  if (moatMat) moatMat.color.setHex(wetHex(key === "dem" ? 0x1a2624 : key === "chieu" ? 0x4c4c3e : 0x9fb585)); // mặt hào hôm nay
+  if (moatMat) moatMat.color.setHex(wetHex(key === "dem" ? 0x1a2624 : key === "chieu" ? 0x3e4030 : 0x566040)); // mặt hào hôm nay: nước nâu ngả rêu, tối hơn bãi cỏ
   if (farMat) farMat.color.setHex(state.era === "1972" && key !== "dem" ? wetHex(0x5c4c3c) : state.era === "nguyen" && key === "ngay" ? wetHex(0x7aa04a) : P.far);
   if (hillMat) hillMat.color.setHex(P.hill);
   stars.visible = key === "dem" && !state.rain; // mưa thì mây che kín sao
@@ -4651,6 +4903,8 @@ async function boot() {
     TX = { brick: brickTex(), noise: noiseTex(256, 16, 3), groundBump: noiseTex(256, 32, 8), water: waterNormalTex(), tile: tileTex(), smoke: spriteTex("smoke"), glow: spriteTex("glow"),
       stone: stoneTex(), paveRed: paveTex("red"), paveGray: paveTex("gray"), flowers: flowerTex(), algae: algaeTex(), plan: {} };
     TX.groundBump.repeat.set(160, 160);
+    Object.assign(TX, { plaster: plasterTex(), relief: reliefTex(), brickNay: mossBrickTex("nay"), brickRuin: mossBrickTex("ruin"), leaf: leafTex(), facade: facadeTex() });
+    TX.relief.repeat.set(1, 1); TX.leaf.repeat.set(3, 2);
     for (const era of ["nay", "nguyen", "1972"]) TX.plan[era] = paintPlan(era, L);
     makeMats();
   });
