@@ -3669,12 +3669,14 @@ infoBox.addEventListener("click", (e) => { if (infoFolded && !e.target.closest("
 function placeInfo() { const bar = $("#kg-top .kg-tools"); if (bar) infoBox.style.top = `${Math.round(bar.getBoundingClientRect().bottom + 8)}px`; }
 if ("ResizeObserver" in window) new ResizeObserver(placeInfo).observe($("#kg-top"));
 addEventListener("resize", placeInfo);
+// Thanh "Đi tới" chỉ giữ sự kiện và địa điểm lớn; bốn cổng, pháo đài góc, tường thành, hào nước vẫn có tên trong cảnh 3D để bấm đọc thẻ.
+const VIEW_SKIP = new Set(["cong-tien", "cong-hau", "cong-ta", "cong-huu", "phao-dai", "tuong-thanh", "hao-nuoc"]);
 function buildViews() {
   const list = $("#kg-views-list");
   list.innerHTML = "";
   const add = (label, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.addEventListener("click", () => { list.querySelectorAll("button").forEach((x) => x.removeAttribute("aria-current")); b.setAttribute("aria-current", "true"); fn(); }); list.append(b); };
   add("Toàn cảnh", () => { closeInfo(); if (state.walk) setWalk(false); flyTo(DATA.home.camera, DATA.home.target); });
-  for (const h of hotspotsFor()) add(h.label, () => { if (state.walk) setWalk(false); openInfo(h, true); });
+  for (const h of hotspotsFor()) if (!VIEW_SKIP.has(h.id)) add(h.label, () => { if (state.walk) setWalk(false); openInfo(h, true); });
 }
 const _v = new THREE.Vector3();
 function updateLabels() {
