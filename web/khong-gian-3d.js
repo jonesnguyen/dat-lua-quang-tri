@@ -3534,7 +3534,7 @@ const HERO_POSES = {
     const k = Math.max(0, Math.sin(time * 1.3)) ** 3;
     return {
       ...KNEEL, lean: 0.04, twist: 0.15, head: -0.12, rp: [-0.19, 0.03, 0.14], rd: [0.12, 0.2, 1], ru: [0, 1, 0], gl: 0.26, eR: [-0.6, -0.6, -0.2],
-      hL: [0.3, 0.6 + 0.12 * k, 0.42 - 0.1 * k], eL: [1, -0.2, -0.3], look: 0.9,
+      hL: [0.24, 0.5 + 0.12 * k, 0.5 - 0.06 * k], eL: [1, -0.2, -0.3], look: 0.9,
     };
   },
 };
@@ -3770,17 +3770,17 @@ function placeSquad() {
       : r() < 0.5 ? ["nam", 2.6, top] : [["phong", "phong", "san", "trong"][Math.floor(r() * 4)], T + 1.1, null];
     const [x, z] = at(d);
     if (-sdOutline(x, z) < d - 0.4) return; // góc lõm: chỗ này đã thuộc dải tường của cạnh bên
-    list.push(mk(x, z, Math.atan2(-p.ix, -p.iz) + (r() - 0.5) * 0.25, pose, { y }));
+    list.push(mk(x, z, Math.atan2(-p.ix, -p.iz) + (r() - 0.5) * 0.25, pose, { y, kind: "tuong" }));
   };
   for (let s = gate.s - SQUAD.band; s < gate.s + SQUAD.band; s += lerp(SQUAD.step[0], SQUAD.step[1], r())) wallMan(T1, s);
   // giữ cổng: hai người đứng bắn ra qua lòng cổng (khối cổng sâu tới 10 m phía trong mặt ngoài tường), một người quỳ phía trước
   for (const [l, f, pose] of [[-1.7, 11.7, "ngam"], [1.8, 12, "ngam"], [0.2, 10.8, "quy"]]) {
-    T1.push(mk(gate.x + gate.ax * l - gate.ox * f, gate.z + gate.az * l - gate.oz * f, outA + (r() - 0.5) * 0.1, pose));
+    T1.push(mk(gate.x + gate.ax * l - gate.ox * f, gate.z + gate.az * l - gate.oz * f, outA + (r() - 0.5) * 0.1, pose, { kind: "cong" }));
   }
   // người chỉ huy quỳ sau tuyến giữ tường gần cổng
   {
     const s = gate.s + (r() < 0.5 ? 1 : -1) * 27, p = loopPoint(s);
-    if (!p.gap) T1.push(mk(p.x + p.ix * (T + 5), p.z + p.iz * (T + 5), Math.atan2(-p.ix, -p.iz), "chi"));
+    if (!p.gap) T1.push(mk(p.x + p.ix * (T + 5), p.z + p.iz * (T + 5), Math.atan2(-p.ix, -p.iz), "chi", { kind: "chi-huy" }));
   }
   // hai tổ chạy đổi chỗ trước mặt người nhập vai: chạy, dừng quỳ bắn máy bay hay quỳ thủ thế rồi chạy tiếp, theo vòng khép kín
   // (l: sang ngang, f: vào trong thành, tính từ chỗ bắt đầu; mỗi điểm dừng: giây, tư thế)
@@ -3799,7 +3799,7 @@ function placeSquad() {
           const [nx, nz] = pts[(i + 1) % pts.length];
           return { x: x + ox, z: z + oz, stop: wp[i][2], pose: wp[i][3], face: wp[i][3] === "phong" ? outA + (r() - 0.5) * 0.9 : Math.atan2(nx - x, nz - z) };
         });
-        T1.push(mk(path[0].x, path[0].z, path[0].face, path[0].pose, { run: { path, i: 0, wait: path[0].stop + k * 0.45 + ti * 1.7, w: 0, v: 0, spd: 4.6 + r() * 0.8, phase: r(), face: path[0].face } }));
+        T1.push(mk(path[0].x, path[0].z, path[0].face, path[0].pose, { kind: "chay", run: { path, i: 0, wait: path[0].stop + k * 0.45 + ti * 1.7, w: 0, v: 0, spd: 4.6 + r() * 0.8, phase: r(), face: path[0].face } }));
       });
       break;
     }
@@ -3816,7 +3816,7 @@ function placeSquad() {
         const side = (x - m.x) * cs - (z - m.z) * sn < 0 ? -1 : 1, px = side * 0.47, pz = 0.73;
         x = m.x + px * cs + pz * sn; z = m.z - px * sn + pz * cs; ry = mr - (side * Math.PI) / 2;
       }
-      const s = mk(x, z, ry, pose);
+      const s = mk(x, z, ry, pose, { kind: c.kind });
       (k === 0 || s.d0 < 170 ? T2 : T4).push(s);
     }
   }
@@ -3827,21 +3827,21 @@ function placeSquad() {
     for (let j = 0; j < (c.r > 7.5 ? 2 : 1); j++) {
       const a = a0 + j * 2.3, x = c.x + Math.sin(a) * c.r * 0.6, z = c.z + Math.cos(a) * c.r * 0.6;
       if (!free(x, z, 0.5)) continue;
-      const s = mk(x, z, a + Math.PI / 2, ["phong", "phong", "trong", "san"][Math.floor(r() * 4)]);
+      const s = mk(x, z, a + Math.PI / 2, ["phong", "phong", "trong", "san"][Math.floor(r() * 4)], { kind: "ho-bom" });
       (s.d0 < 150 ? T1 : T4).push(s);
     }
   }
   // phần còn lại: rải đều dọc tường và trong chiến hào ngoài thành
   const rem = SQUAD.max - T1.length - T2.length;
   if (rem > 0) {
-    const nWall = Math.round(rem * 0.45), span = LOOP.len - 2 * SQUAD.band;
+    const nWall = Math.round(rem * 0.4), span = LOOP.len - 2 * SQUAD.band;
     for (let k = 0; k < nWall; k++) wallMan(T3, gate.s + SQUAD.band + ((k + 0.5) * span) / nWall);
-    const tr = typeof FRONT === "object" && Array.isArray(FRONT.trenches) ? FRONT.trenches : [], nTr = Math.min(tr.length, Math.round(rem * 0.3));
+    const tr = typeof FRONT === "object" && Array.isArray(FRONT.trenches) ? FRONT.trenches : [], nTr = Math.min(tr.length, Math.round(rem * 0.4));
     for (let k = 0; k < nTr; k++) {
       const [[px, pz], [qx, qz]] = tr[Math.floor(((k + 0.5) * tr.length) / nTr)], len = Math.hypot(qx - px, qz - pz) || 1, mx = (px + qx) / 2, mz = (pz + qz) / 2;
       let nx = -(qz - pz) / len, nz = (qx - px) / len;
       if (sdOutline(mx + nx, mz + nz) < sdOutline(mx - nx, mz - nz)) { nx = -nx; nz = -nz; } // quay ra phía ngoài thành
-      T3.push(mk(mx + nx * 0.3, mz + nz * 0.3, Math.atan2(nx, nz), r() < 0.8 ? "quy" : "san"));
+      T3.push(mk(mx + nx * 0.3, mz + nz * 0.3, Math.atan2(nx, nz), r() < 0.8 ? "quy" : "san", { kind: "chien-hao" }));
     }
   }
   const near = (a, b) => a.d0 - b.d0;
