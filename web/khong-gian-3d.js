@@ -1750,11 +1750,12 @@ function buildRiverStuff() {
 // ---------- Xe tăng, pháo, máy bay, thuyền ----------
 // Hình dáng chung để gợi cảnh, không theo đúng kiểu loại, phe hay đơn vị nào; vị trí do mô hình tự đặt, không phải vị trí có thật.
 // Năm 1972: pháo mặt đất, pháo cao xạ, súng cối, súng máy bắn liên tục; xe tăng chạy vòng quanh thành nã pháo vào trong; máy bay phản lực từng tốp bổ nhào ném bom; trực thăng
-// bắn rốc két; thỉnh thoảng một tốp máy bay ném bom lớn rải thảm; thuyền chở bộ đội qua sông. Hôm nay: ghe neo ven sông.
+// bắn rốc két; thỉnh thoảng một tốp máy bay ném bom lớn rải thảm; thuyền chở bộ đội qua sông chòng chành giữa cột nước bom,
+// nhiều bộ đội bơi qua sông (có người giơ súng khỏi mặt nước). Hôm nay: ghe neo ven sông.
 // Bộ đội chiến đấu ở mục riêng sau phần nhân vật (đặt kíp lính theo milCrewSpots). Máy yếu (LOW) dùng ít xe, ít máy bay hơn.
 const WAR = LOW
-  ? { tanks: [3, 2], strikes: 2, helis: 2, gunGap: 2.6 }
-  : { tanks: [7, 5], strikes: 4, helis: 3, gunGap: 1.3 };
+  ? { tanks: [3, 2], strikes: 2, helis: 2, gunGap: 2.6, swimmers: 42, riverJets: 1, riverGap: 3.2 }
+  : { tanks: [7, 5], strikes: 4, helis: 3, gunGap: 1.3, swimmers: 112, riverJets: 2, riverGap: 1.7 };
 const MIL = {
   tanks: [ // xác xe tăng đứng yên. ry: hướng mũi xe (0 là +z); turret: góc tháp pháo so với thân, null là tháp pháo văng ra nằm bên cạnh
     { x: 3, z: 410, ry: Math.PI + 0.12, turret: 0.5, burnt: true },
@@ -1768,7 +1769,8 @@ const MIL = {
   aa: [{ x: -35, z: 160 }, { x: 215, z: 40 }, { x: -150, z: -40 }, { x: 60, z: -150 }, { x: 110, z: 150 }, { x: -230, z: -150 }],     // pháo cao xạ nòng đôi
   mortars: [{ x: -100, z: -20 }, { x: 40, z: 40 }, { x: 150, z: -90 }, { x: -170, z: 100 }, { x: 70, z: 200 }, { x: -120, z: -150 }], // súng cối
   wreck: { x: -321, z: -150, ry: 0.15 },          // xác máy bay phản lực, trên dải đất trống ngoài hào phía tây
-  crossings: [-180, -110, -40, 30, 100],          // tọa độ z các tuyến thuyền vượt sông
+  crossings: [-210, -150, -95, -40, 15, 70, 125], // tọa độ z các tuyến thuyền vượt sông
+  swim: [-240, 160],                              // đoạn sông (theo z) bộ đội bơi qua, bom rơi dày xuống đây
   column: [0, 400],                               // thẻ "Xe tăng": đoàn ba xe chạy qua đoạn đường vòng gần điểm này (trước Cổng Tiền)
 };
 /** Súng máy phòng không: mười ụ rải đều phía trong tường, tránh cổng, góc tường và các ụ pháo. */
@@ -2145,8 +2147,8 @@ const milQ = new THREE.Quaternion(), milE = new THREE.Euler(), milP = new THREE.
 const milM = new THREE.Matrix4(), milO = new THREE.Matrix4(), milR = new THREE.Matrix4();
 const milA = new THREE.Vector3(), milB = new THREE.Vector3(), milC = new THREE.Vector3(), milV = new THREE.Vector3(), milD = new THREE.Object3D();
 const milU = { x: 0, z: 0 }, milU1 = { x: 0, z: 0 }, milU2 = { x: 0, z: 0 };
-function placeBoat(f, i, x, y, z, ry, roll, sway) {
-  milE.set(0, ry, roll, "YXZ"); milQ.setFromEuler(milE); milM.compose(milP.set(x, y, z), milQ, milS);
+function placeBoat(f, i, x, y, z, ry, roll, sway, pitch = 0) {
+  milE.set(pitch, ry, roll, "YXZ"); milQ.setFromEuler(milE); milM.compose(milP.set(x, y, z), milQ, milS);
   for (const me of f.meshes) me.setMatrixAt(i, milM);
   milR.makeRotationY(sway);
   milO.multiplyMatrices(milM, f.pivot).multiply(milR).multiply(f.tilt);
@@ -2162,6 +2164,77 @@ function riverU(z) {
   return 0;
 }
 const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+/** Điểm trên sông: u mét dọc sông (như riverAt), w mét lệch ngang (dương là bờ tây, âm là bờ phía thành), như thuyền vượt sông. */
+function riverPt(u, w, out) {
+  const p = riverAt(u);
+  out.x = p.x - p.tz * w; out.z = p.z + p.tx * w; out.tx = p.tx; out.tz = p.tz;
+  return out;
+}
+const milT = new THREE.Matrix4(), milW = new THREE.Vector3(), milZ0 = new THREE.Matrix4().makeScale(0, 0, 0);
+
+// ---------- Bộ đội bơi qua sông (1972) ----------
+/** Người bơi, gốc ở mặt nước, mặt hướng +z: đầu và mũ cối nhô lên, vai và ba lô ngập dưới nước, hai tay vung sải; một số giơ súng khỏi đầu. */
+function swimGeo() {
+  return {
+    skin: new THREE.SphereGeometry(0.11, 8, 6).translate(0, 0.1, 0.12),
+    hat: mergeGeos([
+      new THREE.SphereGeometry(0.165, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.8, 1.12).translate(0, 0.15, 0.12),
+      new THREE.CylinderGeometry(0.24, 0.24, 0.022, 12).scale(1, 1, 1.12).translate(0, 0.15, 0.12),
+    ]),
+    body: mergeGeos([box(0.42, 0.22, 0.5).translate(0, -0.14, -0.12), box(0.3, 0.2, 0.26).translate(0, -0.07, -0.42)]), // vai, ba lô nổi sau lưng
+    arm: mergeGeos([box(0.09, 0.09, 0.6).translate(0, 0, 0.3), box(0.085, 0.05, 0.13).translate(0, 0, 0.66)]),        // tay áo, bàn tay; gốc ở vai
+    rifle: mergeGeos([box(0.05, 0.08, 1.0), box(0.045, 0.17, 0.07).applyMatrix4(M4().makeRotationX(0.3)).translate(0, -0.11, 0.05)]),
+  };
+}
+/** Bộ đội bơi từ bờ tây sang bờ phía thành theo từng tốp chừng bảy người, rải khắp đoạn sông MIL.swim; InstancedMesh theo từng bộ phận. */
+function swimSquad(parent) {
+  const geo = swimGeo(), n = WAR.swimmers, mat = (color, roughness) => new THREE.MeshStandardMaterial({ color, roughness });
+  const make = (g, m, count) => { const me = new THREE.InstancedMesh(g, m, count); me.frustumCulled = false; parent.add(me); return me; };
+  const S = {
+    skin: make(geo.skin, mat(0xae7552, 0.6), n), hat: make(geo.hat, mat(0xb59a66, 0.85), n), body: make(geo.body, mat(0x4f5a3a, 0.5), n),
+    arm: make(geo.arm, mat(0x5d6b47, 0.6), n * 2), rifle: make(geo.rifle, mat(0x4a2a1c, 0.6), n),
+    u0: riverU(MIL.swim[0]), u1: riverU(MIL.swim[1]), groups: [], items: [],
+  };
+  const r = rng(19727), G = Math.ceil(n / 7);
+  for (let k = 0; k < G; k++) S.groups.push({ u: lerp(S.u0, S.u1, (k + 0.1 + r() * 0.8) / G), w: lerp(82, -80, r()), v: 0.8 + r() * 0.4, x: 0, z: 0 });
+  for (let i = 0; i < n; i++) S.items.push({ g: S.groups[i % G], du: (r() - 0.5) * 14, dw: (r() - 0.5) * 9, ph: r() * 6.283, rate: 2.4 + r() * 0.9, gun: r() < 0.4, sub: 0, dive: 0, x: 0, z: 0 });
+  return S;
+}
+/** Cả tốp bơi ngang dòng, nước đẩy trôi nhẹ; từng người sải tay (vòng tay chếch ra ngoài), nổi dập dềnh, ngụp xuống khi bom nổ gần rồi trồi lên.
+ *  Tốp tới bờ phía thành thì lên bờ (khuất dần), rồi xuống nước lại ở bờ tây, chỗ khác trên đoạn sông. */
+function updateSwimmers(dt, time, live, all) {
+  const S = mil.swim, cam = camera.position;
+  for (const g of S.groups) {
+    g.w -= g.v * dt; g.u += 0.15 * dt;
+    if (g.w < -82) { g.w = 82; g.u = lerp(S.u0, S.u1, Math.random()); if (mil.follow?.k === g) mil.follow = null; }
+    riverPt(g.u, g.w, milU); g.x = milU.x; g.z = milU.z;
+  }
+  S.items.forEach((s, i) => {
+    const w = s.g.w + s.dw, p = riverPt(s.g.u + s.du, w, milU), fade = clamp((76 - w) / 3, 0, 1) * clamp((w + 74) / 4, 0, 1);
+    s.dive -= dt;
+    s.sub += ((s.dive > 0 ? 1 : 0) - s.sub) * Math.min(1, dt * 5);
+    s.x = p.x; s.z = p.z;
+    const yaw = Math.atan2(p.tz, -p.tx) + Math.sin(time * 0.7 + s.ph) * 0.08;
+    milE.set(0, yaw, Math.sin(time * s.rate * 0.5 + s.ph) * 0.12, "YXZ"); milQ.setFromEuler(milE);
+    milM.compose(milP.set(p.x, WATER_Y + Math.sin(time * 2.1 + s.ph) * 0.05 - s.sub * 1.5, p.z), milQ, milW.setScalar(Math.max(fade, 1e-4)));
+    S.skin.setMatrixAt(i, milM); S.hat.setMatrixAt(i, milM); S.body.setMatrixAt(i, milM);
+    for (let k = 0; k < 2; k++) {
+      const hold = s.gun && k === 0, a = hold ? 5.06 + Math.sin(time * 1.3 + s.ph) * 0.06 : time * s.rate + s.ph + k * Math.PI; // tay trái giơ súng, hoặc sải
+      milO.multiplyMatrices(milM, milR.makeTranslation(k ? 0.2 : -0.2, -0.02, 0));
+      if (!hold) milO.multiply(milT.makeRotationZ(k ? -0.55 : 0.55));
+      milO.multiply(milT.makeRotationX(a));
+      S.arm.setMatrixAt(i * 2 + k, milO);
+    }
+    if (s.gun) { milO.multiplyMatrices(milM, milR.makeTranslation(-0.14, 0.64 + Math.sin(time * 1.3 + s.ph) * 0.04, 0.22)); S.rifle.setMatrixAt(i, milO); }
+    else if (all) S.rifle.setMatrixAt(i, milZ0);
+    // bọt nước quanh người bơi: nhìn xa vẫn thấy chấm trắng trên mặt sông (hạt sát mặt nước không có trọng lực, vì hạt có trọng lực dừng ở y = 0)
+    if (live && fade > 0.5 && s.sub < 0.5 && Math.random() < dt * 2 && Math.hypot(cam.x - p.x, cam.z - p.z) < 420) {
+      const side = (Math.random() - 0.5) * 0.7, fx0 = Math.sin(yaw), fz0 = Math.cos(yaw), ahead = Math.random() < 0.5 ? 0.6 : -0.5;
+      smokeP.emit(p.x + fx0 * ahead + fz0 * side, WATER_Y + 0.12, p.z + fz0 * ahead - fx0 * side, (Math.random() - 0.5) * 0.5, 0.35 + Math.random() * 0.5, (Math.random() - 0.5) * 0.5, 0.7, 1.4, 1.2, 0.92, 0.94, 0.96, 0.6, 0.93, 0, 0);
+    }
+  });
+  for (const me of [S.skin, S.hat, S.body, S.arm, S.rifle]) me.instanceMatrix.needsUpdate = true;
+}
 
 let mil = null;
 function buildMilitary(L) {
@@ -2187,6 +2260,14 @@ function buildMilitary(L) {
     jets.push({ cx, cz, R, w, dir, a0, a, lo: 150, hi: 530, armed: false });
     jets.push({ cx, cz, R: R + 26, w, dir, a0, a: a - dir * 0.05, lo: 165, hi: 545, armed: false });
   }
+  // tốp máy bay ném bom xuống khúc sông bộ đội vượt qua: vòng bay đi qua giữa bến, lúc bổ nhào thì bay dọc theo sông
+  const C = riverAt(riverU((MIL.swim[0] + MIL.swim[1]) / 2));
+  for (let k = 0; k < WAR.riverJets; k++) {
+    const R = 560 + k * 70, dir = k % 2 ? -1 : 1, side = k % 2 ? 1 : -1; // tâm vòng nằm ngang sông, bên phía thành hay bên bờ tây
+    const cx = C.x - C.tz * R * side, cz = C.z + C.tx * R * side, a0 = Math.atan2(C.z - cz, C.x - cx), a = a0 + 2.2 + k * 1.7;
+    jets.push({ cx, cz, R, w: (dir * 115) / R, dir, a0, a, lo: 120, hi: 470, armed: false, river: true });
+    jets.push({ cx, cz, R: R + 24, w: (dir * 115) / R, dir, a0, a: a - dir * 0.05, lo: 135, hi: 485, armed: false, river: true });
+  }
   const jetMesh = new THREE.InstancedMesh(jetGeo(), new THREE.MeshStandardMaterial({ color: 0x6d7266, roughness: 0.55, metalness: 0.35 }), jets.length);
   jetMesh.frustumCulled = false;
   g72.add(jetMesh);
@@ -2201,14 +2282,15 @@ function buildMilitary(L) {
   for (const me of [heliBody, heliRotor]) { me.frustumCulled = false; g72.add(me); }
   // thuyền chở bộ đội vượt sông Thạch Hãn (1972), ghe có mui neo ven sông (hôm nay)
   const crossers = boatFleet("bo-doi", MIL.crossings.length, g72);
-  crossers.items = MIL.crossings.map((z, i) => ({ u: riverU(z), off: i * 19 }));
+  crossers.items = MIL.crossings.map((z, i) => ({ u: riverU(z), off: i * 19, x: 0, z: 0, kick: 0 }));
+  const swim = swimSquad(g72);
   const moored = boatFleet("ghe", 4, eraGroups.nay);
   moored.items = [[-250, -60, 0.15], [-20, 52, -0.2], [210, -62, 0.1], [330, 46, 2.9]].map(([z, w, r]) => {
     const p = riverAt(riverU(z));
     return { x: p.x - p.tz * w, z: p.z + p.tx * w, ry: Math.atan2(p.tx, p.tz) + r };
   });
   glowPoints(moored.items.map((b) => [b.x, WATER_Y + 1.1, b.z]), 1.8, (c) => c.setRGB(2.0, 1.1, 0.45), nightGroups.nay, 1.5, 0.3); // đèn trên ghe ban đêm
-  mil = { guns, aas, mortars, hmgs, tanks, jets, jetMesh, helis, heliBody, heliRotor, crossers, moored, nextGun: 2, nextB52: 25, flak: [], pending: [] };
+  mil = { guns, aas, mortars, hmgs, tanks, jets, jetMesh, helis, heliBody, heliRotor, crossers, swim, moored, nextGun: 2, nextB52: 25, nextRiver: 3, flak: [], pending: [] };
   updateMilitary(0, 0, true);
 }
 
@@ -2224,7 +2306,30 @@ function blast(x, z, p = 0.6) {
   if (d < 1600) sound.boom(d, p);
   if (d < 220) fx.shake = Math.min(1, fx.shake + (1 - d / 220) * 0.4 * p);
 }
-/** Hẹn một tiếng nổ sau t giây: big là bom (explode), còn lại là blast. */
+/** Bom, đạn rơi xuống sông: chớp lửa dưới nước, cột nước trắng vọt lên, bụi nước văng, vòng bọt loang;
+ *  thuyền gần đó chòng chành mạnh, người bơi gần đó ngụp xuống rồi trồi lên. (Hạt có trọng lực dừng ở y = 0 nên cho sinh trên y = 0.) */
+function splash(x, z, p = 0.8) {
+  const d = camera.position.distanceTo(milV.set(x, WATER_Y, z));
+  glowP.emit(x, WATER_Y + 1.1, z, 0, 0, 0, 6 * p, 8, 0.1, 2.6, 1.9, 1.2, 0.7, 1, 0, 0);
+  for (let i = 0; i < 9; i++) {
+    const a = Math.random() * 6.283, r = Math.random() * 2.5 * p;
+    smokeP.emit(x + Math.cos(a) * r, 0.2, z + Math.sin(a) * r, Math.cos(a) * 1.5, (20 + Math.random() * 24) * p, Math.sin(a) * 1.5, (2.5 + Math.random() * 2.5) * p, 4.5, 2 + Math.random() * 1.2, 0.86, 0.89, 0.91, 0.85, 0.985, 16, 0.3);
+  }
+  for (let i = 0; i < 12; i++) {
+    const a = Math.random() * 6.283, v = (5 + Math.random() * 11) * p;
+    smokeP.emit(x, 0.3, z, Math.cos(a) * v, (8 + Math.random() * 16) * p, Math.sin(a) * v, 1.1, 1.4, 1.3, 0.9, 0.92, 0.94, 0.8, 0.99, 20, 0.2);
+  }
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * 6.283 + Math.random() * 0.3;
+    smokeP.emit(x, WATER_Y + 0.3, z, Math.cos(a) * 6 * p, 0.2, Math.sin(a) * 6 * p, 2.5 * p, 4, 3.5, 0.9, 0.93, 0.94, 0.45, 0.975, 0, 0);
+  }
+  if (d < 900) { flashLight.position.set(x, 12, z); flashLight.intensity = Math.max(flashLight.intensity, 1800 * p); }
+  if (d < 1600) sound.boom(d, p * 0.85);
+  if (d < 200) fx.shake = Math.min(1, fx.shake + (1 - d / 200) * 0.3 * p);
+  for (const b of mil.crossers.items) { const q = Math.hypot(b.x - x, b.z - z); if (q < 70) b.kick = Math.min(0.7, b.kick + (1 - q / 70) * 0.5 * p); }
+  for (const s of mil.swim.items) if (Math.hypot(s.x - x, s.z - z) < 16) s.dive = 1.2 + Math.random() * 1.6;
+}
+/** Hẹn một tiếng nổ sau t giây: big là bom (explode), còn lại là blast; rơi xuống sông thì là splash. */
 const pend = (t, x, z, p, big = false) => mil.pending.push({ t, x, z, p, big });
 const randIn = (R) => [(Math.random() - 0.5) * 2 * R, (Math.random() - 0.5) * 2 * R]; // điểm ngẫu nhiên trong thành
 
@@ -2252,8 +2357,26 @@ function tankColumnTour() {
   const cx = milU.x - dx * 20 + ox * 16, cz = milU.z - dz * 20 + oz * 16, tx = milU.x + dx * 20 - ox * 2, tz = milU.z + dz * 20 - oz * 2;
   hero.x = milU.x; hero.z = milU.z;
   flyTo([cx, groundH(cx, cz) + 9, cz], [tx, groundH(tx, tz) + 1.5, tz]);
-  mil.follow = { k: hero, started: false, x: hero.x, z: hero.z };
+  mil.follow = { k: hero, kind: "tank", started: false, x: hero.x, z: hero.z };
   return true;
+}
+/** Thẻ "Vượt sông Thạch Hãn": ống kính bay tới một tốp bộ đội vừa xuống nước ở bờ tây, đi theo tốp bơi sang bờ phía thành; bom rơi quanh. */
+function swimTour() {
+  if (!mil) return false;
+  const S = mil.swim, uc = (S.u0 + S.u1) / 2, g = S.groups.reduce((a, b) => (Math.abs(b.u - uc) < Math.abs(a.u - uc) ? b : a));
+  g.w = 60; riverPt(g.u, g.w, milU); g.x = milU.x; g.z = milU.z;
+  for (const s of S.items) if (s.g === g) { s.dive = 0; s.sub = 0; }
+  const nx = -milU.tz, nz = milU.tx; // hướng về bờ tây, sau lưng tốp bơi
+  const cx = g.x + nx * 15 + milU.tx * 11, cz = g.z + nz * 15 + milU.tz * 11;
+  flyTo([cx, WATER_Y + 6, cz], [g.x - nx * 10, WATER_Y, g.z - nz * 10]);
+  mil.follow = { k: g, kind: "swim", started: false, x: g.x, z: g.z, bomb: 3 };
+  return true;
+}
+/** Thẻ có "follow" (Xe tăng, Vượt sông): dựng cảnh, bay ống kính tới rồi đi theo; trả false thì openInfo bay tới camera của thẻ như thường. */
+function milTour(kind) {
+  if (kind === "doan-xe-tang") return tankColumnTour();
+  if (kind === "to-boi") return swimTour();
+  return false;
 }
 
 function updateMilitary(dt, time, all = false) {
@@ -2285,8 +2408,9 @@ function updateMilitary(dt, time, all = false) {
     if (Math.abs(d) > 0.6) j.armed = true;
     if (j.armed && d > -0.14 && d < 0) {
       j.armed = false;
-      for (let b = 0; b < 2; b++) {
-        const ang = j.a0 + j.dir * (0.03 + 0.07 * b), gx = j.cx + Math.cos(ang) * j.R, gz = j.cz + Math.sin(ang) * j.R;
+      for (let b = 0; b < (j.river ? 3 : 2); b++) { // tốp ném xuống sông rải ba quả, lệch ngang để rơi khắp lòng sông
+        const ang = j.a0 + j.dir * (j.river ? 0.02 + 0.06 * b : 0.03 + 0.07 * b), sc = j.river ? 70 : 0;
+        const gx = j.cx + Math.cos(ang) * j.R + (Math.random() - 0.5) * sc, gz = j.cz + Math.sin(ang) * j.R + (Math.random() - 0.5) * sc;
         smokeP.emit(p.x, p.y - 1, p.z, (gx - p.x) / 1.6, 0, (gz - p.z) / 1.6, 1.2, 0, 1.5, 0.05, 0.05, 0.05, 1, 1, 60, 0); // quả bom rơi
         pend(1.3 + 0.35 * b, gx, gz, 0.9, true);
       }
@@ -2350,20 +2474,25 @@ function updateMilitary(dt, time, all = false) {
     } else if (k.t < -8) { [k.tx, k.tz] = randIn(220); k.t = 1; }
   });
   for (const me of [...TK.hull, ...TK.top]) me.instanceMatrix.needsUpdate = true;
-  // thẻ "Xe tăng": ống kính tới nơi thì xe sau nổ máy chạy theo hai xe đi trước, ống kính đi theo đoàn xe
+  // thẻ "Xe tăng", "Vượt sông": ống kính tới nơi thì đi theo đoàn xe (xe sau nổ máy chạy theo hai xe đi trước) hay tốp bộ đội đang bơi (bom rơi quanh)
   const F = mil.follow;
   if (F && live) {
     if (film.on || state.walk || infoBox.hidden || (F.started && flight)) { F.k.hold = false; mil.follow = null; } // đóng thẻ, bay đi chỗ khác
     else if (!F.started) {
       if (!flight) {
         F.started = true; F.k.hold = false; F.x = F.k.x; F.z = F.k.z;
-        const bx = F.k.x - Math.sin(F.k.yaw) * 3.3, bz = F.k.z - Math.cos(F.k.yaw) * 3.3;
-        for (let s = 0; s < 8; s++) smokeP.emit(bx, 1.5, bz, (Math.random() - 0.5) * 1.2, 1.2 + Math.random() * 1.5, (Math.random() - 0.5) * 1.2, 1, 2.4, 2.4, 0.12, 0.11, 0.1, 0.6, 0.96, 0, 0.6); // khói nổ máy
+        const bx = F.k.x - Math.sin(F.k.yaw || 0) * 3.3, bz = F.k.z - Math.cos(F.k.yaw || 0) * 3.3;
+        if (F.kind === "tank") for (let s = 0; s < 8; s++) smokeP.emit(bx, 1.5, bz, (Math.random() - 0.5) * 1.2, 1.2 + Math.random() * 1.5, (Math.random() - 0.5) * 1.2, 1, 2.4, 2.4, 0.12, 0.11, 0.1, 0.6, 0.96, 0, 0.6); // khói nổ máy
       }
     } else {
       const dx = F.k.x - F.x, dz = F.k.z - F.z; // dời ống kính và tâm xoay cùng một đoạn: người xem vẫn kéo xoay, lăn chuột được
       camera.position.x += dx; camera.position.z += dz; controls.target.x += dx; controls.target.z += dz;
       F.x = F.k.x; F.z = F.k.z;
+      if (F.kind === "swim" && (F.bomb -= dt) <= 0) { // bom rơi quanh tốp bơi: cột nước, người ở gần ngụp xuống rồi trồi lên
+        F.bomb = 2.5 + Math.random() * 3;
+        const a = Math.random() * 6.283, d = 18 + Math.random() * 30;
+        pend(0, F.k.x + Math.cos(a) * d, F.k.z + Math.sin(a) * d, 0.8 + Math.random() * 0.3, true);
+      }
     }
   }
   // thuyền vượt sông: sang bờ thành, quay đầu, trở lại
@@ -2375,9 +2504,15 @@ function updateMilitary(dt, time, all = false) {
     else if (f < 0.5) { w = -W; h += Math.PI * smooth(0.42, 0.5, f); moving = false; }
     else if (f < 0.92) { w = lerp(-W, W, ease((f - 0.5) / 0.42)); h += Math.PI; }
     else { w = W; h += Math.PI + Math.PI * smooth(0.92, 1, f); moving = false; }
-    placeBoat(mil.crossers, i, p.x - p.tz * w, WATER_Y - 0.3 + Math.sin(time * 1.4 + i) * 0.04, p.z + p.tx * w, h, Math.sin(time * 1.1 + i * 2) * 0.03, moving ? Math.sin(time * 2.4 + i) * 0.45 : 0.1);
+    // chòng chành: sóng lắc ngang, chúi mũi, nhấp nhô; bom nổ gần (kick) thì lắc mạnh rồi dịu dần
+    b.x = p.x - p.tz * w; b.z = p.z + p.tx * w; b.kick *= Math.exp(-dt * 0.8);
+    const roll = Math.sin(time * 1.6 + i * 2) * 0.05 + Math.sin(time * 2.7 + i) * 0.025 + b.kick * Math.sin(time * 6.5 + i);
+    const pitch = Math.sin(time * 1.2 + i * 1.7) * 0.035 + b.kick * 0.6 * Math.sin(time * 5.2 + i * 3);
+    const heave = Math.sin(time * 1.4 + i) * 0.07 + b.kick * 0.35 * Math.sin(time * 4.3 + i);
+    placeBoat(mil.crossers, i, b.x, WATER_Y - 0.3 + heave, b.z, h, roll, moving ? Math.sin(time * 2.4 + i) * 0.45 : 0.1, pitch);
   });
   fleetDone(mil.crossers);
+  updateSwimmers(dt, time, live, all);
   if (!live) return;
   // pháo cao xạ quay theo máy bay gần nhất, bắn từng loạt đạn vạch đường, nổ khói đen trên trời
   for (const g of mil.aas) {
@@ -2459,11 +2594,19 @@ function updateMilitary(dt, time, all = false) {
     if (dist < 120) fx.shake = Math.min(1.2, fx.shake + 0.25);
     pend(4, m.x + (d.x / hl) * D, m.z + (d.z / hl) * D, 0.7);
   }
-  // tiếng nổ đã hẹn (bom, đạn pháo, rốc két): ống kính rung nhẹ hơn explode() để còn nhìn được
+  // bom, đạn pháo rơi dày xuống khúc sông bộ đội đang vượt
+  mil.nextRiver -= dt;
+  if (mil.nextRiver <= 0) {
+    mil.nextRiver = (WAR.riverGap + Math.random() * 2) / busy;
+    riverPt(lerp(mil.swim.u0, mil.swim.u1, Math.random()), (Math.random() - 0.5) * 140, milU);
+    pend(0, milU.x, milU.z, 0.6 + Math.random() * 0.5);
+  }
+  // tiếng nổ đã hẹn (bom, đạn pháo, rốc két): ống kính rung nhẹ hơn explode() để còn nhìn được; rơi xuống sông thì thành cột nước
   for (const e of mil.pending) {
     e.t -= dt;
     if (e.t > 0) continue;
-    if (e.big) {
+    if (riverDist(e.x, e.z) < RIVER_HALF - 4) splash(e.x, e.z, e.big ? 1 : e.p);
+    else if (e.big) {
       const s0 = fx.shake;
       explode(e.x, e.z, e.p, cam.distanceTo(milV.set(e.x, 0, e.z)) > 1600);
       fx.shake = s0 + (fx.shake - s0) * 0.35;
@@ -2984,7 +3127,7 @@ function openInfo(h, fly = false) {
     <p class="kg-src">Tư liệu: ${esc(h.source || DATA.source)}. Mô hình chỉ là minh họa.</p>
     <div class="kg-info-btns">${hasVoice ? '<button type="button" class="kg-btn kg-btn-gold kg-btn-sm" data-listen aria-pressed="false">🔊 Nghe đọc</button>' : ""}
     <button type="button" class="kg-btn kg-btn-line kg-btn-sm" data-fly>Đến vị trí này</button></div>`;
-  const go = () => { if (!(h.follow === "doan-xe-tang" && tankColumnTour())) flyTo(h.camera, h.target || h.at); }; // thẻ "Xe tăng": bay theo đoàn xe đang chạy
+  const go = () => { if (!milTour(h.follow)) flyTo(h.camera, h.target || h.at); }; // thẻ có "follow" (Xe tăng, Vượt sông): bay theo cảnh đang chạy
   $("#kg-info-body [data-fly]").addEventListener("click", go);
   $("#kg-info-body [data-listen]")?.addEventListener("click", () => { if (hsPlaying) hsStop(); else { sound.start(); hsPlay(h); } });
   infoBox.hidden = false;
