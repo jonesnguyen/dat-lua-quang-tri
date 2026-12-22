@@ -167,3 +167,15 @@ test("Thành cổ năm 1972 có tuyến giữ thành, hướng phản kích, đ�
     assert.match(h.text, /minh họa/, `${id}: lời phải nói rõ mô hình là minh họa`);
   }
 });
+
+test("Thẻ tư liệu có nút thu gọn để xem mô hình trên điện thoại mà lời đọc vẫn tiếp tục; nút × mới dừng đọc", () => {
+  const html = read("khong-gian-3d.html"), js = read("web/khong-gian-3d.js"), css = read("web/khong-gian-3d.css");
+  const aside = html.match(/<aside[^>]*id="kg-info"[\s\S]*?<\/aside>/)?.[0] || "";
+  assert.match(aside, /<button[^>]*id="kg-info-fold"[^>]*aria-expanded="true"[^>]*aria-controls="kg-info-body"/, "thẻ tư liệu thiếu nút thu gọn (aria-expanded, aria-controls)");
+  assert.match(aside, /id="kg-info-x"/, "thẻ tư liệu thiếu nút đóng");
+  const at = js.indexOf("function setInfoFold("), fold = at < 0 ? "" : js.slice(at, js.indexOf("\n}", at));
+  assert.ok(fold, "web/khong-gian-3d.js thiếu setInfoFold");
+  assert.doesNotMatch(fold, /hsStop|\.pause\(/, "thu gọn thẻ không được dừng lời đọc");
+  assert.match(js, /function closeInfo\(\) \{ hsStop\(\);/, "nút × vẫn phải dừng đọc");
+  assert.match(css, /\.kg-info\.is-folded #kg-info-body/, "thẻ thu gọn phải ẩn phần lời");
+});

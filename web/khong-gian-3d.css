@@ -75,14 +75,37 @@ body.is-film .kg-top { opacity: 0; pointer-events: none; }
 body.is-film .kg-top > * { pointer-events: none; }
 
 /* Thẻ tư liệu khi bấm tên địa điểm */
-.kg-info { position: fixed; z-index: 6; right: 10px; top: calc(var(--safe-t) + 64px); width: min(22rem, calc(100% - 20px)); max-height: calc(100% - 200px); overflow: auto; padding: 1rem 1.1rem 1.1rem; }
-.kg-info h3 { margin: 0 1.8rem .4rem 0; font: 700 1.3rem/1.15 var(--serif); text-transform: uppercase; color: var(--gold); }
+.kg-info { --tool: 36px; position: fixed; z-index: 6; right: 10px; top: calc(var(--safe-t) + 64px); width: min(22rem, calc(100% - 20px)); max-height: calc(100% - 200px); display: flex; flex-direction: column; overflow: hidden; padding: .4rem 1.1rem 1.1rem; }
+.kg-info h3 { margin: 0 0 .4rem; font: 700 1.3rem/1.15 var(--serif); text-transform: uppercase; color: var(--gold); }
 .kg-info p { margin: 0 0 .5rem; color: #f3ece6; font-size: .92rem; }
 .kg-info .kg-info-btns { display: flex; flex-wrap: wrap; gap: .5rem; }
 .kg-info .kg-src { margin: .4rem 0 .7rem; color: var(--smoke); font-size: .74rem; }
-.kg-info .kg-era-tag { display: inline-block; margin-bottom: .45rem; padding: .05rem .45rem; border-radius: 4px; background: rgba(255, 255, 255, .1); color: #ffcf9a; font-size: .72rem; font-weight: 700; }
+.kg-info .kg-era-tag { display: inline-block; margin: 0 auto 0 0; padding: .05rem .45rem; border-radius: 4px; background: rgba(255, 255, 255, .1); color: #ffcf9a; font-size: .72rem; font-weight: 700; }
 .kg-x { position: absolute; top: .4rem; right: .45rem; width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; color: #fff; font-size: 1.4rem; cursor: pointer; }
 .kg-x:hover { background: rgba(255, 255, 255, .1); }
+/* Hàng đầu thẻ: thời kỳ (thu gọn thì là tên địa điểm), vạch sóng khi đang đọc, nút thu gọn, nút đóng; phần lời bên dưới tự cuộn, hàng nút luôn ở trên.
+   Thu gọn: thẻ còn một dòng để xem mô hình (nhất là trên điện thoại), lời đọc vẫn tiếp tục; nút × mới dừng đọc. */
+.kg-info-top { flex: none; display: flex; align-items: center; gap: .25rem; min-height: var(--tool); margin-right: -.65rem; }
+.kg-info-top .kg-x { position: static; flex: none; display: grid; place-items: center; width: var(--tool); height: var(--tool); }
+.kg-fold svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s ease; }
+.kg-info.is-folded .kg-fold svg { transform: rotate(180deg); }
+.kg-info .kg-era-tag:empty, .kg-info-mini { display: none; }
+.kg-speaking { display: none; align-items: flex-end; gap: 2px; height: 14px; margin: 0 .35rem; }
+.kg-speaking i { width: 3px; height: 100%; border-radius: 1px; background: var(--gold); transform-origin: 50% 100%; animation: kg-eq .9s ease-in-out infinite; }
+.kg-speaking i:nth-child(2) { animation-delay: -.6s; }
+.kg-speaking i:nth-child(3) { animation-delay: -.3s; }
+@keyframes kg-eq { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
+#kg-info-body { flex: 0 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; margin-right: -.7rem; padding-right: .7rem; } /* thanh cuộn sát mép thẻ, không đè lên chữ */
+.kg-info.is-folded { padding-bottom: .4rem; cursor: pointer; }
+.kg-info.is-folded #kg-info-body, .kg-info.is-folded .kg-era-tag { display: none; }
+.kg-info.is-folded .kg-info-mini { display: block; flex: 1; min-width: 0; margin-right: auto; font: 700 1.1rem/1.2 var(--serif); text-transform: uppercase; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kg-info.is-folded.is-speaking .kg-speaking { display: inline-flex; }
+@media (prefers-reduced-motion: no-preference) {
+  .kg-info:not(.is-folded) #kg-info-body { animation: kg-drop .22s ease-out; } /* mở ra: phần lời thả xuống */
+}
+@keyframes kg-drop { from { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .kg-speaking i, .kg-fold svg { animation: none; transition: none; } }
+@media (pointer: coarse) { .kg-info { --tool: 42px; } .kg-info-top { gap: .5rem; } } /* màn hình cảm ứng: nút to hơn, cách xa nhau cho khỏi bấm nhầm nút đóng */
 body.is-film .kg-info { display: none; }
 
 /* Thanh dưới khi tự khám phá */

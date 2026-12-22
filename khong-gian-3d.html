@@ -100,7 +100,14 @@
   </header>
 
   <aside class="kg-card kg-info" id="kg-info" hidden aria-live="polite">
-    <button type="button" class="kg-x" id="kg-info-x" aria-label="Đóng">×</button>
+    <!-- Nút thu gọn: thẻ co lại còn một dòng tên để xem mô hình trên điện thoại, lời đọc vẫn tiếp tục. Nút ×: đóng thẻ, dừng đọc. -->
+    <div class="kg-info-top">
+      <span class="kg-era-tag" id="kg-info-era"></span>
+      <span class="kg-info-mini" id="kg-info-mini"></span>
+      <span class="kg-speaking" aria-hidden="true"><i></i><i></i><i></i></span>
+      <button type="button" class="kg-x kg-fold" id="kg-info-fold" aria-expanded="true" aria-controls="kg-info-body" aria-label="Thu gọn thẻ, vẫn nghe tiếp" title="Thu gọn, vẫn nghe tiếp"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 15l6-6 6 6"/></svg></button>
+      <button type="button" class="kg-x" id="kg-info-x" aria-label="Đóng thẻ, dừng đọc" title="Đóng, dừng đọc">×</button>
+    </div>
     <div id="kg-info-body"></div>
   </aside>
 

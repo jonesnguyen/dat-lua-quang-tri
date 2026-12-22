@@ -3098,6 +3098,7 @@ const hsAudio = new Audio();
 hsAudio.preload = "auto";
 let hsPlaying = false;
 function hsSetListenBtn() {
+  infoBox.classList.toggle("is-speaking", hsPlaying); // thẻ đang thu gọn hiện vạch sóng khi còn đọc
   const b = $("#kg-info-body [data-listen]");
   if (!b) return;
   b.textContent = hsPlaying ? "⏹ Dừng đọc" : "🔊 Nghe đọc";
@@ -3123,19 +3124,39 @@ function openInfo(h, fly = false) {
   labelEls.forEach((l) => l.el.setAttribute("aria-expanded", String(l.h === h)));
   const eraLabel = DATA.eras?.[state.era]?.label;
   const hasVoice = Boolean(HS_AUDIO[hsKey(h)] && HS_AUDIO[hsKey(h)].text === hsSpoken(h));
-  $("#kg-info-body").innerHTML = `<span class="kg-era-tag">${esc(eraLabel)}</span><h3>${esc(h.title || h.label)}</h3><p>${esc(hsText(h))}</p>
+  $("#kg-info-era").textContent = eraLabel || "";
+  $("#kg-info-mini").textContent = h.label || h.title || ""; // dòng tên ngắn khi thẻ thu gọn
+  $("#kg-info-body").innerHTML = `<h3>${esc(h.title || h.label)}</h3><p>${esc(hsText(h))}</p>
     <p class="kg-src">Tư liệu: ${esc(h.source || DATA.source)}. Mô hình chỉ là minh họa.</p>
     <div class="kg-info-btns">${hasVoice ? '<button type="button" class="kg-btn kg-btn-gold kg-btn-sm" data-listen aria-pressed="false">🔊 Nghe đọc</button>' : ""}
     <button type="button" class="kg-btn kg-btn-line kg-btn-sm" data-fly>Đến vị trí này</button></div>`;
   const go = () => { if (!milTour(h.follow)) flyTo(h.camera, h.target || h.at); }; // thẻ có "follow" (Xe tăng, Vượt sông): bay theo cảnh đang chạy
   $("#kg-info-body [data-fly]").addEventListener("click", go);
   $("#kg-info-body [data-listen]")?.addEventListener("click", () => { if (hsPlaying) hsStop(); else { sound.start(); hsPlay(h); } });
+  placeInfo();
   infoBox.hidden = false;
   if (fly || (h.follow && !state.walk)) go(); // bấm vào tên "Xe tăng" trên bản đồ cũng bay tới, để thấy xe chạy
   if (hasVoice && sound.on && !film.on) { sound.start(); hsPlay(h); } // bấm vào tên địa điểm là cử chỉ của người dùng nên trình duyệt cho phát ngay
 }
 function closeInfo() { hsStop(); infoBox.hidden = true; labelEls.forEach((l) => l.el.setAttribute("aria-expanded", "false")); }
 $("#kg-info-x").addEventListener("click", closeInfo);
+// Nút thu gọn: thẻ co lại còn một dòng tên để xem mô hình (nhất là trên điện thoại), lời đọc vẫn tiếp tục; nút × mới dừng đọc.
+// Thẻ giữ kiểu thu gọn hay mở rộng cho các lần mở sau, tới khi tải lại trang.
+const infoFold = $("#kg-info-fold");
+let infoFolded = false;
+function setInfoFold(on) {
+  infoFolded = on;
+  infoBox.classList.toggle("is-folded", on);
+  infoFold.setAttribute("aria-expanded", String(!on));
+  infoFold.setAttribute("aria-label", on ? "Mở rộng thẻ" : "Thu gọn thẻ, vẫn nghe tiếp");
+  infoFold.title = on ? "Mở rộng" : "Thu gọn, vẫn nghe tiếp";
+}
+infoFold.addEventListener("click", () => setInfoFold(!infoFolded));
+infoBox.addEventListener("click", (e) => { if (infoFolded && !e.target.closest("button")) setInfoFold(false); }); // bấm vào dòng tên của thẻ đang thu gọn cũng mở ra
+// Thẻ nằm ngay dưới hàng nút trên cùng. Hàng nút xuống hai dòng hay không là tùy bề ngang màn hình, số nút, tên thời kỳ, nên đo thật thay vì đoán.
+function placeInfo() { const bar = $("#kg-top .kg-tools"); if (bar) infoBox.style.top = `${Math.round(bar.getBoundingClientRect().bottom + 8)}px`; }
+if ("ResizeObserver" in window) new ResizeObserver(placeInfo).observe($("#kg-top"));
+addEventListener("resize", placeInfo);
 function buildViews() {
   const list = $("#kg-views-list");
   list.innerHTML = "";
