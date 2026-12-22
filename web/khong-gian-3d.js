@@ -1473,6 +1473,7 @@ function buildWalls() {
     const b = new Builder(); wallBand(b, pts, innerT, { height, chunk: 2.2, topUV: [0.02, 0.98] });
     B[1972].add("brick", b.geo());
     const r = rng(1972), spots = milSpots();
+    L.clutter = []; L.pillars = []; // gạch vụn trong thành, tôn, chân tháp thép (clutter) và trụ gạch trên mặt tường (pillars): bộ đội đứng, chạy né ra (freeIn, pillarNear)
     for (let i = 0; i < (LOW ? 520 : 1000); i++) {
       const p = loopPoint(r() * LOOP.len);
       if (p.gap) continue;
@@ -1482,6 +1483,7 @@ function buildWalls() {
       g.applyMatrix4(M4().makeRotationFromEuler(new THREE.Euler(r() * 0.8, r() * 6.3, r() * 0.8)));
       const key = r() < 0.7 ? "brick" : "ruin"; // bốc số xong mới bỏ, để các khối khác giữ nguyên chỗ
       if (spots.some(([sx, sz2, rad]) => Math.hypot(x - sx, z - sz2) < rad + sz * 1.3 + 1)) continue; // chừa ụ pháo, ổ súng máy, xác xe (milSpots)
+      if (off > 0) L.clutter.push({ x, z, r: sz * 0.9 });
       g.applyMatrix4(at(x, groundH(x, z) + sz * 0.15, z));
       B[1972].add(key, uvWorld(g, 3));
     }
@@ -1494,6 +1496,7 @@ function buildWalls() {
       const g = box(w, h, d).translate(0, h / 2 - 0.15, 0);
       g.applyMatrix4(M4().makeRotationFromEuler(new THREE.Euler(tx, ry, 0)).setPosition(p.x + p.ix * off, hh[0], p.z + p.iz * off));
       B[1972].add("brick", uvWorld(g, 3));
+      L.pillars.push({ x: p.x + p.ix * off, z: p.z + p.iz * off, r: Math.hypot(w, d) / 2 });
     }
     const free = (x, z, pad = 6) => !milSpots().some(([sx, sz2, rad]) => Math.hypot(x - sx, z - sz2) < rad + pad);
     for (let i = 0, n = 0; i < 400 && n < (LOW ? 40 : 90); i++) {
@@ -1502,10 +1505,13 @@ function buildWalls() {
       n++;
       const g = box(1.8 + r2() * 1.6, 0.035, 0.8 + r2() * 0.7);
       g.applyMatrix4(M4().makeRotationFromEuler(new THREE.Euler((r2() - 0.5) * 0.9, r2() * 6.28, (r2() - 0.5) * 0.9)).setPosition(x, y + 0.35 + r2() * 0.5, z));
+      g.computeBoundingBox();
+      L.clutter.push({ x, z, r: Math.max(g.boundingBox.max.x - g.boundingBox.min.x, g.boundingBox.max.z - g.boundingBox.min.z) / 2 });
       B[1972].add("tin", g);
     }
     latticeTower(B[1972], -95, 70, 13, 3.3, 2.0, true);
     latticeTower(B[1972], -58, 22, 8.5, 2.2, 1.7, false);
+    L.clutter.push({ x: -95, z: 70, r: 3.3 * 0.75 }, { x: -58, z: 22, r: 2.2 * 0.75 }); // chân hai tháp thép (hai dòng trên)
     const rb = new Builder(); rampBand(rb, innerT, foot, (s0, s1) => [1.2 + fbm(s0 / 40, 3, 2, 5) * 2.4, 1.2 + fbm(s1 / 40, 3, 2, 5) * 2.4]); B[1972].add("rampart", rb.geo());
   }
   // Hôm nay: tường gạch mỏng còn lại dọc hào (gần cổng cao hơn), phía trong là lũy đất phủ cỏ thoải xuống, như ảnh chụp từ trên cao
@@ -4376,8 +4382,10 @@ function standY(x, z, era = state.era) {
 // hai mươi lần vẽ, không đổ bóng (có bóng mờ dưới chân). Một con rối dùng chung được đặt tư thế cho từng người rồi chép ma trận các khúc xương
 // sang bản sao của người ấy; người ở xa ít khi phải đặt lại. Kíp lính ở pháo, pháo cao xạ, súng cối, súng máy (milCrewSpots); bộ đội giữ từng
 // mảng tường, dày quanh Cổng Tiền; trong chiến hào (FRONT.trenches) và hố bom lớn; hai tổ chạy đổi chỗ, dừng lại bắn máy bay trước Cổng Tiền;
-// người chỉ huy. Máy yếu ít người hơn. Vị trí do mô hình tự đặt, không phải vị trí có thật.
-const SQUAD = SOFT ? { max: 24, band: 60, step: [10, 13], team: 2 } : LOW ? { max: 56, band: 100, step: [8, 11], team: 3 } : { max: 140, band: 150, step: [6, 8.5], team: 4 };
+// người chỉ huy; người đứng, quỳ bắn trên bốn pháo đài góc; các tổ xung kích chạy lên trận (placeAssault). Máy yếu ít người hơn. Vị trí do mô
+// hình tự đặt, không phải vị trí có thật. bast: số người trên pháo đài có thẻ "Pháo đài góc" và trên mỗi pháo đài khác.
+const SQUAD = SOFT ? { max: 26, band: 60, step: [10, 13], team: 2, bast: [2, 0] } : LOW ? { max: 62, band: 100, step: [8, 11], team: 3, bast: [3, 1] }
+  : { max: 158, band: 150, step: [6, 8.5], team: 4, bast: [6, 4] };
 const FIRE_POSE = { quy: 1, ngam: 1, nam: 1, phong: 1 }, ANIM_POSE = { san: 1, trong: 1, nap: 1, chi: 1 };
 let squad = null;
 const ground72 = (x, z) => standY(x, z, "1972");
@@ -4427,20 +4435,44 @@ function soldierKit() {
   const M = { vai: mk({ map: tex(K.grainC) }), tron: mk({ roughness: 0.75 }), ao: mk({ map: tex(K.quilt.image) }), non: mk({ map: tex(K.weave.image), side: THREE.DoubleSide }), mat: mk({ map: K.face, roughness: 0.72 }), la: mk({ roughness: 0.75, side: THREE.DoubleSide }) };
   return { pup, parts: [...parts.values()].map((p) => ({ bone: p.bone, geo: mergeColored(p.list), mat: M[p.kind] })) };
 }
+/** Chỗ trống trong thành, sau chân lũy: không vướng ụ pháo, xác xe (spots: milSpots()), công sự, gốc cây, nhà đổ. */
+function freeIn(x, z, pad, spots) {
+  return sdOutline(x, z) < -(T + 13) && !spots.some(([px, pz, rr]) => Math.hypot(x - px, z - pz) < rr + pad)
+    && !L.bunkers.some((b) => ((x - b.x) / (4.2 * b.s + pad)) ** 2 + ((z - b.z) / (3.2 * b.s + pad)) ** 2 < 1)
+    && !L.stumps.some((t) => Math.hypot(x - t.x, z - t.z) < 0.6 * t.s + pad) && !L.bare.some((t) => Math.hypot(x - t.x, z - t.z) < 0.4 * t.s + pad)
+    && !L.ruinsIn.some((q) => { const dx = x - q.x, dz = z - q.z, c = Math.cos(q.rot), sn = Math.sin(q.rot); return Math.abs(dx * c - dz * sn) < q.w * 0.65 + pad && Math.abs(dx * sn + dz * c) < q.d * 0.65 + pad; })
+    && !clutterAt(x, z, pad);
+}
+/** Gạch vụn, tôn, chân tháp thép năm 1972 (L.clutter, ghi trong buildWalls) chia ô 8 m để tra nhanh: tâm vật nằm trong ba ô quanh điểm, r + pad < 8 m. */
+let clutterGrid = null;
+function clutterAt(x, z, pad) {
+  const key = (i, j) => (i + 500) * 1000 + j + 500;
+  if (!clutterGrid) {
+    clutterGrid = new Map();
+    for (const q of L.clutter || []) {
+      const k = key(Math.floor(q.x / 8), Math.floor(q.z / 8));
+      if (!clutterGrid.has(k)) clutterGrid.set(k, []);
+      clutterGrid.get(k).push(q);
+    }
+  }
+  const ci = Math.floor(x / 8), cj = Math.floor(z / 8);
+  for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) {
+    for (const q of clutterGrid.get(key(i, j)) || []) if (Math.hypot(x - q.x, z - q.z) < q.r + pad) return true;
+  }
+  return false;
+}
+/** Có trụ gạch trên mặt tường đổ năm 1972 (L.pillars) cách mép trụ dưới gap mét không: người đứng, nằm trên tường né ra kẻo súng, người lẫn vào trụ. */
+const pillarNear = (x, z, gap) => (L.pillars || []).some((q) => Math.hypot(x - q.x, z - q.z) < q.r + gap);
 /** Danh sách đồng đội: chỗ, hướng, tư thế. Phải bớt người thì giữ người gần Cổng Tiền (chỗ bắt đầu nhập vai) và kíp lính trước. */
 function placeSquad() {
   const r = rng(1975), spots = milSpots(), st = DATA.walkStart?.at || [0, 0, 236], sx = st[0], sz = st[2];
   const gate = GATES.reduce((a, g) => (Math.hypot(g.x - sx, g.z - sz) < Math.hypot(a.x - sx, a.z - sz) ? g : a)), outA = Math.atan2(gate.ox, gate.oz);
-  // chỗ trống trong thành, sau chân lũy: không vướng ụ pháo, xác xe, công sự, gốc cây, nhà đổ
-  const free = (x, z, pad = 0.8) => sdOutline(x, z) < -(T + 13) && !spots.some(([px, pz, rr]) => Math.hypot(x - px, z - pz) < rr + pad)
-    && !L.bunkers.some((b) => ((x - b.x) / (4.2 * b.s + pad)) ** 2 + ((z - b.z) / (3.2 * b.s + pad)) ** 2 < 1)
-    && !L.stumps.some((t) => Math.hypot(x - t.x, z - t.z) < 0.6 * t.s + pad) && !L.bare.some((t) => Math.hypot(x - t.x, z - t.z) < 0.4 * t.s + pad)
-    && !L.ruinsIn.some((q) => { const dx = x - q.x, dz = z - q.z, c = Math.cos(q.rot), sn = Math.sin(q.rot); return Math.abs(dx * c - dz * sn) < q.w * 0.65 + pad && Math.abs(dx * sn + dz * c) < q.d * 0.65 + pad; });
+  const free = (x, z, pad = 0.8) => freeIn(x, z, pad, spots);
   const mk = (x, z, ry, pose, o = {}) => ({
     x, z, ry, pose, y: null, tilt: 0, fire: Boolean(FIRE_POSE[pose]), t: 0.5 + r() * 5, shots: 2 + Math.floor(r() * 6), kick: 0, off: r() * 40, run: null, dirty: true,
     mz: new THREE.Vector3(), md: new THREE.Vector3(0, 0, 1), d0: Math.hypot(x - sx, z - sz), ...o,
   });
-  const T1 = [], T2 = [], T3 = [], T4 = [];
+  const T1 = [], T2 = [], T3 = [], T4 = [], TB = [];
   // giữ tường: sau mảng tường cao ngang ngực thì đứng hay quỳ bắn qua mặt tường; tường thấp hơn dốc lũy hay sập hẳn thì nằm trên dốc lũy;
   // tường cao quá thì nằm trên mặt tường (nhìn từ trên cao mới thấy) hay quỳ dưới chân tường bắn máy bay, canh chừng. Ai cũng quay ra ngoài thành.
   const wallMan = (list, s) => {
@@ -4448,9 +4480,10 @@ function placeSquad() {
     if (p.gap || gateDist(s) < 16 || LOOP.cum.some((c) => loopGap(c, s) < 3)) return;
     const top = wall72(s), at = (d) => [p.x + p.ix * d, p.z + p.iz * d], [x1, z1] = at(T + 0.75), rel = top === null ? -1 : top - ground72(x1, z1);
     const [pose, d, y] = rel < 0.3 ? ["nam", T + 1.9, null] : rel < 0.85 ? ["quy", T + 0.85, null] : rel < 1.35 ? ["ngam", T + 0.75, null]
-      : r() < 0.5 ? ["nam", 2.6, top] : [["phong", "phong", "san", "trong"][Math.floor(r() * 4)], T + 1.1, null];
+      : r() < 0.5 && !pillarNear(...at(2.6), 1.4) ? ["nam", 2.6, top] : [["phong", "phong", "san", "trong"][Math.floor(r() * 4)], T + 1.1, null];
     const [x, z] = at(d);
     if (-sdOutline(x, z) < d - 0.4) return; // góc lõm: chỗ này đã thuộc dải tường của cạnh bên
+    if (TB.some((q) => Math.hypot(q.x - x, q.z - z) < 2.5)) return; // đã có người đứng trên pháo đài
     list.push(mk(x, z, Math.atan2(-p.ix, -p.iz) + (r() - 0.5) * 0.25, pose, { y, kind: "tuong" }));
   };
   for (let s = gate.s - SQUAD.band; s < gate.s + SQUAD.band; s += lerp(SQUAD.step[0], SQUAD.step[1], r())) wallMan(T1, s);
@@ -4512,8 +4545,22 @@ function placeSquad() {
       (s.d0 < 150 ? T1 : T4).push(s);
     }
   }
+  // trên bốn pháo đài góc: đứng hay quỳ bắn trên mặt tường đổ, quay ra ngoài, cách mũi pháo đài 10–90 m; pháo đài có thẻ "Pháo đài góc" đông người hơn
+  const pd = (DATA.hotspots || []).find((h) => h.id === "phao-dai")?.at;
+  for (const [cx, cz] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) {
+    const tx = cx * (H + BAST.d), tz = cz * (H + BAST.d), vi = LOOP.pts.findIndex((q) => Math.hypot(q[0] - tx, q[1] - tz) < 0.5);
+    const want = vi < 0 ? 0 : SQUAD.bast[pd && Math.hypot(tx - pd[0], tz - pd[2]) < 60 ? 0 : 1];
+    for (let k = 0, tries = 0; k < want && tries < 32; tries++) {
+      const s = LOOP.cum[vi] + (tries % 2 ? 1 : -1) * (10 + Math.floor(tries / 2) * 6 + r() * 3), top = wall72(s);
+      if (top === null || top < 1) continue;
+      const p = loopPoint(s), d = 2.6 + r() * 1.2, x = p.x + p.ix * d, z = p.z + p.iz * d;
+      if (TB.some((q) => Math.hypot(q.x - x, q.z - z) < 4) || pillarNear(x, z, 1.4)) continue; // né trụ gạch trên mặt tường
+      TB.push(mk(x, z, Math.atan2(-p.ix, -p.iz) + (r() - 0.5) * 0.3, r() < 0.7 ? "ngam" : "quy", { y: top, kind: "phao-dai" }));
+      k++;
+    }
+  }
   // phần còn lại: rải đều dọc tường và trong chiến hào ngoài thành
-  const rem = SQUAD.max - T1.length - T2.length;
+  const rem = SQUAD.max - T1.length - T2.length - TB.length;
   if (rem > 0) {
     const nWall = Math.round(rem * 0.4), span = LOOP.len - 2 * SQUAD.band;
     for (let k = 0; k < nWall; k++) wallMan(T3, gate.s + SQUAD.band + ((k + 0.5) * span) / nWall);
@@ -4526,7 +4573,8 @@ function placeSquad() {
     }
   }
   const near = (a, b) => a.d0 - b.d0;
-  return [...T1.sort(near), ...T2.sort(near), ...T3, ...T4.sort(near)].slice(0, SQUAD.max);
+  const keep = [...T1.sort(near), ...T2.sort(near)].slice(0, SQUAD.max - TB.length); // máy yếu vẫn có người trên pháo đài
+  return [...keep, ...TB, ...T3, ...T4.sort(near)].slice(0, SQUAD.max);
 }
 const _sqE = new THREE.Euler(0, 0, 0, "YXZ"), _sqQ = new THREE.Quaternion(), _sqP = new THREE.Vector3(), _sqS = new THREE.Vector3(), _sqM = new THREE.Matrix4();
 /** Đặt tư thế người thứ i rồi chép ma trận các khúc xương sang bản sao của người ấy; nhớ chỗ, hướng đầu nòng để bắn. */
@@ -4548,7 +4596,9 @@ function poseSoldier(i, s, time) {
   Q.blob.setMatrixAt(i, _sqM);
 }
 function buildSquad() {
-  const list = placeSquad(), { pup, parts } = soldierKit(), g72 = eraGroups[1972], n = list.length;
+  const list = placeSquad(), { men, groups } = placeAssault(list), { pup, parts } = soldierKit(), g72 = eraGroups[1972];
+  list.push(...men);
+  const n = list.length;
   const meshes = parts.map((p) => {
     const m = new THREE.InstancedMesh(p.geo, p.mat, n);
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -4559,7 +4609,7 @@ function buildSquad() {
   const blob = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), blobMat(), n);
   blob.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   blob.frustumCulled = false; blob.renderOrder = 1; g72.add(blob);
-  squad = { list, pup, bones: parts.map((p) => p.bone), meshes, blob, frame: 0, ammo: 6 };
+  squad = { list, pup, bones: parts.map((p) => p.bone), meshes, blob, frame: 0, ammo: 6, dust: 0, groups };
   for (const s of list) {
     if (s.y !== null) continue; // người nằm trên mặt tường đã có độ cao
     s.y = ground72(s.x, s.z);
@@ -4593,11 +4643,190 @@ function runStep(s, dt) {
   R.phase += dt * 1.7 * R.w;
   s.y = ground72(s.x, s.z);
 }
-/** Một phát súng trường: chớp lửa đầu nòng, đôi khi đạn vạch đường, khói; tiếng súng giới hạn chừng năm phát mỗi giây cho cả đội. */
+// Tổ xung kích. Trong thành: mỗi tổ từ chỗ tập kết giữa thành xông lên chân lũy theo lối vọt tiến (nửa tổ chạy, nửa tổ quỳ, nằm hay bắn
+// máy bay yểm trợ rồi đổi phiên), giữ chân lũy một lúc rồi chạy về và lại xông lên. Ngoài thành: tổ chạy hàng dọc trên dải đất giữa hào
+// nước và chiến hào, nhảy qua bờ bao cát vào chiến hào quỳ bắn ra ngoài, lát sau chuyển sang đoạn chiến hào kia. gate: cổng làm mốc;
+// off: lệch dọc tường so với cổng (m, tổ trong thành); a, b: hai đoạn chiến hào (tổ ngoài thành; chiến hào chỉ có ở x > FRONT.landX).
+// Tổ nào không đủ chỗ trống thì bỏ, lấy tổ sau. Đường chạy do mô hình tự tìm, không phải đường tiến có thật.
+const ASSAULT = SOFT ? { per: 5, n: 2 } : LOW ? { per: 7, n: 3 } : { per: 8, n: 7 };
+const ASSAULT_SPECS = [
+  { gate: "tien", off: 62 }, { gate: "tien", a: 30, b: 140 }, { gate: "tien", off: -70 }, { gate: "ta", a: 40, b: 150 },
+  { gate: "ta", off: -70 }, { gate: "tien", off: -128 }, { gate: "tien", a: -18, b: -82 }, { gate: "hau", off: 60 },
+];
+const STRIP = MOAT_OUT + 2.6; // dải đất ngoài thành: cách mặt ngoài tường 42,6 m, giữa mép hào nước và bờ trong chiến hào
+const MID_POSES = ["san", "san", "nam", "nam", "phong", "trong"]; // dừng giữa đường khi vọt tiến trong thành
+const pickOf = (r, a) => a[Math.floor(r() * a.length)];
+/** Đặt các tổ xung kích, tránh người đã đứng sẵn (taken) và đường chạy của hai tổ chạy đổi chỗ. Mỗi người một đường riêng: trong thành là
+ *  đoạn thẳng từ chỗ tập kết tới chân lũy; ngoài thành là chiến hào → dải đất → dải đất → chiến hào. */
+function placeAssault(taken) {
+  const r = rng(1979), spots = milSpots(), men = [], groups = [], cell = new Map();
+  const mark = (x, z) => { const k = `${Math.floor(x / 4)},${Math.floor(z / 4)}`; if (!cell.has(k)) cell.set(k, []); cell.get(k).push(x, z); };
+  const crowd = (x, z, rr) => {
+    const cx = Math.floor(x / 4), cz = Math.floor(z / 4);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const a = cell.get(`${cx + i},${cz + j}`);
+      if (a) for (let k = 0; k < a.length; k += 2) if (Math.hypot(a[k] - x, a[k + 1] - z) < rr) return true;
+    }
+    return false;
+  };
+  const markPath = (pts) => {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, az] = pts[i], [bx, bz] = pts[i + 1], len = Math.hypot(bx - ax, bz - az);
+      for (let t = 0; t <= len; t += 1.5) mark(lerp(ax, bx, t / len), lerp(az, bz, t / len));
+    }
+  };
+  for (const s of taken) {
+    if (s.run) { const P = s.run.path.map((w) => [w.x, w.z]); markPath([...P, P[0]]); } else mark(s.x, s.z);
+  }
+  const segOk = (A, B, ok) => {
+    const len = Math.hypot(B[0] - A[0], B[1] - A[1]);
+    for (let t = 0; t <= len; t += 0.8) if (!ok(lerp(A[0], B[0], t / len), lerp(A[1], B[1], t / len))) return false;
+    return true;
+  };
+  const shrub = (x, z, pad) => L.stumps.some((t) => Math.hypot(x - t.x, z - t.z) < 0.6 * t.s + pad) || L.bare.some((t) => Math.hypot(x - t.x, z - t.z) < 0.4 * t.s + pad);
+  const outOk = (x, z) => !spots.some(([px, pz, rr]) => Math.hypot(x - px, z - pz) < rr + 1.5) && !shrub(x, z, 0.5) && !crowd(x, z, 1.3)
+    && !GATES.some((g) => { const dx = x - g.x, dz = z - g.z; return Math.abs(dx * g.ax + dz * g.az) < 13 && dx * g.ox + dz * g.oz > 0; });
+  /** Chỗ đứng trong lòng chiến hào gần điểm cách mặt ngoài tường FRONT.ring mét, ở khoảng s dọc tường (lệch 0,3 m về bờ ngoài); null nếu ở đó không có hào. */
+  const trenchAt = (s) => {
+    const p = loopPoint(s), x = p.x - p.ix * FRONT.ring, z = p.z - p.iz * FRONT.ring;
+    let best = null, bd = 3.5;
+    for (const [[ax, az], [bx, bz]] of FRONT.trenches) {
+      const ex = bx - ax, ez = bz - az, l2 = ex * ex + ez * ez || 1, t = clamp(((x - ax) * ex + (z - az) * ez) / l2, 0.15, 0.85);
+      const qx = ax + ex * t, qz = az + ez * t, d = Math.hypot(qx - x, qz - z);
+      if (d >= bd) continue;
+      const l = Math.sqrt(l2), sg = ez * p.ix - ex * p.iz < 0 ? -1 : 1; // pháp tuyến (-ez, ex) quay ra ngoài thành
+      bd = d; best = [qx - (ez * sg * 0.3) / l, qz + (ex * sg * 0.3) / l];
+    }
+    return best;
+  };
+  for (const spec of ASSAULT_SPECS) {
+    if (groups.length >= ASSAULT.n) break;
+    const gate = GATES.find((g) => g.side === spec.gate);
+    if (!gate) continue;
+    const per = ASSAULT.per, J = Array.from({ length: per }, () => [r(), r()]), inside = spec.off !== undefined;
+    let best = [];
+    if (inside) {
+      search: for (const dc of [0, 8, -8, 16, -16, 24, -24, 32, -32, 40, -40]) for (const dS of [T + 58, T + 50, T + 66]) {
+        const got = [];
+        for (let k = 0; k < per; k++) {
+          for (const sh of [0, 1.5, -1.5, 3, -3]) {
+            const s = gate.s + spec.off + dc + (k - (per - 1) / 2) * 4.4 + sh, p = loopPoint(s);
+            if (p.gap || gateDist(s) < 22 || LOOP.cum.some((c) => loopGap(c, s) < 6) || got.some((m) => Math.abs(m.s - s) < 1.4)) continue;
+            const dA = dS + (J[k][0] - 0.5) * 6, dB = T + 15 + (J[k][1] - 0.5) * 2.4, out = Math.atan2(-p.ix, -p.iz);
+            const A = [p.x + p.ix * dA, p.z + p.iz * dA], B = [p.x + p.ix * dB, p.z + p.iz * dB];
+            if (!segOk(A, B, (x, z) => freeIn(x, z, 0.75, spots) && !crowd(x, z, 1.4))) continue;
+            got.push({ s, pts: [A, B], face: [out, out] });
+            break;
+          }
+        }
+        if (got.length > best.length) best = got;
+        if (best.length === per) break search;
+      }
+    } else {
+      const dir = Math.sign(spec.b - spec.a);
+      for (let k = 0; k < per; k++) {
+        for (const sh of [0, 1.7, -1.7]) {
+          const sa = gate.s + spec.a + dir * k * 3.4 + sh, sb = gate.s + spec.b + dir * k * 3.4 + sh;
+          if (best.some((m) => Math.abs(m.s - sa) < 1.4)) continue;
+          const pa = loopPoint(sa), pb = loopPoint(sb), At = trenchAt(sa), Bt = trenchAt(sb);
+          if (!At || !Bt) continue;
+          const As = [pa.x - pa.ix * STRIP, pa.z - pa.iz * STRIP], Bs = [pb.x - pb.ix * STRIP, pb.z - pb.iz * STRIP];
+          if (!segOk(At, As, outOk) || !segOk(As, Bs, outOk) || !segOk(Bs, Bt, outOk)) continue;
+          best.push({ s: sa, pts: [At, As, Bs, Bt], face: [Math.atan2(-pa.ix, -pa.iz), Math.atan2(-pb.ix, -pb.iz)] });
+          break;
+        }
+      }
+    }
+    if (best.length < Math.ceil(per * 0.6)) continue;
+    const far = r() < 0.5, spd = 4.3 + r() * 0.6;
+    const G = {
+      leap: inside, members: [], phase: far ? "giu" : "cho", t: 1 + r() * 9, mv: 0, goal: [0, 0], bound: 8, cover: null,
+      hold: inside ? [8, 14] : [9, 18], wait: inside ? [3, 7] : [9, 18], fire: inside ? { phong: 1 } : { quy: 1, nam: 1, ngam: 1 },
+    };
+    best.forEach((m, k) => {
+      const cum = [0];
+      for (let i = 1; i < m.pts.length; i++) cum.push(cum[i - 1] + Math.hypot(m.pts[i][0] - m.pts[i - 1][0], m.pts[i][1] - m.pts[i - 1][1]));
+      const len = cum[cum.length - 1], e = far ? 1 : 0, at = m.pts[far ? m.pts.length - 1 : 0];
+      const ends = inside ? [pickOf(r, ["san", "san", "trong"]), pickOf(r, ["phong", "phong", "trong", "san"])] : [r() < 0.8 ? "quy" : "san", r() < 0.8 ? "quy" : "san"];
+      const s = {
+        x: at[0], z: at[1], ry: m.face[e], pose: ends[e], y: null, tilt: 0, fire: Boolean(G.fire[ends[e]]), t: 0.5 + r() * 4, shots: 2 + Math.floor(r() * 5),
+        kick: 0, off: r() * 40, dirty: true, mz: new THREE.Vector3(), md: new THREE.Vector3(0, 0, 1), d0: Infinity, kind: inside ? "xung-kich" : "co-dong",
+        run: { w: 0, v: 0, phase: r() },
+        as: { g: G, team: k % 2, pts: m.pts, cum, len, p: far ? len : 0, dir: 0, delay: 0, spd: inside ? 4.5 + r() * 0.9 : spd, back: inside ? 3.5 + r() * 0.7 : spd, face: m.face, ends, hop: !inside, tilt: 0, dust: r() },
+      };
+      G.members.push(s); men.push(s); markPath(m.pts);
+    });
+    groups.push(G);
+  }
+  return { men, groups };
+}
+/** Tổ ngoài thành nhảy qua bờ bao cát của chiến hào: nhấc người lên khi cách đầu chiến hào 0,75–2,6 m. */
+const hopY = (A) => { if (!A.hop) return 0; const q = Math.min(A.p, A.len - A.p); return q > 0.75 && q < 2.6 ? 0.6 * Math.sin((Math.PI * (q - 0.75)) / 1.85) : 0; };
+/** Một người trong tổ xung kích: chạy tới chỗ tổ đang nhắm (vọt tiến, chạy về, chuyển chiến hào); tới nơi thì quỳ, nằm hay bắn. d: cách ống kính. */
+function assaultStep(s, dt, d) {
+  const A = s.as, G = A.g, R = s.run;
+  const goal = G.phase === "di" ? (G.leap ? Math.min(G.goal[A.team], A.len) : A.len) : G.phase === "ve" ? 0 : A.p;
+  const want = goal > A.p + 0.01 ? 1 : goal < A.p - 0.01 ? -1 : 0;
+  if (want !== A.dir) {
+    if (want) { A.delay = Math.random() * (G.leap ? 0.5 : 0.25); s.fire = false; }
+    else { // vừa tới chỗ dừng: chọn tư thế; nằm thì ngóc đầu hay chúc xuống theo mặt đất
+      const end = A.p >= A.len - 0.01 ? 1 : A.p <= 0.01 ? 0 : -1, f = A.face[Math.max(end, 0)], fx = Math.sin(f), fz = Math.cos(f);
+      s.pose = end >= 0 ? A.ends[end] : pickOf(Math.random, MID_POSES);
+      s.fire = Boolean(G.fire[s.pose]); s.t = 0.5 + Math.random() * 0.9; s.shots = 2 + Math.floor(Math.random() * 3);
+      A.tilt = s.pose === "nam" ? -Math.atan2(ground72(s.x + fx * 0.95, s.z + fz * 0.95) - ground72(s.x - fx * 0.8, s.z - fz * 0.8), 1.75) : 0;
+    }
+    A.dir = want;
+  }
+  let moving = false;
+  if (A.dir && (A.delay -= dt) <= 0) {
+    R.w = Math.min(1, R.w + dt * 3.2);
+    const v = (A.dir > 0 ? A.spd : A.back) * smooth(0.3, 0.9, R.w);
+    A.p = A.dir > 0 ? Math.min(goal, A.p + v * dt) : Math.max(goal, A.p - v * dt);
+    R.v = v; R.phase += dt * 1.7 * R.w; moving = true;
+  } else if (!A.dir) { R.w = Math.max(0, R.w - dt * 4); R.v = 0; }
+  let i = 0;
+  while (i < A.pts.length - 2 && A.cum[i + 1] < A.p) i++;
+  const [ax, az] = A.pts[i], [bx, bz] = A.pts[i + 1], u = clamp((A.p - A.cum[i]) / (A.cum[i + 1] - A.cum[i] || 1), 0, 1);
+  s.x = lerp(ax, bx, u); s.z = lerp(az, bz, u);
+  const face = A.dir && R.w > 0.3 ? Math.atan2((bx - ax) * A.dir, (bz - az) * A.dir) : A.face[A.p > A.len / 2 ? 1 : 0];
+  s.ry += angDiff(face, s.ry) * Math.min(1, dt * (A.dir ? 8 : 5));
+  s.y = ground72(s.x, s.z) + hopY(A);
+  s.tilt = A.tilt * (1 - R.w);
+  if (moving && R.w > 0.8 && d < 420 && smokeP && (A.dust -= dt) <= 0 && squad.dust >= 1) { // bụi tung dưới chân người đang chạy: nhìn từ xa vẫn thấy tổ đang xông lên
+    const fx = Math.sin(s.ry), fz = Math.cos(s.ry);
+    smokeP.emit(s.x - fx * 0.3, s.y + 0.15, s.z - fz * 0.3, -fx * 0.7, 0.4, -fz * 0.7, 0.6, 2.4, 1.5, 0.66, 0.57, 0.45, 0.26, 0.92, 0, 0.5);
+    A.dust = 0.25 + Math.random() * 0.2; squad.dust -= 1;
+  }
+}
+/** Nhịp của cả tổ: chờ ở đầu này → chạy sang đầu kia (trong thành thì vọt tiến: hai nửa tổ thay nhau, nửa này tới nơi, yểm trợ một lát
+ *  thì nửa kia chạy vượt lên) → giữ một lúc → chạy về. */
+function assaultGroup(G, dt) {
+  const M = G.members;
+  if (G.phase === "cho" || G.phase === "giu") {
+    if ((G.t -= dt) > 0) return;
+    G.phase = G.phase === "cho" ? "di" : "ve"; G.mv = 0; G.goal = [G.bound, 0]; G.t = 9; G.cover = null;
+    return;
+  }
+  const fwd = G.phase === "di";
+  if (M.every((s) => (fwd ? s.as.p >= s.as.len - 0.01 : s.as.p <= 0.01) && s.run.w < 0.15)) {
+    const [a, b] = fwd ? G.hold : G.wait;
+    G.phase = fwd ? "giu" : "cho"; G.t = a + Math.random() * (b - a);
+    return;
+  }
+  if (!fwd || !G.leap) return;
+  const done = M.every((s) => s.as.team !== G.mv || (s.as.p >= Math.min(G.goal[G.mv], s.as.len) - 0.01 && s.run.w < 0.3));
+  if (done && G.cover === null) G.cover = 1 + Math.random() * 1.4;
+  if ((G.t -= dt) <= 0 || (done && (G.cover -= dt) <= 0)) {
+    const o = 1 - G.mv;
+    G.goal[o] = Math.max(G.goal[o], G.goal[G.mv]) + G.bound; G.mv = o; G.t = 9; G.cover = null;
+  }
+}
+/** Một phát súng trường: chớp lửa đầu nòng, đôi khi đạn vạch đường, khói; tiếng súng giới hạn chừng năm phát mỗi giây cho cả đội.
+ *  Chớp lửa, đạn vạch to dần theo khoảng cách d tới ống kính để nhìn từ trên cao vẫn thấy lửa đạn khắp trận địa. */
 function squadShot(s, d) {
   const m = s.mz, v = s.md;
-  glowP.emit(m.x, m.y, m.z, 0, 0, 0, 0.9, 0, 0.05, 3, 2.3, 1.1, 1, 1, 0, 0);
-  if (Math.random() < 0.35) glowP.emit(m.x, m.y, m.z, v.x * 380, v.y * 380, v.z * 380, 0.5, 0, 0.6, 2.4, 1.3, 0.5, 0.8, 1, 0, 0);
+  glowP.emit(m.x, m.y, m.z, 0, 0, 0, 0.9 + d * 0.006, 0, 0.05 + d * 0.0001, 3, 2.3, 1.1, 1, 1, 0, 0);
+  if (Math.random() < 0.35) glowP.emit(m.x, m.y, m.z, v.x * 380, v.y * 380, v.z * 380, 0.5 + d * 0.0025, 0, 0.6, 2.4, 1.3, 0.5, 0.8, 1, 0, 0);
   if (d < 160) smokeP.emit(m.x + v.x * 0.3, m.y + v.y * 0.3, m.z + v.z * 0.3, v.x * 1.2, 0.35, v.z * 1.2, 0.3, 1.4, 1.4, 0.62, 0.6, 0.56, 0.22, 0.95, 0, 0.6);
   if (d < 260 && squad.ammo >= 1) { squad.ammo -= 1; sound.gun(d, 1, 0.1, 0.8); }
 }
@@ -4607,10 +4836,12 @@ function updateSquad(dt, time) {
   const cam = camera.position, live = Boolean(glowP), busy = film.on ? 0.6 : 1;
   Q.frame++;
   Q.ammo = Math.min(5, Q.ammo + dt * 5);
+  Q.dust = Math.min(45, Q.dust + dt * 45);
+  for (const G of Q.groups) assaultGroup(G, dt);
   let wrote = false;
   for (let i = 0; i < Q.list.length; i++) {
     const s = Q.list[i], d = Math.hypot(cam.x - s.x, cam.y - s.y, cam.z - s.z);
-    if (s.run) runStep(s, dt);
+    if (s.as) assaultStep(s, dt, d); else if (s.run) runStep(s, dt);
     if (s.fire && live && (s.t -= dt * busy) <= 0) {
       if (--s.shots < 0) { s.shots = 4 + Math.floor(Math.random() * 5); s.t = 3 + Math.random() * 4; } // thay băng đạn
       else { s.t = Math.random() < 0.3 ? 0.25 + Math.random() * 0.1 : 1.4 + Math.random() * 2.6; s.kick = 1; squadShot(s, d); }

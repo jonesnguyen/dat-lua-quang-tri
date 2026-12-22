@@ -168,6 +168,20 @@ test("Thành cổ năm 1972 có tuyến giữ thành, hướng phản kích, đ�
   }
 });
 
+test("Thành cổ năm 1972 có chừng hai trăm bộ đội: giữ tường, kíp pháo, đứng trên pháo đài góc, tổ xung kích xông lên; máy yếu ít người hơn", () => {
+  const js = read("web/khong-gian-3d.js");
+  for (const s of ["function placeSquad(", "function placeAssault(", "function assaultStep(", "function assaultGroup(", 'kind: "phao-dai"', "buildSquad();", "updateSquad(dt, elapsed);"]) {
+    assert.ok(js.includes(s), `web/khong-gian-3d.js thiếu ${s}`);
+  }
+  // số người tối đa: người đứng chỗ cố định (SQUAD.max) cộng các tổ xung kích (ASSAULT: số người mỗi tổ × số tổ), lần lượt máy không có card đồ họa, máy yếu, máy thường
+  const squad = js.match(/const SQUAD = SOFT \? \{ max: (\d+)[^}]*\} : LOW \? \{ max: (\d+)[^}]*\}\s*: \{ max: (\d+)/);
+  const assault = js.match(/const ASSAULT = SOFT \? \{ per: (\d+), n: (\d+) \} : LOW \? \{ per: (\d+), n: (\d+) \} : \{ per: (\d+), n: (\d+) \}/);
+  assert.ok(squad && assault, "không đọc được cấu hình SQUAD, ASSAULT");
+  const [soft, low, full] = [1, 2, 3].map((i) => Number(squad[i]) + Number(assault[2 * i - 1]) * Number(assault[2 * i]));
+  assert.ok(full >= 190 && full <= 240, `máy thường nên có chừng hai trăm người, đang là ${full}`);
+  assert.ok(soft < low && low < full, "máy yếu phải ít người hơn");
+});
+
 test("Nút Mưa: bật thì có hạt mưa, mặt nước gợn, vật ướt đi, tiếng mưa và sấm chớp; phim thuyết minh luôn chiếu trời khô", () => {
   const html = read("khong-gian-3d.html"), js = read("web/khong-gian-3d.js");
   assert.match(html, /<button[^>]*id="kg-rain"[^>]*aria-pressed="false"/, "thiếu nút Mưa (aria-pressed)");
