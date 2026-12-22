@@ -1216,7 +1216,7 @@ function buildWalls() {
     const height = (s0, s1) => (fbm(s0 / 48, 2.7, 3, 13) < 0.37 && gateDist(s0) > 28 ? null : [top(s0), top(s1)]);
     const b = new Builder(); wallBand(b, pts, innerT, { height, chunk: 2.2 });
     B[1972].add("brick", b.geo());
-    const r = rng(1972);
+    const r = rng(1972), spots = milSpots();
     for (let i = 0; i < (LOW ? 520 : 1000); i++) {
       const p = loopPoint(r() * LOOP.len);
       if (p.gap) continue;
@@ -1224,7 +1224,9 @@ function buildWalls() {
       const x = p.x + p.ix * off, z = p.z + p.iz * off;
       const g = box(sz * (0.8 + r() * 0.8), sz * (0.4 + r() * 0.5), sz * (0.7 + r() * 0.6));
       g.applyMatrix4(M4().makeRotationFromEuler(new THREE.Euler(r() * 0.8, r() * 6.3, r() * 0.8)));
-      B[1972].add(r() < 0.7 ? "brick" : "ruin", g, at(x, groundH(x, z) + sz * 0.15, z));
+      const key = r() < 0.7 ? "brick" : "ruin"; // bốc số xong mới bỏ, để các khối khác giữ nguyên chỗ
+      if (spots.some(([sx, sz2, rad]) => Math.hypot(x - sx, z - sz2) < rad + sz * 1.3 + 1)) continue; // chừa ụ pháo, ổ súng máy, xác xe (milSpots)
+      B[1972].add(key, g, at(x, groundH(x, z) + sz * 0.15, z));
     }
     const rb = new Builder(); rampBand(rb, innerT, foot, (s0, s1) => [1.2 + fbm(s0 / 40, 3, 2, 5) * 2.4, 1.2 + fbm(s1 / 40, 3, 2, 5) * 2.4]); B[1972].add("rampart", rb.geo());
   }
