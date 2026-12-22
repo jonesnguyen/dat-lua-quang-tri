@@ -141,10 +141,10 @@ test("máy chủ phục vụ trang 3D (có mã phiên bản), thư viện và d�
 
 test("Thành cổ năm 1972 có xe tăng chạy, trận địa pháo, súng cối, súng máy, máy bay, trực thăng, thuyền vượt sông, mỗi thứ một thẻ tư liệu ghi rõ là minh họa", () => {
   const js = read("web/khong-gian-3d.js"), d = json(`${SPACE_DIR}/thanh-co.json`);
-  for (const fn of ["function tank(", "function fieldGun(", "function aaGun(", "function jetGeo(", "function bomberGeo(", "function wreckJet(", "function boatFleet(", "function tankColumn(", "function mortar(", "function hmg(", "function heliGeo(", "function blast(", "function gun(", "function tankColumnTour(", "function swimTour(", "milTour(h.follow)", "function swimSquad(", "function splash(", "updateSwimmers(dt, time, live, all);", "buildMilitary(L);", "updateMilitary(dt, time);"]) {
+  for (const fn of ["function tank(", "function fieldGun(", "function aaGun(", "function jetGeo(", "function bomberGeo(", "function wreckJet(", "function boatFleet(", "function tankColumn(", "function mortar(", "function hmg(", "function heliGeo(", "function blast(", "function gun(", "function tankColumnTour(", "function swimTour(", "function assaultTour(", "milTour(h.follow)", "function swimSquad(", "function splash(", "updateSwimmers(dt, time, live, all);", "buildMilitary(L);", "updateMilitary(dt, time);"]) {
     assert.ok(js.includes(fn), `web/khong-gian-3d.js thiếu ${fn}`);
   }
-  for (const id of ["xe-tang", "tran-dia-phao", "may-bay", "vuot-song"]) {
+  for (const id of ["xe-tang", "tran-dia-phao", "may-bay", "vuot-song", "xung-phong"]) {
     const h = d.hotspots.find((x) => x.id === id);
     assert.ok(h, `thiếu thẻ ${id}`);
     assert.deepEqual(h.eras, ["1972"], id);
@@ -154,6 +154,8 @@ test("Thành cổ năm 1972 có xe tăng chạy, trận địa pháo, súng cố
   assert.equal(d.hotspots.find((h) => h.id === "xe-tang").follow, "doan-xe-tang");
   // bấm thẻ "Vượt sông Thạch Hãn" thì ống kính đi theo một tốp bộ đội đang bơi qua sông (swimTour)
   assert.equal(d.hotspots.find((h) => h.id === "vuot-song").follow, "to-boi");
+  // bấm thẻ "Bộ đội xung phong" thì ống kính đi theo một tổ xung kích trong thành (assaultTour)
+  assert.equal(d.hotspots.find((h) => h.id === "xung-phong").follow, "xung-phong");
 });
 
 test("Thành cổ năm 1972 có tuyến giữ thành, hướng phản kích, đường tiếp viện; thẻ ghi nguồn riêng và nói rõ là minh họa", () => {

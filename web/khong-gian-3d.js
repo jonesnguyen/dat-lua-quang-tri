@@ -2668,7 +2668,32 @@ function swimTour() {
 function milTour(kind) {
   if (kind === "doan-xe-tang") return tankColumnTour();
   if (kind === "to-boi") return swimTour();
+  if (kind === "xung-phong") return assaultTour();
   return false;
+}
+/** Thẻ "Bộ đội xung phong": ống kính hạ xuống gần một tổ xung kích trong thành (squad.groups, tổ có leap), rồi đi theo tâm cả tổ
+ *  lúc tổ vọt tiến, quỳ, nằm bắn rồi vọt tiếp. Không có tổ nào thì trả false để openInfo bay tới camera của thẻ. */
+function assaultTour() {
+  const Gs = (mil && squad?.groups || []).filter((G) => G.members?.length);
+  if (!Gs.length) return false;
+  const pool = Gs.some((G) => G.leap) ? Gs.filter((G) => G.leap) : Gs, center = (G, o) => {
+    let x = 0, z = 0;
+    for (const m of G.members) { x += m.x; z += m.z; }
+    o.x = x / G.members.length; o.z = z / G.members.length;
+    return o;
+  };
+  const G = pool.reduce((a, b) => (Math.hypot(center(b, milU1).x - 47, milU1.z - 209) < Math.hypot(center(a, milU2).x - 47, milU2.z - 209) ? b : a));
+  const c = center(G, { x: 0, z: 0 });
+  let fx = 0, fz = 0; // hướng tiến: từ đầu tới cuối đường chạy của từng người
+  for (const m of G.members) { const P = m.as?.pts; if (P?.length > 1) { fx += P[P.length - 1][0] - P[0][0]; fz += P[P.length - 1][1] - P[0][1]; } }
+  const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
+  if (Math.hypot(fx, fz) < 0.5) { fx = 0; fz = -1; }
+  if (typeof G.t === "number") G.t = Math.min(G.t, 2); // tổ đang chờ thì sắp vọt lên
+  const cx = c.x - fx * 15 + fz * 6, cz = c.z - fz * 15 - fx * 6, gy = ground72(c.x, c.z);
+  flyTo([cx, ground72(cx, cz) + 7, cz], [c.x + fx * 8, gy + 1, c.z + fz * 8]);
+  const k = { x: c.x, z: c.z };
+  mil.follow = { k, kind: "squad", started: false, x: c.x, z: c.z, upd: (dt) => { center(G, milU1); const a = Math.min(1, dt * 2); k.x += (milU1.x - k.x) * a; k.z += (milU1.z - k.z) * a; } };
+  return true;
 }
 
 function updateMilitary(dt, time, all = false) {
@@ -2777,6 +2802,7 @@ function updateMilitary(dt, time, all = false) {
         if (F.kind === "tank") for (let s = 0; s < 8; s++) smokeP.emit(bx, 1.5, bz, (Math.random() - 0.5) * 1.2, 1.2 + Math.random() * 1.5, (Math.random() - 0.5) * 1.2, 1, 2.4, 2.4, 0.12, 0.11, 0.1, 0.6, 0.96, 0, 0.6); // khói nổ máy
       }
     } else {
+      F.upd?.(dt); // tổ xung kích: tâm cả tổ, làm mượt
       const dx = F.k.x - F.x, dz = F.k.z - F.z; // dời ống kính và tâm xoay cùng một đoạn: người xem vẫn kéo xoay, lăn chuột được
       camera.position.x += dx; camera.position.z += dz; controls.target.x += dx; controls.target.z += dz;
       F.x = F.k.x; F.z = F.k.z;
