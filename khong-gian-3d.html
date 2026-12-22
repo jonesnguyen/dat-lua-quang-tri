@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Không gian 3D Thành cổ Quảng Trị — Đất lửa Quảng Trị</title>
+  <meta name="description" content="Bay quanh mô hình 3D Thành cổ Quảng Trị có thuyết minh: tòa thành thời Nguyễn, 81 ngày đêm năm 1972 và đêm hoa đăng trên sông Thạch Hãn.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://datluaquangtri.com/khong-gian-3d.html?id=thanh-co">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Đất lửa Quảng Trị">
+  <meta property="og:locale" content="vi_VN">
+  <meta property="og:title" content="Không gian 3D Thành cổ Quảng Trị — Đất lửa Quảng Trị">
+  <meta property="og:description" content="Bay quanh mô hình 3D Thành cổ Quảng Trị có thuyết minh: tòa thành thời Nguyễn, 81 ngày đêm năm 1972 và đêm hoa đăng trên sông Thạch Hãn.">
+  <meta property="og:url" content="https://datluaquangtri.com/khong-gian-3d.html?id=thanh-co">
+  <meta property="og:image" content="https://datluaquangtri.com/assets/images/chia-se/thanh-co.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Thành cổ Quảng Trị nhìn từ trên cao">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#17100e">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
+  <link rel="icon" href="favicon.ico" sizes="48x48">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="search" type="application/opensearchdescription+xml" title="Đất lửa Quảng Trị" href="opensearch.xml">
+  <link rel="stylesheet" href="web/khong-gian-3d.css">
+  <!-- three.js 0.188.0 (giấy phép MIT) lưu sẵn trong assets/vendor; thư mục mang số phiên bản nên đổi bản là đổi đường dẫn -->
+  <script type="importmap">{"imports":{"three":"./assets/vendor/three-0.188.0/three.module.js","three/addons/":"./assets/vendor/three-0.188.0/addons/"}}</script>
+</head>
+<body class="kg">
+  <canvas id="kg-canvas" tabindex="0" aria-label="Mô hình 3D Thành cổ Quảng Trị. Lời thuyết minh hiện thành chữ ở cuối màn hình."></canvas>
+  <div class="kg-labels" id="kg-labels"></div>
+  <div class="kg-fade" id="kg-fade" aria-hidden="true"></div>
+
+  <div class="kg-film" id="kg-film" hidden>
+    <div class="kg-bar is-top" aria-hidden="true"></div>
+    <div class="kg-bar is-bottom" aria-hidden="true"></div>
+    <div class="kg-chapter" id="kg-chapter" aria-hidden="true"><p class="kg-chapter-kicker"></p><p class="kg-chapter-title"></p></div>
+    <p class="kg-sub" id="kg-sub" aria-live="polite"></p>
+    <div class="kg-film-ctrl" role="group" aria-label="Điều khiển phim">
+      <button type="button" class="kg-round" id="kg-film-play" aria-label="Tạm dừng">❚❚</button>
+      <button type="button" class="kg-round" id="kg-film-next" aria-label="Cảnh sau">⏭</button>
+      <ol class="kg-dots" id="kg-film-dots" aria-label="Các cảnh"></ol>
+      <button type="button" class="kg-chip" id="kg-film-exit">✕ Thoát phim</button>
+    </div>
+  </div>
+
+  <div class="kg-load" id="kg-load">
+    <div class="kg-load-box">
+      <p class="kg-eyebrow">Không gian 3D · Hành trình khám phá lịch sử</p>
+      <h1 id="kg-title">Thành cổ Quảng Trị</h1>
+      <div class="kg-track" aria-hidden="true"><span id="kg-fill"></span></div>
+      <p class="kg-load-txt" id="kg-load-txt" role="status">Đang dựng mô hình…</p>
+      <div class="kg-load-actions" id="kg-start" hidden>
+        <button type="button" class="kg-btn kg-btn-gold" data-start="film">▶ Xem phim có thuyết minh</button>
+        <button type="button" class="kg-btn kg-btn-line" data-start="free">Tự khám phá</button>
+      </div>
+      <p class="kg-load-hint" id="kg-hint" hidden>Phim khoảng hai phút, có lời thuyết minh và âm thanh, nên bật loa.</p>
+      <p class="kg-load-note" id="kg-note"></p>
+    </div>
+  </div>
+
+  <div class="kg-end" id="kg-end" hidden>
+    <div class="kg-load-box">
+      <p class="kg-eyebrow">Hết phim</p>
+      <h2 class="kg-end-title" id="kg-end-title"></h2>
+      <p class="kg-end-txt" id="kg-end-txt"></p>
+      <div class="kg-load-actions">
+        <button type="button" class="kg-btn kg-btn-gold" data-end="free">Tự khám phá mô hình</button>
+        <button type="button" class="kg-btn kg-btn-line" data-end="again">Xem lại phim</button>
+        <a class="kg-btn kg-btn-line" id="kg-end-back" href="di-tich.html?id=thanh-co#giai-ma">Về hành trình</a>
+      </div>
+    </div>
+  </div>
+
+  <header class="kg-top" id="kg-top">
+    <div class="kg-card kg-head">
+      <a class="kg-back" id="kg-back" href="di-tich.html?id=thanh-co" aria-label="Về trang hành trình Thành cổ Quảng Trị">←</a>
+      <div>
+        <p class="kg-eyebrow">Không gian 3D · <span class="kg-tag">Mô hình minh họa</span></p>
+        <h2 id="kg-name">Thành cổ Quảng Trị</h2>
+        <p class="kg-era-note" id="kg-era-note"></p>
+      </div>
+    </div>
+    <div class="kg-tools" role="toolbar" aria-label="Công cụ">
+      <div class="kg-seg" role="group" aria-label="Thời kỳ">
+        <button type="button" class="kg-chip" data-era="nguyen" aria-pressed="false">Thời Nguyễn</button>
+        <button type="button" class="kg-chip" data-era="1972" aria-pressed="false">1972</button>
+        <button type="button" class="kg-chip" data-era="nay" aria-pressed="true">Hôm nay</button>
+      </div>
+      <button type="button" class="kg-chip" id="kg-night" aria-pressed="false">🌙 Ban đêm</button>
+      <button type="button" class="kg-chip" id="kg-walk" aria-pressed="false" title="Vào vai chú bộ đội, đi trong thành">🪖 Nhập vai</button>
+      <button type="button" class="kg-chip" id="kg-labels-btn" aria-pressed="true">Chú thích</button>
+      <button type="button" class="kg-chip" id="kg-sound" aria-pressed="true">🔊 Âm thanh</button>
+      <button type="button" class="kg-chip" id="kg-full" aria-pressed="false" hidden>⛶ Toàn màn hình</button>
+    </div>
+  </header>
+
+  <aside class="kg-card kg-info" id="kg-info" hidden aria-live="polite">
+    <button type="button" class="kg-x" id="kg-info-x" aria-label="Đóng">×</button>
+    <div id="kg-info-body"></div>
+  </aside>
+
+  <nav class="kg-bottom" id="kg-explore" aria-label="Góc nhìn">
+    <p class="kg-help" id="kg-help">Giữ chuột và kéo để đổi góc nhìn · lăn chuột hoặc dùng hai ngón tay để lại gần · bấm vào tên một địa điểm để đọc thêm</p>
+    <div class="kg-card kg-views" id="kg-views">
+      <button type="button" class="kg-btn kg-btn-gold kg-btn-sm" id="kg-film-btn">▶ Xem phim</button>
+      <span class="kg-views-label">Đi tới</span>
+      <div class="kg-views-list" id="kg-views-list"></div>
+    </div>
+  </nav>
+
+  <div class="kg-joy" id="kg-joy" hidden aria-hidden="true"><span></span></div>
+  <div class="kg-acts" id="kg-acts" role="group" aria-label="Động tác của chú bộ đội" hidden>
+    <button type="button" class="kg-act" data-act="nhay">Nhảy<kbd>Space</kbd></button>
+    <button type="button" class="kg-act" data-act="ngoi" aria-pressed="false">Ngồi<kbd>C</kbd></button>
+    <button type="button" class="kg-act" data-act="nam" aria-pressed="false">Nằm<kbd>Z</kbd></button>
+  </div>
+  <div class="kg-toasts" id="kg-toasts" role="status" aria-live="polite"></div>
+  <noscript><p class="kg-noscript">Không gian 3D cần bật JavaScript. Bạn vẫn có thể <a href="di-tich.html?id=thanh-co">xem hành trình Thành cổ Quảng Trị</a>.</p></noscript>
+
+  <script src="web/config.js" defer></script>
+  <script src="web/common.js" defer></script>
+  <script src="web/journey-store.js" defer></script>
+  <script>
+    // Trình duyệt quá cũ, hoặc thư viện 3D không tải được: báo cho người xem thay vì để màn chờ mãi.
+    (function () {
+      var back = ' Bạn vẫn có thể <a href="di-tich.html?id=thanh-co">xem hành trình Thành cổ Quảng Trị</a>.';
+      function say(msg) { var t = document.getElementById("kg-load-txt"); if (t && !window.KG_STARTED) t.innerHTML = msg + back; }
+      if (window.HTMLScriptElement && HTMLScriptElement.supports && !HTMLScriptElement.supports("importmap")) say("Trình duyệt này đã cũ nên chưa mở được mô hình 3D.");
+      setTimeout(function () { say("Mô hình 3D tải lâu hơn thường lệ. Mạng chậm thì bạn chờ thêm chút nữa."); }, 25000);
+    })();
+  </script>
+  <script type="module" src="web/khong-gian-3d.js"></script>
+</body>
+</html>

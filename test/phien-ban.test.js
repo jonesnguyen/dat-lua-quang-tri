@@ -67,7 +67,7 @@ test("mọi trang gắn đúng mã phiên bản cho CSS/JS, trang HTML luôn h�
   after(() => { server.close(); pool.end(); });
   await new Promise((r) => server.once("listening", r));
   const base = `http://127.0.0.1:${server.address().port}`;
-  for (const page of ["/", "/di-tich.html", "/nha-su-hoc-tre", "/ma-qr.html", "/kiem-tra", "/giao-vien"]) {
+  for (const page of ["/", "/di-tich.html", "/nha-su-hoc-tre", "/ma-qr.html", "/kiem-tra", "/giao-vien", "/khong-gian-3d"]) {
     const res = await fetch(base + page);
     assert.equal(res.status, 200, page);
     assert.match(res.headers.get("content-type"), /^text\/html/, page);

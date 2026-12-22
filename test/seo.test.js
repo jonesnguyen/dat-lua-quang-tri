@@ -47,6 +47,7 @@ const PUBLIC = [
   ["di-tich.html", `${SITE_URL}/di-tich.html`],
   ["nha-su-hoc-tre.html", `${SITE_URL}/nha-su-hoc-tre.html`],
   ["web/kiem-tra.html", `${SITE_URL}/kiem-tra.html`],
+  ["khong-gian-3d.html", `${SITE_URL}/khong-gian-3d.html?id=thanh-co`],
 ];
 
 test("trang công khai có tiêu đề, mô tả, địa chỉ chuẩn, thẻ chia sẻ có ảnh 1200×630 và biểu tượng trang", async () => {
@@ -73,7 +74,7 @@ test("trang công khai có tiêu đề, mô tả, địa chỉ chuẩn, thẻ ch
       assert.ok(html.includes(`href="${href}"`), `${file}: thiếu ${href}`);
     }
   }
-  for (const file of ["index.html", "di-tich.html", "nha-su-hoc-tre.html", "ma-qr.html", "web/kiem-tra.html", "web/giao-vien.html"]) {
+  for (const file of ["index.html", "di-tich.html", "nha-su-hoc-tre.html", "ma-qr.html", "web/kiem-tra.html", "web/giao-vien.html", "khong-gian-3d.html"]) {
     assert.ok(!read(file).includes('rel="icon" href="data:'), `${file}: biểu tượng trang phải là tệp riêng thì Google mới hiện`);
   }
   // Tiêu đề trình duyệt đặt sau khi chạy JavaScript (Google đọc tiêu đề này) giống tiêu đề máy chủ gửi

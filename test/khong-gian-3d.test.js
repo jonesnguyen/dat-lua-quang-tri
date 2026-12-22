@@ -1,0 +1,167 @@
+// Không gian 3D của di tích (khong-gian-3d.html?id=<mã>, README mục Không gian 3D): dữ liệu phim và tên địa điểm,
+// thuyết minh dùng lại MP3 của chặng 01, thư viện three.js trong assets/vendor, lối vào từ trang hành trình.
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { ROOT } from "../server/site.js";
+import { createApp } from "../server/index.js";
+import { pool } from "../server/db.js";
+
+const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+const json = (rel) => JSON.parse(read(rel));
+const SPACE_DIR = "assets/data/khong-gian";
+const spaces = fs.readdirSync(path.join(ROOT, SPACE_DIR)).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5));
+const sites = json("assets/data/hanh-trinh/index.json").sites.map((s) => s.id);
+const narration = json("assets/audio/thuyet-minh/index.json");
+const TIMES = ["ngay", "chieu", "dem"];
+const FX = ["phao", "b52", "phao-sang", "hoa-dang"]; // hiệu ứng phim mà web/khong-gian-3d.js hiểu
+const vec = (v, n = 3) => Array.isArray(v) && v.length === n && v.every(Number.isFinite);
+const importMap = () => JSON.parse(read("khong-gian-3d.html").match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]).imports;
+
+test("mỗi không gian 3D ứng với một di tích có thẻ space3d, và ngược lại", () => {
+  assert.ok(spaces.length >= 1);
+  for (const id of sites) {
+    const s = json(`assets/data/hanh-trinh/${id}.json`).space3d;
+    assert.equal(Boolean(s), spaces.includes(id), `${id}: "space3d" trong hanh-trinh/${id}.json phải đi cùng ${SPACE_DIR}/${id}.json`);
+    if (!s) continue;
+    assert.ok(s.title && s.text, id);
+    if (s.image) {
+      assert.ok(fs.existsSync(path.join(ROOT, s.image)), s.image);
+      assert.ok(s.alt, `${id}: ảnh thẻ 3D cần chữ thay thế`);
+    }
+  }
+  for (const id of spaces) assert.ok(sites.includes(id), `${SPACE_DIR}/${id}.json: không có di tích này`);
+  const js = read("web/journey.js");
+  assert.ok(js.includes("data.space3d") && js.includes("khong-gian-3d.html?id="), "trang hành trình có lối vào không gian 3D");
+});
+
+test("phim: mỗi cảnh câu chuyện một chương theo thứ tự; thời kỳ, lúc trong ngày, hiệu ứng và góc máy hợp lệ", () => {
+  for (const id of spaces) {
+    const d = json(`${SPACE_DIR}/${id}.json`), scenes = json(`assets/data/hanh-trinh/${id}.json`).story.scenes;
+    assert.equal(d.id, id);
+    assert.ok(d.title && d.note && d.source, `${id}: cần tên, lời lưu ý "mô hình minh họa" và nguồn tư liệu`);
+    assert.deepEqual(d.chapters.map((c) => c.scene), scenes.map((_, i) => i), `${id}: chương phim theo đúng thứ tự các cảnh`);
+    for (const part of [d.intro, ...d.chapters, d.outro].filter(Boolean)) {
+      if (part.era) assert.ok(d.eras[part.era], `${id}: thời kỳ ${part.era}`);
+      if (part.time) assert.ok(TIMES.includes(part.time), `${id}: lúc ${part.time}`);
+      for (const f of part.fx || []) assert.ok(FX.includes(f), `${id}: hiệu ứng ${f}`);
+      assert.ok(part.path.length >= 1 && part.path.every((p) => vec(p, 6)), `${id}: góc máy là [x, y, z, nhìn x, nhìn y, nhìn z]`);
+      assert.ok(part.path.every((p) => p[1] > 1), `${id}: ống kính phải ở trên mặt đất`);
+    }
+    assert.ok(vec(d.home.camera) && vec(d.home.target) && vec(d.walkStart.at) && vec(d.walkStart.look), id);
+  }
+});
+
+test("tên địa điểm: mã không trùng, tọa độ đủ ba số, có lời tư liệu cho mọi thời kỳ được hiện", () => {
+  for (const id of spaces) {
+    const d = json(`${SPACE_DIR}/${id}.json`), eras = Object.keys(d.eras), seen = new Set();
+    assert.ok(d.hotspots.length >= 4, id);
+    for (const h of d.hotspots) {
+      assert.match(h.id, /^[a-z0-9-]+$/, h.id);
+      assert.ok(!seen.has(h.id), `${id}: trùng mã ${h.id}`);
+      seen.add(h.id);
+      assert.ok(h.label, h.id);
+      assert.ok(vec(h.at) && vec(h.camera) && (h.target === undefined || vec(h.target)), `${id}/${h.id}: tọa độ`);
+      const shown = h.eras || eras;
+      assert.ok(shown.every((e) => eras.includes(e)), `${id}/${h.id}: thời kỳ lạ`);
+      for (const e of shown) assert.ok(h.texts?.[e] || h.text, `${id}/${h.id}: thiếu lời cho thời kỳ ${e}`);
+    }
+  }
+});
+
+test("thuyết minh của phim dùng đúng bài MP3 của chặng 01 (lời khớp từng chữ)", () => {
+  // Sửa lời một cảnh mà không làm lại MP3 thì phim sẽ đọc bằng giọng máy của trình duyệt: bài này báo trước.
+  for (const id of spaces) {
+    const d = json(`${SPACE_DIR}/${id}.json`), scenes = json(`assets/data/hanh-trinh/${id}.json`).story.scenes;
+    for (const c of d.chapters) {
+      const s = scenes[c.scene], rec = (narration[id] || []).find((n) => n.text === (s.say || s.text));
+      assert.ok(rec, `${id}: cảnh ${c.scene} chưa có MP3 khớp lời`);
+      assert.ok(fs.existsSync(path.join(ROOT, rec.audio.split("?")[0])), rec.audio);
+    }
+  }
+});
+
+test("mỗi địa điểm bấm vào đều có MP3 đọc sẵn (Vbee), lời khớp từng chữ", () => {
+  // Sửa "say"/"says" của địa điểm mà chưa chạy "node scripts/tao-thuyet-minh.js --khong-gian" thì trang không đọc địa điểm đó: bài này báo trước.
+  for (const id of spaces) {
+    const manifest = json(`assets/audio/khong-gian/${id}.json`);
+    for (const h of json(`${SPACE_DIR}/${id}.json`).hotspots) {
+      const lines = [];
+      if (h.say || h.text) lines.push([h.id, h.say || h.text]);
+      for (const [era, t] of Object.entries(h.texts || {})) lines.push([`${h.id}@${era}`, h.says?.[era] || t]);
+      assert.ok(lines.length, `${id}/${h.id}: không có lời`);
+      for (const [key, text] of lines) {
+        const rec = manifest[key];
+        assert.ok(rec, `${id}/${key}: chưa có MP3`);
+        assert.equal(rec.text, text.trim(), `${id}/${key}: lời đã đổi, chạy lại tao-thuyet-minh.js --khong-gian`);
+        assert.ok(!/\d/.test(text), `${id}/${key}: lời đọc phải viết số thành chữ`);
+        assert.ok(fs.existsSync(path.join(ROOT, rec.audio.split("?")[0])), rec.audio);
+      }
+    }
+  }
+});
+
+test("three.js nằm trong assets/vendor theo phiên bản, kèm giấy phép MIT; importmap trỏ đúng tệp", () => {
+  const map = importMap();
+  const dir = map.three.replace(/^\.\//, "").replace(/three\.module\.js$/, "");
+  const ver = dir.match(/^assets\/vendor\/three-(\d+)\.(\d+)\.(\d+)\/$/);
+  assert.ok(ver, `thư mục thư viện mang số phiên bản (đổi phiên bản là đổi đường dẫn, khỏi lo bộ nhớ đệm): ${dir}`);
+  assert.equal(map["three/addons/"], `./${dir}addons/`);
+  for (const f of ["three.module.js", "three.core.js", "addons/controls/OrbitControls.js", "LICENSE"]) {
+    assert.ok(fs.existsSync(path.join(ROOT, dir, f)), `${dir}${f}`);
+  }
+  assert.ok(read(`${dir}three.core.js`).includes(`REVISION = '${ver[2]}'`), "số phiên bản khớp tên thư mục");
+  assert.match(read(`${dir}LICENSE`), /The MIT License/);
+  for (const m of read("web/khong-gian-3d.js").matchAll(/^import .* from "([^"]+)";$/gm)) {
+    assert.ok(m[1] === "three" || m[1].startsWith("three/addons/"), `chỉ nạp three.js qua importmap: ${m[1]}`);
+  }
+});
+
+test("máy chủ phục vụ trang 3D (có mã phiên bản), thư viện và dữ liệu", async () => {
+  const server = createApp().listen(0);
+  after(() => { server.close(); return pool.end(); });
+  await new Promise((r) => server.once("listening", r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  for (const u of ["/khong-gian-3d?id=thanh-co", "/khong-gian-3d.html?id=thanh-co"]) {
+    const res = await fetch(base + u);
+    assert.equal(res.status, 200, u);
+    const html = await res.text();
+    assert.match(html, /<script type="module" src="web\/khong-gian-3d\.js\?v=[0-9a-f]{10}"><\/script>/, u);
+    assert.match(html, /<link rel="stylesheet" href="web\/khong-gian-3d\.css\?v=[0-9a-f]{10}">/, u);
+  }
+  const map = importMap();
+  for (const u of [map.three, `${map["three/addons/"]}controls/OrbitControls.js`, `./${map.three.slice(2).replace("three.module.js", "three.core.js")}`]) {
+    const res = await fetch(new URL(u, `${base}/`));
+    assert.equal(res.status, 200, u);
+    assert.match(res.headers.get("content-type"), /javascript/, u);
+  }
+  for (const id of spaces) assert.equal((await fetch(`${base}/${SPACE_DIR}/${id}.json`)).status, 200, id);
+});
+
+test("Thành cổ năm 1972 có xe tăng chạy, trận địa pháo, súng cối, súng máy, máy bay, trực thăng, thuyền vượt sông, mỗi thứ một thẻ tư liệu ghi rõ là minh họa", () => {
+  const js = read("web/khong-gian-3d.js"), d = json(`${SPACE_DIR}/thanh-co.json`);
+  for (const fn of ["function tank(", "function fieldGun(", "function aaGun(", "function jetGeo(", "function bomberGeo(", "function wreckJet(", "function boatFleet(", "function tankColumn(", "function mortar(", "function hmg(", "function heliGeo(", "function blast(", "function gun(", "function tankColumnTour(", 'h.follow === "doan-xe-tang"', "buildMilitary(L);", "updateMilitary(dt, time);"]) {
+    assert.ok(js.includes(fn), `web/khong-gian-3d.js thiếu ${fn}`);
+  }
+  for (const id of ["xe-tang", "tran-dia-phao", "may-bay", "vuot-song"]) {
+    const h = d.hotspots.find((x) => x.id === id);
+    assert.ok(h, `thiếu thẻ ${id}`);
+    assert.deepEqual(h.eras, ["1972"], id);
+    assert.match(h.text, /minh họa/, `${id}: lời phải nói rõ mô hình là minh họa`);
+  }
+  // bấm thẻ "Xe tăng" thì ống kính bay theo đoàn ba xe đang chạy (tankColumnTour)
+  assert.equal(d.hotspots.find((h) => h.id === "xe-tang").follow, "doan-xe-tang");
+});
+
+test("Thành cổ năm 1972 có tuyến giữ thành, hướng phản kích, đường tiếp viện; thẻ ghi nguồn riêng và nói rõ là minh họa", () => {
+  const js = read("web/khong-gian-3d.js"), d = json(`${SPACE_DIR}/thanh-co.json`);
+  for (const s of ["function buildFront(", "buildFront(L);", "h.source || DATA.source"]) assert.ok(js.includes(s), `web/khong-gian-3d.js thiếu ${s}`);
+  for (const id of ["tuyen-giu-thanh", "huong-phan-kich"]) {
+    const h = d.hotspots.find((x) => x.id === id);
+    assert.ok(h, `thiếu thẻ ${id}`);
+    assert.deepEqual(h.eras, ["1972"], id);
+    assert.ok(h.source, `${id}: lời lấy ngoài tài liệu chung thì phải ghi nguồn riêng`);
+    assert.match(h.text, /minh họa/, `${id}: lời phải nói rõ mô hình là minh họa`);
+  }
+});

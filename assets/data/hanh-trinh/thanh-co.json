@@ -10,6 +10,12 @@
     "alt": "Thành cổ Quảng Trị nhìn từ trên cao, hình vuông, hào nước và những lối đi cắt qua thảm cây xanh",
     "caption": "Mặt bằng thành hôm nay"
   },
+  "space3d": {
+    "title": "Bay quanh mô hình 3D của Thành cổ",
+    "text": "Xem tòa thành thời Nguyễn, mùa hè đỏ lửa năm 1972 và đêm hoa đăng hôm nay. Có phim thuyết minh, thẻ tư liệu ở từng địa điểm và nhập vai chú bộ đội đi trong thành.",
+    "image": "assets/images/khong-gian/thanh-co-3d.webp",
+    "alt": "Mô hình 3D minh họa Thành cổ Quảng Trị hôm nay: tường thành, bốn pháo đài góc, hào nước và sông Thạch Hãn"
+  },
   "stats": [
     { "value": "81", "label": "Ngày đêm" },
     { "value": ">328.000 tấn", "label": "Bom đạn" },

@@ -20,6 +20,7 @@ index.html                 Nội dung trang triển lãm (chỉ HTML, khoảng 6
 di-tich.html               Hành trình khám phá lịch sử của từng di tích
 nha-su-hoc-tre.html        Dấu ấn lịch sử, Huy hiệu, Bảng vàng, chứng nhận
 ma-qr.html                 In mã QR đặt tại di tích
+khong-gian-3d.html         Không gian 3D của di tích, hiện có Thành cổ Quảng Trị (xem mục Không gian 3D)
 robots.txt, sitemap.xml    Cho máy tìm kiếm: được đọc trang nào, danh sách trang cần tìm (xem mục Tìm trên Google)
 opensearch.xml             Tìm di tích ngay trên thanh địa chỉ của trình duyệt (mở ô Tra cứu với ?q=)
 favicon.ico, favicon.svg   Biểu tượng trang; apple-touch-icon.png cho iPhone, iPad
@@ -31,11 +32,13 @@ assets/images/chia-se/     Ảnh chia sẻ 1200 × 630 (Facebook, Zalo, Google) 
 assets/data/               quang-tri.geojson: ranh giới tỉnh đã rút gọn (khoảng 12 KB)
   truong-thpt.json         Các trường có cấp THPT trong tỉnh, gợi ý cho ô Trường (xem mục Bảng vàng)
 assets/data/hanh-trinh/    Nội dung Hành trình khám phá lịch sử: index.json (danh mục, tuyến) và mỗi di tích một file
-assets/vendor/             Leaflet 1.9.4 và Leaflet.markercluster 1.5.3 (tự lưu, không gọi CDN)
+assets/data/khong-gian/    Không gian 3D: góc máy của phim, tên địa điểm và thẻ tư liệu, mỗi di tích một file
+assets/vendor/             Leaflet 1.9.4 và Leaflet.markercluster 1.5.3 (tự lưu, không gọi CDN); three.js 0.188.0 cho không gian 3D
 web/                       Chatbot, trang kiểm tra, trang giáo viên
   journey-store.js         Tiến trình trên máy người dùng, cách tính điểm, sao, dấu ấn, huy hiệu
   journey.js, journey.css  Bốn chặng của một di tích và giao diện chung của các trang hành trình
   journey-home.js          Phần hành trình và tuyến khám phá trên trang triển lãm
+  khong-gian-3d.js, .css   Không gian 3D: dựng mô hình bằng mã, phim có thuyết minh, thẻ tư liệu, nhập vai chú bộ đội
   nha-su-hoc-tre.js        Trang Nhà sử học trẻ Quảng Trị
   chon-truong.js           Ô Trường có danh sách các trường THPT trong tỉnh để chọn, vẫn gõ tay được
   ma-qr.js                 Tạo mã QR ngay trên trang
@@ -135,6 +138,18 @@ Sửa file `assets/data/hanh-trinh/<mã di tích>.json` rồi tải lại trang 
     "now": { "image": "assets/images/thanh-co-2026.webp", "alt": "Mô tả ảnh nay", "source": "Người chụp, ngày chụp" }
   }
   ```
+
+### Không gian 3D
+
+Mở ở `khong-gian-3d.html?id=thanh-co`, lối vào là nút "Không gian 3D" và thẻ ở chặng 01 của trang hành trình Thành cổ.
+
+- **Mô hình dựng hoàn toàn bằng mã** trong `web/khong-gian-3d.js` (three.js), không dùng tệp mô hình, ảnh hay lời dẫn của trang khác: tường thành mỗi cạnh 540 m (chu vi 2.160 m), bốn pháo đài góc, bốn cổng, hào nước, sông Thạch Hãn, phố phường, cây cối. Có ba thời kỳ (Thời Nguyễn, 1972, Hôm nay) và ban đêm. Hôm nay dựng theo ảnh chụp thực tế (sửa trong `MEM`, `buildMemorial`, `buildAxis`): Đài tưởng niệm giữa thành (gò tròn có hầm vòm, hai cầu thang, sân thượng, đình mái vàng, tháp đồng nụ sen đỏ), trục lát đá từ Cổng Tiền có bồn cây, bồn hoa, hàng tùng, đèn, nhà mái ngói đỏ cạnh sân cổng, tường gạch thấp trên lũy cỏ, hào phủ rêu; vị trí hầm phụ, chiều cao tháp, chỗ đặt nhà là ước theo ảnh. Năm 1972 là vùng khói lửa không ngớt: xác xe tăng cháy, từng đoàn xe tăng chạy vòng quanh thành quay tháp pháo bắn vào trong, ụ pháo mặt đất, súng cối, súng máy phòng không thay nhau nhả đạn, pháo cao xạ quay theo máy bay và bắn lên, từng tốp máy bay phản lực bổ nhào ném bom, trực thăng bắn rốc két, chừng một hai phút một tốp máy bay ném bom lớn rải thảm (ngoài phim), xác máy bay rơi ngoài hào, thuyền chở bộ đội qua lại sông Thạch Hãn; hôm nay có ghe neo ven sông. Đó là hình dáng chung để gợi cảnh, không theo kiểu xe pháo hay vị trí có thật (sửa trong mục `MIL`, số xe, số máy bay theo máy mạnh yếu trong `WAR` của `web/khong-gian-3d.js`). Bấm thẻ Xe tăng (tên trên bản đồ hay nút ở thanh Đi tới) thì ống kính bay tới đường vòng trước Cổng Tiền: hai xe tăng đi trước đang chạy, xe thứ ba nổ máy chạy theo giữ khoảng cách chừng 20 m, ống kính đi theo đoàn xe (vẫn kéo xoay, lăn chuột được) tới khi đóng thẻ hay chọn chỗ khác (`tankColumnTour`, chỗ bắt đầu là `MIL.column`). Năm 1972 còn có lớp "Tuyến giữ thành, hướng phản kích" (`FRONT`, `buildFront`): chiến hào chữ chi có bao cát ở ba phía đất liền ngoài hào, ba mũi tên xanh chỉ hướng quân Mỹ – Sài Gòn phản kích từ phía đất liền đối diện sông, vệt đỏ là đường tiếp viện qua sông Thạch Hãn vào Cổng Hữu; chừa đường xe tăng chạy và ụ pháo. Hai thẻ "Tuyến giữ thành", "Hướng phản kích" lấy tư liệu ngoài tài liệu chung nên ghi nguồn riêng (`source`, hiện ở cuối thẻ): Báo Quân khu 4, bài "81 ngày đêm bảo vệ Thành cổ Quảng Trị: Khúc tráng ca bất tử" (baoquankhu4.com.vn) và VietnamPlus, bài "Thạch Hãn - dòng sông linh thiêng đầy máu và hoa trong mùa Hè đỏ lửa" (vietnamplus.vn). Hướng mũi tên, vị trí chiến hào chỉ để hình dung chung. Màn mở đầu ghi rõ đây là mô hình minh họa: hình khối, kích thước chỉ gần đúng; cảnh 1972 không dựng lại đúng vị trí hố bom, xe pháo hay trận đánh. Không lấy mô hình, ảnh, lời dẫn hay mã của trang khác khi chưa được phép bằng văn bản.
+- **Phim có thuyết minh** (khoảng hai phút): mỗi cảnh câu chuyện của chặng 01 là một chương, dùng lại đúng bài MP3 của chặng 01. Lời phải khớp từng chữ, `npm test` báo nếu lệch. Không có MP3 thì máy đọc bằng giọng tiếng Việt của trình duyệt, không có giọng thì chạy chữ. Xem hết một chương (bỏ qua khi đã xem hơn 60% cũng tính) thì ghi nhận như ở trang hành trình và nhặt manh mối nằm ở cảnh đó.
+- **Đọc từng địa điểm:** bấm tên một địa điểm (hoặc thêm nút "Nghe đọc" trên thẻ) thì trang đọc lời của địa điểm đó bằng MP3 tạo sẵn từ Vbee, lưu ở `assets/audio/khong-gian/<mã>/` kèm danh sách `assets/audio/khong-gian/<mã>.json`. Lời đọc là `say` của địa điểm (và `says.<thời kỳ>` khi địa điểm có lời riêng cho thời kỳ), viết số thành chữ như ở chặng 01. Sửa `say`/`says` hay `text`/`texts` thì chạy `node scripts/tao-thuyet-minh.js --khong-gian` (cần `VBEE_APP_ID`, `VBEE_TOKEN` trong `.env`; chỉ tạo lại mục đã đổi), nếu không `npm test` báo và trang tạm không đọc địa điểm đó.
+- **Tự khám phá:** kéo để xoay, lăn chuột hoặc chụm hai ngón để lại gần, bấm tên địa điểm để đọc thẻ tư liệu, thanh "Đi tới" để bay tới từng nơi. Nút "Nhập vai": bạn là chú bộ đội đi trong thành, W A S D hoặc mũi tên để đi, Shift chạy nhanh, Space nhảy, C ngồi, Z nằm (điện thoại có cần điều khiển và nút nhảy, ngồi, nằm); hôm nay leo được cầu thang lên sân thượng Đài tưởng niệm, vào tới cửa hầm chính, không đi xuyên gò cỏ, bồn cây. Âm thanh nền, tiếng nổ và nhạc phim tổng hợp ngay trong trình duyệt, không tải tệp.
+- **Sửa nội dung:** `assets/data/khong-gian/<mã>.json`. Tọa độ tính bằng mét, gốc ở giữa thành, Cổng Tiền ở phía +z. `chapters`: cảnh (`scene`), thời kỳ (`era`), lúc (`time`: `ngay`, `chieu`, `dem`), hiệu ứng (`fx`: `phao`, `b52`, `phao-sang`, `hoa-dang`), đường bay (`path`, mỗi điểm là [x, y, z, nhìn x, nhìn y, nhìn z]). `hotspots`: tên, tọa độ, góc máy, lời tư liệu (`text`, hoặc `texts` theo từng thời kỳ), `eras` nếu chỉ hiện ở vài thời kỳ. Lời tư liệu phải lấy từ tài liệu gốc. Thẻ ở trang hành trình đọc mục `space3d` trong `assets/data/hanh-trinh/<mã>.json`. Muốn tìm góc máy thì mở trang, gõ `KG.view("<mã địa điểm>")` hoặc `KG.look([x, y, z], [x, y, z])` trong Console.
+- **Thư viện:** three.js 0.188.0 (giấy phép MIT, `assets/vendor/three-0.188.0/LICENSE`), nạp qua importmap trong `khong-gian-3d.html`. Nâng phiên bản thì chép vào thư mục mới mang số phiên bản rồi sửa importmap: đường dẫn mới nên trình duyệt không dùng nhầm bản cũ trong bộ nhớ đệm.
+- **Máy yếu:** điện thoại và máy ít bộ nhớ dùng bản nhẹ (ít nhà, cây, đèn hơn); máy chậm thì trang tự giảm độ phân giải. Trình duyệt không mở được đồ họa 3D (WebGL) hay quá cũ thì trang báo và chỉ về trang hành trình.
 
 ### Thêm một di tích
 
@@ -301,6 +316,7 @@ Ngoài ra: gom những ghim đè lên nhau bằng Leaflet.markercluster (khớp 
 `npm test` kiểm tra:
 
 - Hành trình khám phá lịch sử: dữ liệu bảy di tích đủ phần và đúng dạng, ảnh có thật, manh mối và tuyến trỏ đúng chỗ;
+- không gian 3D: mỗi cảnh câu chuyện một chương phim, góc máy và tên địa điểm đúng dạng, thuyết minh khớp MP3 của chặng 01, three.js đủ tệp kèm giấy phép, máy chủ gắn mã phiên bản, cảnh 1972 có xe tăng chạy, pháo, súng cối, súng máy, máy bay, trực thăng, thuyền kèm thẻ tư liệu ghi rõ minh họa;
 - điểm, sao, dấu ấn, huy hiệu tính đúng; Bảng vàng nhận họ tên, lớp, trường, tự gửi điểm khi điểm tăng, gom đúng lớp và trường, giữ mức cao nhất, thầy cô ẩn và gỡ được, học sinh tự gỡ được (phần máy chủ chạy trên cơ sở dữ liệu tạm, không có PostgreSQL thì bỏ qua);
 - ghi tên lúc mất mạng hay máy chủ bận: máy nhớ, tự gửi lại giãn dần, có mạng là gửi, dữ liệu sai thì thôi; một địa chỉ mạng tạo quá 300 tên mới / 10 phút (đổi bằng `BOARD_NEW_NAMES_PER_10_MIN`) bị chặn, tự ghi `CF-Connecting-IP` giả không lách được;
 - chứng nhận chia sẻ: mỗi học sinh, mỗi chứng nhận một trang (bấm lại, khác ngày, khác huy hiệu, bấm nhiều lần cùng lúc), liên kết cũ chuyển sang trang mới, không hạ được chứng nhận của bạn khác, gom dữ liệu từ bản trước; liên kết https sau Cloudflare; nén ảnh không chặn máy chủ;

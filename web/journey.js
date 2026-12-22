@@ -127,6 +127,7 @@
           <div class="jr-actions">
             <a class="jr-btn jr-btn-solid" href="#kham-pha">Bắt đầu hành trình khám phá <span aria-hidden="true">↓</span></a>
             <button type="button" class="jr-btn jr-btn-ghost" data-listen>▶ ${storyVideo ? "Xem video" : "Nghe thuyết minh"}</button>
+            ${data.space3d ? `<a class="jr-btn jr-btn-ghost" href="khong-gian-3d.html?id=${esc(id)}">Không gian 3D</a>` : ""}
             <a class="jr-btn jr-btn-ghost" href="${esc(testUrl)}">Làm bài kiểm tra</a>
             <a class="jr-btn jr-btn-ghost" href="./?bay=${esc(id)}#ban-do">Xem trên bản đồ</a>
           </div>
@@ -159,6 +160,7 @@
             </div>
           </aside>
         </div>
+        ${space3dHtml()}
         ${compareHtml()}
       </div></section>
 
@@ -222,6 +224,21 @@
         <p>Nguồn nội dung: <em>${esc(data.source)}</em>, theo bài “${esc(data.name)}” trong triển lãm Đất lửa Quảng Trị. Ảnh là tư liệu đi kèm tài liệu; cảnh không có ảnh được dựng bằng chữ.</p>
         <p>Câu hỏi trò chơi do nhóm biên soạn từ tài liệu, để ôn luyện. Tiến trình, điểm và dấu ấn lưu trên trình duyệt của máy này. Nếu bạn đã ghi tên lên Bảng vàng, điểm, huy hiệu và số dấu ấn tự cập nhật lên bảng.</p>
       </div></footer>`;
+
+    // Không gian 3D: chỉ di tích có "space3d" trong dữ liệu (kèm assets/data/khong-gian/<mã>.json) mới có thẻ này.
+    function space3dHtml() {
+      const s = data.space3d;
+      if (!s) return "";
+      return `<a class="jr-space3d" href="khong-gian-3d.html?id=${esc(id)}">
+        ${s.image ? `<img src="${esc(s.image)}" alt="${esc(s.alt)}" width="960" height="600" loading="lazy" decoding="async">` : ""}
+        <span class="jr-space3d-txt">
+          <span class="jr-no">Không gian 3D</span>
+          <strong>${esc(s.title)}</strong>
+          <span>${esc(s.text)}</span>
+          <span class="jr-space3d-go">Vào không gian 3D <span aria-hidden="true">→</span></span>
+        </span>
+      </a>`;
+    }
 
     // "Ngày ấy – Bây giờ": chỉ hiện khi dữ liệu có đủ cặp ảnh compare.then và compare.now.
     function compareHtml() {

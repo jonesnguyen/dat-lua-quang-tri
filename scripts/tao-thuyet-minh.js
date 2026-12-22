@@ -6,6 +6,8 @@
 //   node scripts/tao-thuyet-minh.js vinh-moc       chỉ một di tích (nghe thử trước khi làm cả 7)
 //   node scripts/tao-thuyet-minh.js                tạo MP3 cho các cảnh chưa có hoặc đã đổi lời
 //   node scripts/tao-thuyet-minh.js --lam-lai      tạo lại toàn bộ (ví dụ sau khi đổi giọng)
+//   node scripts/tao-thuyet-minh.js --khong-gian   MP3 đọc từng địa điểm trong Không gian 3D (assets/data/khong-gian/<mã>.json,
+//                                                  lời đọc là "say"/"says" của địa điểm) -> assets/audio/khong-gian/<mã>/<khóa>.mp3
 //   node scripts/tao-thuyet-minh.js --tu-file      không gọi API: nhận các MP3 Mai tự tải về và đặt đúng tên
 //                                                  assets/audio/thuyet-minh/<di-tich>/<số cảnh>.mp3
 //
@@ -19,11 +21,13 @@
 // kèm đúng lời đã đọc. Không sửa file dữ liệu di tích. Sửa lời một cảnh thì trang tự quay về giọng trình duyệt
 // cho cảnh đó (vì lời không còn khớp) cho đến khi chạy lại lệnh này; lệnh chỉ tạo lại những cảnh đã đổi.
 import { createHash } from "node:crypto";
-import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_DIR = path.join(ROOT, "assets/data/hanh-trinh");
+const SPACE_DIR = path.join(ROOT, "assets/data/khong-gian");
 const AUDIO_DIR = "assets/audio/thuyet-minh";
 
 try { process.loadEnvFile(path.join(ROOT, ".env")); } catch { /* chưa có .env thì dùng biến môi trường sẵn có */ }
@@ -33,6 +37,7 @@ const countOnly = args.includes("--dem");
 const redo = args.includes("--lam-lai");
 const fromFiles = args.includes("--tu-file");
 const listVoices = args.includes("--giong");
+const spaces = args.includes("--khong-gian");
 const only = args.filter((a) => !a.startsWith("--"));
 const env = process.env;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -136,7 +141,50 @@ const provider = providerName === "vbee" ? vbee : fpt;
 const fingerprint = (text, tag) => createHash("sha1").update(`${tag}|${text}`).digest("hex").slice(0, 12);
 const exists = (p) => stat(p).then((s) => s.isFile() && s.size > 0, () => false);
 
+// Không gian 3D: mỗi địa điểm (và mỗi lời riêng của từng thời kỳ) một MP3, khóa "<mã địa điểm>" hoặc "<mã địa điểm>@<thời kỳ>".
+export const hotspotLines = (h) => {
+  const out = [];
+  const base = String(h.say || h.text || "").trim();
+  if (base) out.push([h.id, base]);
+  for (const [era, text] of Object.entries(h.texts || {})) out.push([`${h.id}@${era}`, String(h.says?.[era] || text).trim()]);
+  return out;
+};
+async function mainSpaces() {
+  if (provider.missing()) throw new Error(`Thiếu ${provider.missing()} trong file .env.`);
+  const tag = `${provider.name}|${provider.voice}|${provider.speed}`;
+  console.log(`Dịch vụ: ${provider.name}, giọng: ${provider.voice}, tốc độ: ${provider.speed}`);
+  const dir = "assets/audio/khong-gian";
+  let made = 0, kept = 0, total = 0;
+  for (const file of (await readdir(SPACE_DIR)).filter((n) => n.endsWith(".json"))) {
+    const id = file.replace(/\.json$/, "");
+    if (only.length && !only.includes(id)) continue;
+    const data = JSON.parse(await readFile(path.join(SPACE_DIR, file), "utf8"));
+    const manifestFile = path.join(ROOT, dir, `${id}.json`);
+    const manifest = JSON.parse(await readFile(manifestFile, "utf8").catch(() => "{}"));
+    const keep = {};
+    for (const h of data.hotspots || []) for (const [key, text] of hotspotLines(h)) {
+      total += text.length;
+      const rel = `${dir}/${id}/${key.replace("@", "-")}.mp3`;
+      const fp = fingerprint(text, tag), old = manifest[key];
+      if (!redo && old?.text === text && old?.fp === fp && (await exists(path.join(ROOT, rel)))) { keep[key] = old; kept++; continue; }
+      if (countOnly) continue;
+      process.stdout.write(`${id} / ${key} (${text.length} ký tự)… `);
+      const mp3 = await provider.synthesize(text);
+      await mkdir(path.join(ROOT, dir, id), { recursive: true });
+      await writeFile(path.join(ROOT, rel), mp3);
+      keep[key] = { audio: `${rel}?v=${fp}`, voice: `${provider.name} ${provider.voice}`, fp, text };
+      await mkdir(path.dirname(manifestFile), { recursive: true });
+      await writeFile(manifestFile, JSON.stringify({ ...manifest, ...keep }, null, 2) + "\n"); // lưu sau từng mục: lỗi giữa chừng thì lần sau làm tiếp
+      made++;
+      console.log(`xong, ${Math.round(mp3.length / 1024)} KB`);
+    }
+    if (!countOnly) await writeFile(manifestFile, JSON.stringify(keep, null, 2) + "\n");
+  }
+  console.log(countOnly ? `Tổng: ${total} ký tự (đã có ${kept} mục).` : `Đã tạo ${made} file, giữ nguyên ${kept} file. Tổng lời đọc: ${total} ký tự.`);
+}
+
 async function main() {
+  if (spaces) return mainSpaces();
   if (listVoices) {
     if (provider !== vbee) throw new Error("--giong dùng cho Vbee: đặt TTS_PROVIDER=vbee trong .env.");
     const miss = ["VBEE_APP_ID", "VBEE_TOKEN"].filter((k) => !env[k]);

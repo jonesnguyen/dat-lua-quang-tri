@@ -78,10 +78,11 @@ export function createApp() {
   // Các trang HTML: máy chủ gắn mã phiên bản vào CSS/JS (server/pages.js), cập nhật xong là trình duyệt tải bản mới,
   // không phải tự đổi ?v= trong HTML.
   app.get("/", sendPage("index.html"));
-  // Hành trình khám phá lịch sử, Nhà sử học trẻ, in mã QR: trang tĩnh nằm cạnh index.html để chạy được cả trên GitHub Pages.
+  // Hành trình khám phá lịch sử, Nhà sử học trẻ, in mã QR, không gian 3D của di tích (khong-gian-3d.html?id=<mã>):
+  // trang tĩnh nằm cạnh index.html để chạy được cả trên GitHub Pages.
   // Trang một di tích (di-tich.html?id=<mã>): máy chủ ghi sẵn tiêu đề, mô tả, ảnh chia sẻ của di tích đó cho Google, Facebook.
   const seo = { "di-tich": journeyPage };
-  for (const page of ["di-tich", "nha-su-hoc-tre", "ma-qr"]) {
+  for (const page of ["di-tich", "nha-su-hoc-tre", "ma-qr", "khong-gian-3d"]) {
     app.get([`/${page}`, `/${page}.html`], sendPage(`${page}.html`, ROOT, seo[page]));
   }
   // Trang chứng nhận chia sẻ lên Facebook (có ảnh, tiêu đề mang họ tên học sinh)

@@ -1,0 +1,122 @@
+{
+  "cong-tien": {
+    "audio": "assets/audio/khong-gian/thanh-co/cong-tien.mp3?v=72717d7a5ae7",
+    "voice": "Vbee c_quangbinh_female_lethuyquangbinh_news_vc",
+    "fp": "72717d7a5ae7",
+    "text": "Cổng Tiền. Cổng phía trước, một trong bốn cổng Tiền, Hậu, Tả, Hữu. Năm một nghìn tám trăm ba mươi bảy, dưới triều Minh Mạng, thành được xây lại bằng gạch nung, tường chu vi hai nghìn một trăm sáu mươi mét, cao hơn bốn mét."
+  },
+  "cong-hau": {
+    "audio": "assets/audio/khong-gian/thanh-co/cong-hau.mp3?v=633af6f1286e",
+    "voice": "Vbee c_quangbinh_female_lethuyquangbinh_news_vc",
+    "fp": "633af6f1286e",
+    "text": "Cổng Hậu. Cổng phía sau, nằm đối diện Cổng Tiền trên trục chính giữa thành. Bốn cổng cùng hào nước là lối ra vào duy nhất của tòa thành."
+  },
+  "cong-ta": {
+    "audio": "assets/audio/khong-gian/thanh-co/cong-ta.mp3?v=1c544ad83261",
+    "voice": "Vbee c_quangbinh_female_lethuyquangbinh_news_vc",
+    "fp": "1c544ad83261",
+    "text": "Cổng Tả. Tả nghĩa là bên trái, tính theo hướng nhìn từ trong thành ra Cổng Tiền."
+  },
+  "cong-huu": {
+    "audio": "assets/audio/khong-gian/thanh-co/cong-huu.mp3?v=092d1be050a7",
+    "voice": "Vbee c_quangbinh_female_lethuyquangbinh_news_vc",
+    "fp": "092d1be050a7",
+    "text": "Cổng Hữu. Hữu nghĩa là bên phải, tính theo hướng nhìn từ trong thành ra Cổng Tiền. Phía này nhìn về sông Thạch Hãn."
+  },
+  "phao-dai": {
+    "audio": "assets/audio/khong-gian/thanh-co/phao-dai.mp3?v=f4a25c08ea67",
+    "voice": "Vbee c_quangbinh_female_lethuyquangbinh_news_vc",
+    "fp": "f4a25c08ea67",
+    "text": "Kiến trúc Vô-băng và nhà Nguyễn. Năm một nghìn tám trăm ba mươi bảy, thành xây lại bằng gạch nung theo lối phòng thủ Vô-băng châu Âu kết hợp thành trì truyền thống nhà Nguyễn. Trong mô hình, bốn góc thành nhô ra thành pháo đài, nét đặc trưng của lối phòng thủ Vô-băng."
+  },
+  "tuong-thanh@1972": {
+    "audio": "assets/audio/khong-gian/thanh-co/tuong-thanh-1972.mp3?v=d518dc21517a",
+    "voice": "Vbee c_quangbinh_female_lethuyquangbinh_news_vc",
+    "fp": "d518dc21517a",
+    "text": "Tường thành. Trên vùng đất chưa đầy ba ki-lô-mét vuông, hơn ba trăm hai mươi tám nghìn tấn bom đạn trút xuống trong tám mươi mốt ngày đêm. Mô hình dựng tường thành vỡ thành từng đoạn để gợi sức tàn phá ấy."
+  },
+  "tuong-thanh@nguyen": {
+    "audio": "assets/audio/khong-gian/thanh-co/tuong-thanh-nguyen.mp3?v=2ea78f8931fc",
+    "voice": "Vbee c_quangbinh_female_lethuyquangbinh_news_vc",
+    "fp": "2ea78f8931fc",
+    "text": "Tường thành. Tường gạch nung xây năm một nghìn tám trăm ba mươi bảy, chu vi hai nghìn một trăm sáu mươi mét, cao hơn bốn mét. Trong mô hình, mặt trong tường có dốc đất để lên mặt thành."
+  },
+  "tuong-thanh@nay": {
+    "audio": "assets/audio/khong-gian/thanh-co/tuong-thanh-nay.mp3?v=64c28f88568f",
+    "voice": "Vbee c_quangbinh_female_lethuyquangbinh_news_vc",
+    "fp": "64c28f88568f",
+    "text": "Tường thành. Mô hình hôm nay dựng những đoạn tường thấp dọc hào nước để gợi lại dấu vết tòa thành gạch năm một nghìn tám trăm ba mươi bảy."
+  },
+  "hao-nuoc": {
+    "audio": "assets/audio/khong-gian/thanh-co/hao-nuoc.mp3?v=decad62b7cd9",
+    "voice": "Vbee c_quangbinh_female_lethuyquangbinh_news_vc",
+    "fp": "decad62b7cd9",
+    "text": "Hào nước bao quanh tường thành. Cùng tường gạch và bốn cổng, hào tạo thành vòng phòng thủ của tòa thành."
+  },
+  "trung-tam": {
+    "audio": "assets/audio/khong-gian/thanh-co/trung-tam.mp3?v=be8786810abe",
+    "voice": "Vbee c_quangbinh_female_lethuyquangbinh_news_vc",
+    "fp": "be8786810abe",
+    "text": "Trung tâm tỉnh lỵ. Năm một nghìn tám trăm linh chín, Gia Long thứ tám, thành được đắp bằng đất làm trung tâm hành chính, chính trị và quân sự của tỉnh Quảng Trị. Các dinh thự trong mô hình chỉ là minh họa."
+  },
+  "toa-do-lua": {
+    "audio": "assets/audio/khong-gian/thanh-co/toa-do-lua.mp3?v=466311e91730",
+    "voice": "Vbee c_quangbinh_female_lethuyquangbinh_news_vc",
+    "fp": "466311e91730",
+    "text": "Tọa độ lửa. Từ ngày hai mươi tám tháng sáu đến ngày mười sáu tháng chín năm một nghìn chín trăm bảy mươi hai, vùng đất chưa đầy ba ki-lô-mét vuông hứng hơn ba trăm hai mươi tám nghìn tấn bom đạn, tương đương sức nổ của bảy quả bom nguyên tử Hi-rô-si-ma. Hố bom, khói lửa trong mô hình là minh họa."
+  },
+  "dai-tuong-niem": {
+    "audio": "assets/audio/khong-gian/thanh-co/dai-tuong-niem.mp3?v=e749dffb98ec",
+    "voice": "Vbee c_quangbinh_female_lethuyquangbinh_news_vc",
+    "fp": "e749dffb98ec",
+    "text": "Đài tưởng niệm trung tâm. Thiết kế theo triết lý âm dương bát quái, là ngôi mộ chung linh thiêng của hàng nghìn liệt sĩ. Hình khối trong mô hình chỉ là minh họa."
+  },
+  "song-thach-han": {
+    "audio": "assets/audio/khong-gian/thanh-co/song-thach-han.mp3?v=00d99dab3dba",
+    "voice": "Vbee c_quangbinh_female_lethuyquangbinh_news_vc",
+    "fp": "00d99dab3dba",
+    "text": "Sông Thạch Hãn. Thành cổ nằm ở trung tâm phường Quảng Trị, bên bờ sông Thạch Hãn."
+  },
+  "song-thach-han@nay": {
+    "audio": "assets/audio/khong-gian/thanh-co/song-thach-han-nay.mp3?v=ec62dd0bf210",
+    "voice": "Vbee c_quangbinh_female_lethuyquangbinh_news_vc",
+    "fp": "ec62dd0bf210",
+    "text": "Sông Thạch Hãn. Hằng năm vào dịp hai mươi bảy tháng bảy, hàng vạn người về Thành cổ dâng hương, thắp nến tri ân và thả hoa đăng trên sông Thạch Hãn. Bật chế độ ban đêm để xem hoa đăng."
+  },
+  "xe-tang": {
+    "audio": "assets/audio/khong-gian/thanh-co/xe-tang.mp3?v=a327d9b66195",
+    "voice": "Vbee c_quangbinh_female_lethuyquangbinh_news_vc",
+    "fp": "a327d9b66195",
+    "text": "Xe tăng. Mô hình đặt những chiếc xe tăng cháy, đứt xích giữa hố bom, và từng đoàn xe tăng chạy vòng quanh thành, quay tháp pháo bắn vào bên trong, để gợi cảnh chiến trường quanh Thành cổ mùa hè năm một nghìn chín trăm bảy mươi hai. Kiểu xe, số lượng, đường chạy và vị trí chỉ là minh họa, không theo tư liệu về một chiếc xe hay trận đánh cụ thể."
+  },
+  "tran-dia-phao": {
+    "audio": "assets/audio/khong-gian/thanh-co/tran-dia-phao.mp3?v=f5e67bf0c032",
+    "voice": "Vbee c_quangbinh_female_lethuyquangbinh_news_vc",
+    "fp": "f5e67bf0c032",
+    "text": "Trận địa pháo. Mô hình dựng sáu ụ pháo mặt đất, sáu ụ pháo cao xạ nòng đôi, sáu khẩu súng cối và mười ụ súng máy phòng không đắp bao cát trong thành; pháo cao xạ quay theo máy bay, các khẩu thay nhau bắn không ngớt. Kiểu pháo, số lượng và vị trí chỉ là minh họa, không theo một trận địa có thật."
+  },
+  "may-bay": {
+    "audio": "assets/audio/khong-gian/thanh-co/may-bay.mp3?v=c2a2bae1a577",
+    "voice": "Vbee c_quangbinh_female_lethuyquangbinh_news_vc",
+    "fp": "c2a2bae1a577",
+    "text": "Máy bay trên bầu trời Thành cổ. Trên bầu trời mô hình, từng tốp máy bay phản lực bổ nhào ném bom, bắn rốc-két xuống thành, trực thăng lượn quanh bắn rốc-két, chừng một hai phút lại có một tốp máy bay ném bom lớn bay qua rải thảm; ngoài hào nước phía tây có một xác máy bay rơi. Đây là cảnh minh họa cho tám mươi mốt ngày đêm Thành cổ hứng hơn ba trăm hai mươi tám nghìn tấn bom đạn, từ ngày hai mươi tám tháng sáu đến ngày mười sáu tháng chín năm một nghìn chín trăm bảy mươi hai; kiểu dáng, số lượng và vị trí máy bay không theo tư liệu cụ thể."
+  },
+  "vuot-song": {
+    "audio": "assets/audio/khong-gian/thanh-co/vuot-song.mp3?v=0a3da5781e7d",
+    "voice": "Vbee c_quangbinh_female_lethuyquangbinh_news_vc",
+    "fp": "0a3da5781e7d",
+    "text": "Vượt sông Thạch Hãn. Mô hình có những con thuyền chở bộ đội qua lại sông Thạch Hãn, phía Cổng Hữu nhìn ra sông. Đây là cảnh minh họa: số thuyền, đường đi và thời điểm không theo tư liệu cụ thể."
+  },
+  "tuyen-giu-thanh": {
+    "audio": "assets/audio/khong-gian/thanh-co/tuyen-giu-thanh.mp3?v=e51c6462518e",
+    "voice": "Vbee c_quangbinh_female_lethuyquangbinh_news_vc",
+    "fp": "e51c6462518e",
+    "text": "Tuyến giữ thành. Từ ngày hai mươi tám tháng sáu năm một nghìn chín trăm bảy mươi hai, quân Giải phóng giữ thị xã và Thành cổ trước các đợt phản kích, có ngày tới năm đợt. Họ bám giữ các điểm quanh thị xã như Long Quang, nhà thờ Trí Bưu, ngã ba Long Hưng, ngã ba Cầu Ga, bám trụ từng tấc đất, từng mảng tường thành. Sau lưng họ là sông Thạch Hãn, đường tiếp viện chính. Chiến hào, bao cát trong mô hình chỉ là minh họa, không đúng vị trí thật."
+  },
+  "huong-phan-kich": {
+    "audio": "assets/audio/khong-gian/thanh-co/huong-phan-kich.mp3?v=2ad8d5ab33a5",
+    "voice": "Vbee c_quangbinh_female_lethuyquangbinh_news_vc",
+    "fp": "2ad8d5ab33a5",
+    "text": "Hướng phản kích. Ngày hai mươi tám tháng sáu năm một nghìn chín trăm bảy mươi hai, quân đội Sài Gòn, có không quân và hải quân Mỹ yểm trợ, ồ ạt vượt sông Mỹ Chánh đánh lên, mở cuộc phản kích hòng tái chiếm thị xã Quảng Trị, mũi chính nhằm vào Thành cổ. Suốt tám mươi mốt ngày đêm, các đợt tiến công nối nhau dưới mưa bom, pháo. Ngày mười sáu tháng chín năm một nghìn chín trăm bảy mươi hai, quân Giải phóng chủ động rút toàn bộ sang bờ Bắc sông Thạch Hãn để bảo toàn lực lượng. Mũi tên xanh là minh họa hướng chung."
+  }
+}
