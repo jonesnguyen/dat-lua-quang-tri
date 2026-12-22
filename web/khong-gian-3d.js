@@ -2981,7 +2981,7 @@ function openInfo(h, fly = false) {
   $("#kg-info-body").innerHTML = `<span class="kg-era-tag">${esc(eraLabel)}</span><h3>${esc(h.title || h.label)}</h3><p>${esc(hsText(h))}</p>
     <p class="kg-src">Tư liệu: ${esc(h.source || DATA.source)}. Mô hình chỉ là minh họa.</p>
     <div class="kg-info-btns">${hasVoice ? '<button type="button" class="kg-btn kg-btn-gold kg-btn-sm" data-listen aria-pressed="false">🔊 Nghe đọc</button>' : ""}
-    <button type="button" class="kg-btn kg-btn-line kg-btn-sm" data-fly>Bay tới đây</button></div>`;
+    <button type="button" class="kg-btn kg-btn-line kg-btn-sm" data-fly>Đến vị trí này</button></div>`;
   const go = () => { if (!(h.follow === "doan-xe-tang" && tankColumnTour())) flyTo(h.camera, h.target || h.at); }; // thẻ "Xe tăng": bay theo đoàn xe đang chạy
   $("#kg-info-body [data-fly]").addEventListener("click", go);
   $("#kg-info-body [data-listen]")?.addEventListener("click", () => { if (hsPlaying) hsStop(); else { sound.start(); hsPlay(h); } });
