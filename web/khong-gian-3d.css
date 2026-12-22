@@ -65,7 +65,7 @@ body.is-walk #kg-canvas { cursor: crosshair; }
 .kg-back:hover { background: var(--red); }
 .kg-era-note { margin: .1rem 0 0; color: #ffcf9a; font-size: .74rem; font-weight: 600; }
 .kg-era-note:empty { display: none; }
-.kg-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .4rem; max-width: 56rem; }
+.kg-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .4rem; max-width: 62rem; } /* đủ chỗ cho cả chín nút trên một hàng ở màn rộng; màn hẹp thì xuống hai hàng */
 .kg-seg { display: inline-flex; border-radius: 999px; background: var(--card); border: 1px solid var(--edge); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .kg-seg .kg-chip { border: 0; background: transparent; backdrop-filter: none; }
 .kg-chip { min-height: 38px; padding: .35rem .8rem; border: 1px solid var(--edge); border-radius: 999px; background: var(--card); color: #fff; font-size: .82rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); white-space: nowrap; }

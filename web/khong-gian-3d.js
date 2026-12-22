@@ -1109,6 +1109,38 @@ function addDetail(mat, amount) {
   mat.customProgramCacheKey = () => `chi-tiet-${amount}`;
 }
 
+/** Mưa rơi xuống mặt nước (sông, hào): vòng gợn lan ra từ các giọt, vẽ thẳng trong shader nên không tốn đối tượng nào. */
+const RIP = { uRain: { value: 0 }, uTime: { value: 0 } };
+function addRipples(mat) {
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uRain = RIP.uRain; sh.uniforms.uTime = RIP.uTime;
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vRW;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvRW = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
+      uniform float uRain; uniform float uTime; varying vec3 vRW;
+      float rpH(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+      // Mỗi ô lưới (cạnh cell mét) có một giọt rơi, rơi lại ở chỗ khác sau mỗi chu kỳ; trả về độ dốc (d/dx, d/dz) của vòng gợn.
+      vec2 rpRing(vec2 xz, float cell, float speed) {
+        vec2 p = xz / cell, id = floor(p), f = fract(p) - 0.5;
+        float h0 = rpH(id), ph = uTime * speed * (0.75 + 0.5 * h0) + h0 * 9.0, cyc = floor(ph), t = ph - cyc;
+        float a = rpH(id + cyc * 3.17), b = rpH(id + cyc * 5.71 + 11.0), g = rpH(id - cyc * 2.3 + 31.0);
+        vec2 d = f - (vec2(a, b) - 0.5) * 0.34;
+        float r = length(d), k = r - t * 0.36, env = exp(-k * k / 0.0036) * (1.0 - t) * (1.0 - t);
+        return step(g, uRain * 0.85) * cos(k * 62.0) * env * 0.45 * d / max(r, 0.002);
+      }`)
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+      if (uRain > 0.0) {
+        float vd = length(vViewPosition);
+        // gần thì vòng nhỏ dày, xa thì vòng to thưa; quá xa thì tắt hẳn để mặt nước không lấp lánh nhiễu
+        vec2 rg = rpRing(vRW.xz, 0.7, 1.3) * (1.0 - smoothstep(14.0, 55.0, vd))
+                + rpRing(vRW.xz + 17.0, 2.2, 1.0) * smoothstep(5.0, 22.0, vd) * (1.0 - smoothstep(90.0, 240.0, vd))
+                + rpRing(vRW.xz + 41.0, 7.0, 0.8) * smoothstep(70.0, 170.0, vd) * (1.0 - smoothstep(420.0, 950.0, vd));
+        normal = normalize(normal + (viewMatrix * vec4(-rg.x, 0.0, -rg.y, 0.0)).xyz);
+      }`);
+  };
+  mat.customProgramCacheKey = () => "goi-mua";
+}
+
 function buildGround(L) {
   const seg = LOW ? 240 : 320;
   const make = (craters) => {
@@ -1186,11 +1218,13 @@ function buildWater() {
     b.quad(P(a0), P(b0), P(b1), P(a1), [0, 1, 0], U(a0), U(b0), U(b1), U(a1));
   }
   waterMat = new THREE.MeshStandardMaterial({ color: 0x4a675f, roughness: 0.2, metalness: 0, normalMap: TX.water, normalScale: new THREE.Vector2(0.3, 0.3) });
+  addRipples(waterMat);
   const water = new THREE.Mesh(b.geo(), waterMat);
   water.position.y = WATER_Y; water.receiveShadow = true; water.name = "nuoc";
   scene.add(water);
   // mặt hào: hôm nay phủ bèo, rêu xanh nhạt như ảnh chụp từ trên cao; thời Nguyễn và năm 1972 cùng màu nước sông
   moatMat = new THREE.MeshStandardMaterial({ color: 0x9fb585, map: TX.algae, roughness: 0.6, metalness: 0, normalMap: TX.water, normalScale: new THREE.Vector2(0.12, 0.12) });
+  addRipples(moatMat);
   for (const era of ["nguyen", "1972", "nay"]) {
     const m = new THREE.Mesh(moatGeo, era === "nay" ? moatMat : waterMat);
     m.position.y = WATER_Y; m.receiveShadow = true; m.name = "hao";
@@ -2622,15 +2656,16 @@ function updateMilitary(dt, time, all = false) {
 
 // ---------- Bầu trời, ánh sáng ngày, chiều, đêm ----------
 const skyMat = new THREE.ShaderMaterial({
-  uniforms: { top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, bottom: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunColor: { value: new THREE.Color() }, glow: { value: 1 }, fogCol: { value: new THREE.Color() }, fogMix: { value: 1 } },
+  uniforms: { top: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, bottom: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunColor: { value: new THREE.Color() }, glow: { value: 1 }, fogCol: { value: new THREE.Color() }, fogMix: { value: 1 }, flash: { value: 0 } },
   vertexShader: "varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }",
-  fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 bottom; uniform vec3 sunDir; uniform vec3 sunColor; uniform float glow; uniform vec3 fogCol; uniform float fogMix; varying vec3 vDir;
+  fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 bottom; uniform vec3 sunDir; uniform vec3 sunColor; uniform float glow; uniform vec3 fogCol; uniform float fogMix; uniform float flash; varying vec3 vDir;
     void main(){ vec3 d = normalize(vDir); float h = d.y;
       vec3 col = mix(horizon, top, pow(smoothstep(0.0, 1.0, max(h, 0.0)), 0.55));
       col = mix(col, bottom, smoothstep(0.0, -0.25, h));
       col = mix(col, fogCol, fogMix * (1.0 - smoothstep(-0.03, 0.16, h))); // chân trời cùng màu sương: vật ở xa tan vào trời
       float s = max(dot(d, normalize(sunDir)), 0.0);
       col += sunColor * (pow(s, 900.0) * 6.0 + pow(s, 10.0) * 0.28 * glow + pow(s, 3.0) * 0.08 * glow);
+      col += vec3(0.55, 0.64, 0.95) * flash * (0.3 + 0.7 * smoothstep(-0.05, 0.6, h)); // chớp sáng trên mây khi có sấm (chỉ lúc mưa)
       gl_FragColor = vec4(col, 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -2665,16 +2700,45 @@ function envFor(key) {
   if (envCache.has(key)) return envCache.get(key);
   pmrem ??= new THREE.PMREMGenerator(renderer);
   if (!envScene) { envScene = new THREE.Scene(); envScene.add(new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), skyMat)); }
+  const flash0 = skyMat.uniforms.flash.value;
   skyMat.uniforms.fogMix.value = 0; // ánh sáng phản chiếu lấy màu trời và đất thật, không lấy màu sương
+  skyMat.uniforms.flash.value = 0;
   const t = pmrem.fromScene(envScene, 0.04, 1, 500).texture;
   skyMat.uniforms.fogMix.value = 1;
+  skyMat.uniforms.flash.value = flash0;
   envCache.set(key, t);
   return t;
 }
+// Trời mưa: cùng bốn lúc trong ngày nhưng nắng tắt, trời xám, sương dày. Hệ số theo từng lúc để chiều vẫn tối hơn ngày, đêm vẫn tối nhất.
+const RAIN_LOOK = {
+  ngay: { sun: 0.3, hemi: 1.25, near: 0.35, far: 0.36, dark: 0.84, env: 0.8 },
+  khoi: { sun: 0.4, hemi: 1.35, near: 0.55, far: 0.55, dark: 0.88, env: 0.85 },
+  chieu: { sun: 0.4, hemi: 1.7, near: 0.65, far: 0.65, dark: 0.85, env: 1 },
+  dem: { sun: 1, hemi: 1.5, near: 0.7, far: 0.7, dark: 1.5, env: 1.1 },
+};
+/** Màu hex nhạt bớt sắc (t = mức xám đi) rồi tối đi (dark); tính trên màu tuyến tính nên pha trộn đúng. */
+function grayHex(hex, dark = 1, t = 0.8) {
+  const c = new THREE.Color(hex), l = c.r * 0.3 + c.g * 0.59 + c.b * 0.11;
+  return c.lerp(new THREE.Color(l * 0.96, l, l * 1.06), t).multiplyScalar(dark).getHex();
+}
+function rainyPreset(P, key) {
+  const R = RAIN_LOOK[key];
+  return {
+    ...P,
+    sun: grayHex(P.sun, 1, 0.75), sunI: P.sunI * R.sun,
+    sky: [grayHex(P.sky[0], R.dark * 0.95), grayHex(P.sky[1], R.dark), grayHex(P.sky[2], R.dark)],
+    hemi: [grayHex(P.hemi[0], 1, 0.6), grayHex(P.hemi[1], 1, 0.5), P.hemi[2] * R.hemi],
+    fog: [grayHex(P.fog[0], R.dark, 0.75), P.fog[1] * R.near, P.fog[2] * R.far],
+    glow: P.glow * 0.05, env: P.env * R.env,
+    water: grayHex(P.water, 0.8, 0.4), far: grayHex(P.far, 0.78, 0.4), hill: grayHex(P.hill, 0.9, 0.5),
+  };
+}
+/** Màu của vật ngoài bảng PRESETS (mặt hào, nền xa) khi trời mưa: xám và tối đi. */
+const wetHex = (hex) => (state.rain ? grayHex(hex, 0.78, 0.35) : hex);
 let preset = null;
 const sunDir = new THREE.Vector3();
 function applyPreset(key) {
-  const P = PRESETS[key];
+  const P = state.rain ? rainyPreset(PRESETS[key], key) : PRESETS[key];
   preset = { key, ...P };
   const el = THREE.MathUtils.degToRad(P.elev), az = THREE.MathUtils.degToRad(P.az);
   sunDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)).normalize();
@@ -2685,13 +2749,13 @@ function applyPreset(key) {
   hemi.color.setHex(P.hemi[0]); hemi.groundColor.setHex(P.hemi[1]); hemi.intensity = P.hemi[2];
   scene.fog = new THREE.Fog(P.fog[0], P.fog[1], P.fog[2]);
   renderer.toneMappingExposure = P.exp;
-  scene.environment = envFor(key);
+  scene.environment = envFor(state.rain ? `${key}-mua` : key); // ánh sáng phản chiếu lấy từ trời mưa xám, không phải trời xanh có nắng
   scene.environmentIntensity = P.env;
-  if (waterMat) waterMat.color.setHex(state.era === "1972" ? 0x3b4237 : P.water);
-  if (moatMat) moatMat.color.setHex(key === "dem" ? 0x1a2624 : key === "chieu" ? 0x4c4c3e : 0x9fb585); // mặt hào hôm nay
-  if (farMat) farMat.color.setHex(state.era === "1972" && key !== "dem" ? 0x5c4c3c : state.era === "nguyen" && key === "ngay" ? 0x7aa04a : P.far);
+  if (waterMat) waterMat.color.setHex(state.era === "1972" ? wetHex(0x3b4237) : P.water);
+  if (moatMat) moatMat.color.setHex(wetHex(key === "dem" ? 0x1a2624 : key === "chieu" ? 0x4c4c3e : 0x9fb585)); // mặt hào hôm nay
+  if (farMat) farMat.color.setHex(state.era === "1972" && key !== "dem" ? wetHex(0x5c4c3c) : state.era === "nguyen" && key === "ngay" ? wetHex(0x7aa04a) : P.far);
   if (hillMat) hillMat.color.setHex(P.hill);
-  stars.visible = key === "dem";
+  stars.visible = key === "dem" && !state.rain; // mưa thì mây che kín sao
   for (const m of pointMats) { m.uniforms.fogColor.value.copy(scene.fog.color); m.uniforms.fogNear.value = P.fog[1]; m.uniforms.fogFar.value = P.fog[2]; }
 }
 
@@ -2781,7 +2845,7 @@ function glowPoints(list, size, colorFn, parent, bias = 1.5, lift = 0) {
 
 // ---------- Âm thanh: tiếng nền, tiếng nổ, nhạc phim tổng hợp bằng Web Audio (không tải tệp) ----------
 const sound = (() => {
-  let ctx = null, master, music, amb, sfx, verb, noiseBuf, on = true, beds = [], timers = [], pads = null, war = 1;
+  let ctx = null, master, music, amb, sfx, verb, noiseBuf, on = true, beds = [], timers = [], pads = null, war = 1, raining = false, rainBus = null;
   const now = () => ctx.currentTime;
   function start() {
     if (ctx) { ctx.resume?.(); return; }
@@ -2802,6 +2866,7 @@ const sound = (() => {
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0); let last = 0;
     for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = w * 0.5 + last * 3; }
+    if (raining) rain(true); // bật mưa trước khi người xem chạm vào trang lần đầu: giờ mới có âm thanh để phát
   }
   const noiseSrc = (loop = true) => { const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = loop; return s; };
   function stopBeds() { beds.forEach((b) => { try { b.g.gain.setTargetAtTime(0, now(), 0.5); setTimeout(() => b.nodes.forEach((n) => n.stop?.()), 2500); } catch { /* đã dừng */ } }); beds = []; timers.forEach(clearInterval); timers = []; }
@@ -2813,7 +2878,7 @@ const sound = (() => {
     return g;
   }
   function chirp() {
-    if (!ctx || !on) return;
+    if (!ctx || !on || raining) return; // trời mưa thì chim im
     const o = ctx.createOscillator(), g = ctx.createGain(), p = ctx.createStereoPanner ? ctx.createStereoPanner() : null, t = now(), f = 2600 + Math.random() * 2600;
     o.type = "sine"; o.frequency.setValueAtTime(f, t);
     for (let i = 0; i < 3; i++) { o.frequency.linearRampToValueAtTime(f * (1.25 + Math.random() * 0.3), t + 0.04 + i * 0.09); o.frequency.linearRampToValueAtTime(f, t + 0.08 + i * 0.09); }
@@ -2822,7 +2887,7 @@ const sound = (() => {
     o.start(t); o.stop(t + 0.4);
   }
   function crickets() {
-    if (!ctx || !on) return;
+    if (!ctx || !on || raining) return;
     const t = now();
     for (let k = 0; k < 3; k++) {
       const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 4300 + Math.random() * 500;
@@ -2839,6 +2904,45 @@ const sound = (() => {
       s.connect(f); f.connect(g);
       if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(sfx); } else g.connect(sfx);
       s.start(t, Math.random()); s.stop(t + 0.08);
+    }
+  }
+  /** Tiếng mưa: ba lớp nhiễu lọc (rì rào cao, lộp độp giữa, ù trầm), lúc dày lúc thưa. Bật khi chưa có âm thanh thì chờ start(). */
+  function rain(v) {
+    raining = v;
+    if (!ctx) return;
+    if (v) {
+      if (!rainBus) {
+        const out = ctx.createGain(); out.gain.value = 0; out.connect(amb);
+        const layer = (type, freq, q, gain) => {
+          const s = noiseSrc(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+          f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.value = gain;
+          s.connect(f); f.connect(g); g.connect(out); s.start(0, Math.random() * 1.5);
+          return { s, g };
+        };
+        const hiss = layer("bandpass", 6200, 0.4, 0.4), patter = layer("bandpass", 2200, 0.7, 0.5), roar = layer("lowpass", 420, 0.5, 0.45);
+        const tick = setInterval(() => { // cơn mưa lúc nặng hạt, lúc thưa hạt
+          const k = 0.75 + Math.random() * 0.5;
+          patter.g.gain.setTargetAtTime(0.5 * k, now(), 1.4); hiss.g.gain.setTargetAtTime(0.4 * (1.75 - k * 0.75), now(), 1.4);
+        }, 1500);
+        rainBus = { out, nodes: [hiss.s, patter.s, roar.s], tick };
+      }
+      rainBus.out.gain.setTargetAtTime(0.18, now(), 1.4); // mưa dày dần (khoảng -29 dBFS, nhỏ hơn lời thuyết minh chừng 12 dB)
+    } else if (rainBus) {
+      const b = rainBus; rainBus = null;
+      clearInterval(b.tick);
+      b.out.gain.setTargetAtTime(0, now(), 0.3);
+      setTimeout(() => { b.nodes.forEach((n) => { try { n.stop(); } catch { /* đã dừng */ } }); b.out.disconnect(); }, 2500);
+    }
+  }
+  /** Sấm: vài đợt ù trầm nối nhau, tới sau tia chớp delay giây (sấm xa thì muộn và nhỏ). */
+  function thunder(delay = 1.5, power = 1) {
+    if (!ctx || !on) return;
+    const t0 = now() + delay;
+    for (let k = 0; k < 4; k++) {
+      const t = t0 + k * (0.4 + Math.random() * 0.6), s = noiseSrc(false), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      f.type = "lowpass"; f.frequency.setValueAtTime(240 + Math.random() * 160, t); f.frequency.exponentialRampToValueAtTime(48, t + 2.8);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.001, (0.27 - k * 0.05) * power), t + 0.15 + Math.random() * 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4 + Math.random() * 1.6);
+      s.connect(f); f.connect(g); g.connect(sfx); s.start(t, Math.random() * 1.5); s.stop(t + 4.4);
     }
   }
   function scene({ era, time }) {
@@ -2920,11 +3024,11 @@ const sound = (() => {
   }
   function duck(v) { if (ctx && pads) music.gain.setTargetAtTime(v ? 0.22 : 0.55, now(), 0.6); }
   function mute(m) { on = !m; if (ctx) master.gain.setTargetAtTime(on ? 0.9 : 0, now(), 0.15); }
-  return { start, scene, boom, gun, whoosh, setWar, drone, musicOn, duck, mute, get on() { return on; }, get ready() { return Boolean(ctx); } };
+  return { start, scene, boom, gun, whoosh, setWar, drone, musicOn, duck, mute, rain, thunder, get on() { return on; }, get ready() { return Boolean(ctx); } };
 })();
 
 // ---------- Trạng thái chung ----------
-const state = { era: "nay", time: "ngay", labels: true, mode: "load", walk: false };
+const state = { era: "nay", time: "ngay", labels: true, mode: "load", walk: false, rain: false };
 let DATA = null, SITE = null, NARR = [], L = null;
 const labelsBox = $("#kg-labels");
 let labelEls = [];
@@ -3054,6 +3158,162 @@ function updateFx(dt, time) {
     }
     pos.needsUpdate = ref.needsUpdate = true;
   }
+}
+// ---------- Mưa ----------
+// Vạch mưa: mỗi giọt là một dải mỏng quay mặt về ống kính, vị trí rơi tính hết trong shader nên CPU không phải cập nhật từng giọt.
+// Các giọt nằm trong một khối hộp bao quanh đoạn từ ống kính tới điểm đang nhìn. Ống kính ra xa thì khối hộp to lên (vạch dài hơn, rơi nhanh hơn)
+// nên đứng sát hay bay trên cao đều thấy mưa phủ khung hình với cùng độ dày trên màn hình.
+// Cả cảnh khi mưa: nắng tắt, trời xám, sương dày (rainyPreset); vật ướt sẫm màu, bóng hơn (applyWet); mặt nước gợn vòng (addRipples);
+// tiếng mưa, thỉnh thoảng có chớp và sấm xa (sound.rain, sound.thunder). Mưa chỉ là thời tiết minh họa, không gắn với một ngày nào trong tư liệu.
+const RAIN = { far: null, near: null, meshes: [], amount: 0, phase: 0, flash: -1, nextFlash: 0, wet: [] };
+const RAIN_N = LOW && !SOFT ? 9000 : 15000; // vẽ bằng phần mềm chậm vì cảnh chứ không phải vì mưa (đã đo: thêm mưa không đổi thời gian một khung hình)
+const RAIN_NEAR = { half: 13, H: 9, vel: [1.8, -11.5, -0.7] }; // lớp gần: hộp 26 × 9 × 26 m, giọt rơi 11,5 m/s như mưa thật
+const RAIN_VS = `attribute vec2 corner; attribute vec4 seed; attribute vec4 prop;
+  uniform vec3 origin; uniform vec3 size; uniform vec3 vn; uniform float phase; uniform float amount; uniform float lenK; uniform float scaleK;
+  uniform float widthPx; uniform float viewH; uniform float fogNear; uniform float fogFar;
+  varying float vA; varying float vT; varying float vX;
+  void main() {
+    // vị trí giọt trong khối hộp (0..1) trôi theo thời gian rồi quay vòng lên đỉnh; mỗi giọt một tốc độ riêng
+    vec3 u = fract(seed.xyz + vn * (0.85 + 0.3 * prop.x) * phase);
+    vec3 head = origin + u * size;
+    vec3 dirW = normalize(vn * size);
+    vec4 hv = viewMatrix * vec4(head, 1.0);
+    float depth = max(-hv.z, 0.05);
+    float len = min((0.6 + 0.8 * prop.y) * lenK, depth * 0.05); // sát ống kính thì vạch ngắn lại, kẻo một giọt kéo dài nửa màn hình
+    vec4 tv = viewMatrix * vec4(head - dirW * len, 1.0);
+    vec3 axis = tv.xyz - hv.xyz, mid = 0.5 * (hv.xyz + tv.xyz);
+    vec3 sd = cross(mid, axis); // vuông góc cả vạch lẫn tia nhìn; thứ tự này giữ mặt trước dải hướng về ống kính
+    sd /= max(length(sd), 1e-6);
+    float wpp = depth / (0.5 * viewH * projectionMatrix[1][1]); // mét ứng với một điểm ảnh ở độ sâu này
+    vec3 pv = mix(hv.xyz, tv.xyz, corner.y) + sd * (corner.x * 0.5 * widthPx * wpp);
+    gl_Position = projectionMatrix * vec4(pv, 1.0);
+    vec2 q = abs(u.xz - 0.5) * 2.0;
+    float edgeF = 1.0 - smoothstep(0.72, 1.0, max(q.x, q.y));   // mờ dần ở rìa khối hộp để lúc quay vòng không thấy giọt biến mất
+    float topF = 1.0 - smoothstep(0.9, 1.0, u.y);
+    float nearF = smoothstep(1.2 * scaleK, 4.5 * scaleK, depth);
+    float fogF = smoothstep(fogNear, fogFar, depth);
+    vA = step(seed.w, amount) * edgeF * topF * nearF * (0.45 + 0.55 * prop.z) * (1.0 - 0.85 * fogF); // mưa dày dần: giọt nào có seed.w nhỏ hơn "amount" mới hiện
+    vT = corner.y; vX = corner.x;
+  }`;
+const RAIN_FS = `uniform vec3 tint; varying float vA; varying float vT; varying float vX;
+  void main() {
+    float a = vA * (1.0 - 0.92 * vT) * (1.0 - 0.5 * vX * vX);   // đầu giọt đậm, đuôi nhạt dần; hai mép dải mờ
+    if (a < 0.003) discard;
+    gl_FragColor = vec4(tint, a);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`;
+function buildRain() {
+  const n = RAIN_N, r = rng(310);
+  const corner = new Float32Array(n * 8), seed = new Float32Array(n * 16), prop = new Float32Array(n * 16), index = new Uint32Array(n * 6);
+  for (let i = 0; i < n; i++) {
+    const s = [r(), r(), r(), r()], p = [r(), r(), r(), r()];
+    for (let v = 0; v < 4; v++) {
+      corner.set([v & 1 ? 1 : -1, v >> 1], (i * 4 + v) * 2);
+      seed.set(s, (i * 4 + v) * 4); prop.set(p, (i * 4 + v) * 4);
+    }
+    index.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2], i * 6);
+  }
+  const attrs = {
+    position: new THREE.BufferAttribute(new Float32Array(n * 12), 3), // không dùng tới, three.js cần có
+    corner: new THREE.BufferAttribute(corner, 2), seed: new THREE.BufferAttribute(seed, 4), prop: new THREE.BufferAttribute(prop, 4),
+  };
+  const layer = (count, name) => {
+    const g = new THREE.BufferGeometry();
+    for (const k in attrs) g.setAttribute(k, attrs[k]);
+    g.setIndex(new THREE.BufferAttribute(index.slice(0, count * 6), 1));
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        origin: { value: new THREE.Vector3() }, size: { value: new THREE.Vector3(1, 1, 1) }, vn: { value: new THREE.Vector3(0.03, -0.3, -0.012) },
+        phase: { value: 0 }, amount: { value: 0 }, lenK: { value: 1.5 }, scaleK: { value: 1 }, widthPx: { value: 1.3 }, viewH: { value: 800 },
+        fogNear: { value: 300 }, fogFar: { value: 4000 }, tint: { value: new THREE.Color(0.8, 0.85, 0.92) },
+      },
+      vertexShader: RAIN_VS, fragmentShader: RAIN_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    });
+    const mesh = new THREE.Mesh(g, mat);
+    mesh.frustumCulled = false; mesh.renderOrder = 6; mesh.visible = false; mesh.name = name;
+    scene.add(mesh);
+    return mesh;
+  };
+  RAIN.far = layer(n, "mua-xa");
+  RAIN.near = layer(Math.round(n * 0.3), "mua-gan");
+  RAIN.near.material.uniforms.vn.value.set(RAIN_NEAR.vel[0] / (RAIN_NEAR.half * 2), RAIN_NEAR.vel[1] / RAIN_NEAR.H, RAIN_NEAR.vel[2] / (RAIN_NEAR.half * 2));
+  RAIN.meshes = [RAIN.far, RAIN.near];
+}
+/** Ghi nhớ màu và độ nhám gốc của mọi vật liệu đặc (gạch, ngói, đất, cây, nhân vật…) để mưa làm chúng sẫm và bóng hơn rồi trả lại như cũ. */
+function collectWet() {
+  const seen = new Set([waterMat, moatMat, farMat]); // nước và nền xa đã có màu riêng theo từng lúc trong ngày
+  scene.traverse((o) => {
+    for (const m of [].concat(o.material || [])) {
+      if (m.isMeshStandardMaterial && !seen.has(m)) { seen.add(m); RAIN.wet.push({ m, c: m.color.clone(), r: m.roughness }); }
+    }
+  });
+}
+function applyWet(on) {
+  for (const w of RAIN.wet) {
+    w.m.color.copy(w.c).multiplyScalar(on ? 0.78 : 1);
+    w.m.roughness = on ? Math.min(w.r, Math.max(0.34, w.r * 0.58)) : w.r;
+  }
+  waterMat?.normalScale.setScalar(on ? 0.55 : 0.3);
+  moatMat?.normalScale.setScalar(on ? 0.3 : 0.12);
+}
+function setRain(on, look = true) {
+  on = Boolean(on);
+  if (state.rain === on) return;
+  state.rain = on;
+  RAIN.amount = 0; RAIN.flash = -1; skyMat.uniforms.flash.value = 0;
+  RAIN.nextFlash = 9 + Math.random() * 14;
+  applyWet(on);
+  if (look) applyPreset(presetKey());
+  sound.rain(on);
+  $("#kg-rain").setAttribute("aria-pressed", String(on));
+}
+const _rainTint = new THREE.Color(), _rainWhite = new THREE.Color(0.86, 0.9, 0.97);
+const RAIN_BRIGHT = { ngay: 1, khoi: 0.9, chieu: 0.75, dem: 0.5 };
+const flashPulse = (t, t0, a, tau) => (t < t0 ? 0 : a * Math.exp(-(t - t0) / tau));
+function updateRain(dt, time) {
+  RIP.uTime.value = time;
+  RAIN.amount = state.rain ? Math.min(1, RAIN.amount + dt / 2.8) : 0;
+  RIP.uRain.value = RAIN.amount;
+  if (state.rain && TX.water) { TX.water.offset.x += dt * 0.012; TX.water.offset.y += dt * 0.008; } // nước xao động nhanh hơn lúc thường
+  // chớp: trời mưa thỉnh thoảng lóe sáng hai ba nhịp, sấm đến sau vài giây (người bật "giảm chuyển động" chỉ nghe sấm, không thấy lóe)
+  if (state.rain && !film.on) {
+    RAIN.nextFlash -= dt;
+    if (RAIN.nextFlash <= 0) { RAIN.nextFlash = 22 + Math.random() * 45; RAIN.flash = 0; sound.thunder(0.5 + Math.random() * 3.5, 0.5 + Math.random() * 0.5); }
+  }
+  let f = 0;
+  if (RAIN.flash >= 0) {
+    RAIN.flash += dt;
+    const t = RAIN.flash;
+    f = REDUCED ? 0 : Math.max(flashPulse(t, 0, 1, 0.07), flashPulse(t, 0.16, 0.7, 0.06), flashPulse(t, 0.36, 0.45, 0.2));
+    skyMat.uniforms.flash.value = f;
+    hemi.intensity = preset.hemi[2] + f * 1.5; sun.intensity = preset.sunI + f * 2.2;
+    if (t > 1.8) { RAIN.flash = -1; skyMat.uniforms.flash.value = 0; hemi.intensity = preset.hemi[2]; sun.intensity = preset.sunI; }
+  }
+  const on = RAIN.amount > 0.001;
+  if (!on) { for (const m of RAIN.meshes) m.visible = false; return; }
+  RAIN.phase = (RAIN.phase + dt) % 900;
+  const tgt = state.walk ? walk.pos : controls.target, cp = camera.position, D = cp.distanceTo(tgt);
+  const tint = _rainTint.copy(scene.fog.color).lerp(_rainWhite, 0.45).multiplyScalar((RAIN_BRIGHT[preset.key] ?? 1) * (1 + f * 2.5));
+  const common = (m, amount, lenK, scaleK) => {
+    const u = m.material.uniforms;
+    m.visible = amount > 0.001;
+    u.phase.value = RAIN.phase; u.amount.value = amount; u.lenK.value = lenK; u.scaleK.value = scaleK;
+    u.widthPx.value = Math.max(1, 1.25 * pixelRatio); u.viewH.value = renderer.domElement.height;
+    u.fogNear.value = scene.fog.near; u.fogFar.value = scene.fog.far;
+    u.tint.value.copy(tint);
+    return u;
+  };
+  // lớp xa: khối hộp bao đoạn từ ống kính tới điểm đang nhìn, to lên theo khoảng cách (xem chú thích đầu mục)
+  const half = Math.max(32, 0.66 * D), H = Math.max(40, 0.9 * D), s = half / 32;
+  const uf = common(RAIN.far, RAIN.amount, 1.1 * s, s);
+  uf.origin.value.set((cp.x + tgt.x) / 2 - half, -3, (cp.z + tgt.z) / 2 - half);
+  uf.size.value.set(half * 2, H, half * 2);
+  // lớp gần: hộp nhỏ sát đất ngay quanh ống kính, để đứng dưới đất (nhập vai) thấy mưa cả nửa dưới khung hình; ống kính ra xa thì tắt dần
+  const k = Math.min(0.5, 8 / Math.max(D, 1)), nh = RAIN_NEAR.half;
+  const un = common(RAIN.near, RAIN.amount * (1 - smooth(30, 90, D)), 1.1, 0.4);
+  un.origin.value.set(cp.x + (tgt.x - cp.x) * k - nh, -3, cp.z + (tgt.z - cp.z) * k - nh);
+  un.size.value.set(nh * 2, RAIN_NEAR.H, nh * 2);
 }
 function buildNight(L) {
   // đèn nhà và đèn đường hôm nay
@@ -3285,6 +3545,7 @@ function setFilmUI(on) {
 }
 function filmStart(from = 0) {
   sound.start(); sound.musicOn(true);
+  setRain(false, false); // phim luôn chiếu trời khô; ánh sáng trở lại ngay khi phim dựng cảnh đầu (setEra trong transition)
   film.on = true; film.paused = false; film.seen = new Set();
   state.mode = "film";
   setFilmUI(true); buildDots();
@@ -4267,6 +4528,7 @@ document.querySelectorAll("[data-era]").forEach((b) => b.addEventListener("click
   transition(() => setEra(b.dataset.era, state.time), 320);
 }));
 $("#kg-night").addEventListener("click", () => { markActive(); transition(() => setEra(state.era, state.time === "dem" ? "ngay" : "dem"), 320); });
+$("#kg-rain").addEventListener("click", () => { markActive(); sound.start(); transition(() => setRain(!state.rain), 320); });
 $("#kg-walk").addEventListener("click", () => { markActive(); setWalk(!state.walk); });
 $("#kg-labels-btn").addEventListener("click", (e) => {
   state.labels = !state.labels;
@@ -4340,6 +4602,7 @@ function loop(now) {
   updateWalk(dt);
   updateSquad(dt, elapsed);
   updateFx(dt, elapsed);
+  updateRain(dt, elapsed);
   let sx = 0, sy = 0;
   if (fx.shake > 0.01) { sx = (Math.random() - 0.5) * fx.shake; sy = (Math.random() - 0.5) * fx.shake; fx.shake *= Math.pow(0.02, dt); }
   camera.position.x += sx; camera.position.y += sy;
@@ -4403,13 +4666,16 @@ async function boot() {
     smokeP = new Particles(LOW ? 1400 : 3000, TX.smoke, false);
     glowP = new Particles(LOW ? 1100 : 2200, TX.glow, true);
     buildNight(L);
+    buildRain();
   });
   await step("Đang thắp sáng…", async () => {
+    collectWet();
     for (const k of Object.keys(PRESETS)) { applyPreset(k); envFor(k); }
     // biên dịch trước mọi vật liệu để đổi thời kỳ không bị khựng
-    Object.values(eraGroups).forEach((g) => { g.visible = true; }); Object.values(nightGroups).forEach((g) => { g.visible = true; });
+    Object.values(eraGroups).forEach((g) => { g.visible = true; }); Object.values(nightGroups).forEach((g) => { g.visible = true; }); RAIN.meshes.forEach((m) => { m.visible = true; });
     try { await renderer.compileAsync?.(scene, camera); } catch { /* không có compileAsync thì thôi */ }
     renderer.compile(scene, camera);
+    RAIN.meshes.forEach((m) => { m.visible = false; });
     setEra("nay", "ngay");
   });
   refreshLabels(); buildViews();
@@ -4424,7 +4690,7 @@ async function boot() {
 }
 
 window.KG = {
-  ready: false, state, film, fx, walk, hero, hsState: () => ({ playing: hsPlaying, paused: hsAudio.paused, src: hsAudio.getAttribute("src"), t: Math.round(hsAudio.currentTime * 10) / 10, dur: Math.round(hsAudio.duration * 10) / 10, muted: hsAudio.muted }), military: () => mil, squad: () => squad,
+  ready: false, state, film, fx, walk, hero, rain: RAIN, setRain: (v) => setRain(v), hsState: () => ({ playing: hsPlaying, paused: hsAudio.paused, src: hsAudio.getAttribute("src"), t: Math.round(hsAudio.currentTime * 10) / 10, dur: Math.round(hsAudio.duration * 10) / 10, muted: hsAudio.muted }), military: () => mil, squad: () => squad,
   setEra: (e, t) => setEra(e, t ?? state.time),
   view: (id) => { const h = (DATA.hotspots || []).find((x) => x.id === id); if (h) { flight = null; camera.position.set(...h.camera); controls.target.set(...(h.target || h.at)); } },
   look: (pos, target) => { flight = null; camera.position.set(...pos); controls.target.set(...target); },

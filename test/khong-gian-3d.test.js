@@ -168,6 +168,17 @@ test("Thành cổ năm 1972 có tuyến giữ thành, hướng phản kích, đ�
   }
 });
 
+test("Nút Mưa: bật thì có hạt mưa, mặt nước gợn, vật ướt đi, tiếng mưa và sấm chớp; phim thuyết minh luôn chiếu trời khô", () => {
+  const html = read("khong-gian-3d.html"), js = read("web/khong-gian-3d.js");
+  assert.match(html, /<button[^>]*id="kg-rain"[^>]*aria-pressed="false"/, "thiếu nút Mưa (aria-pressed)");
+  for (const s of ["function buildRain(", "buildRain();", "function updateRain(", "updateRain(dt, elapsed);", "function setRain(", "function rainyPreset(", "function applyWet(", "function addRipples(", "function rain(v)", "function thunder(", "sound.rain(on);"]) {
+    assert.ok(js.includes(s), `web/khong-gian-3d.js thiếu ${s}`);
+  }
+  assert.match(js, /\$\("#kg-rain"\)\.addEventListener\("click"/, "nút Mưa chưa gắn sự kiện bấm");
+  const at = js.indexOf("function filmStart("), film = at < 0 ? "" : js.slice(at, js.indexOf("\n}", at));
+  assert.match(film, /setRain\(false, false\)/, "phim thuyết minh phải chiếu cảnh không mưa");
+});
+
 test("Thẻ tư liệu có nút thu gọn để xem mô hình trên điện thoại mà lời đọc vẫn tiếp tục; nút × mới dừng đọc", () => {
   const html = read("khong-gian-3d.html"), js = read("web/khong-gian-3d.js"), css = read("web/khong-gian-3d.css");
   const aside = html.match(/<aside[^>]*id="kg-info"[\s\S]*?<\/aside>/)?.[0] || "";
