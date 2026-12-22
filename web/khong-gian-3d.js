@@ -4882,6 +4882,189 @@ function updateSquad(dt, time) {
   if (wrote) for (const m of [...Q.meshes, Q.blob]) m.instanceMatrix.needsUpdate = true;
 }
 
+// ---------- Đại quân năm 1972: hàng nghìn chiến sĩ ----------
+// Ngoài chừng hai trăm người dựng đủ khớp (squad), hễ chọn 1972 là thấy hàng nghìn chiến sĩ cầm súng khắp trận địa, không cần nhập vai:
+// trong thành từng tốp dàn hàng ngang chạy lên, dừng quỳ, nằm hay đứng bắn rồi chạy tiếp tới chân lũy, giữ một lúc rồi lui về và lại xông lên;
+// ngoài thành đông người trong chiến hào bắn ra, từng tốp chạy hàng dọc trên dải đất giữa hào nước và chiến hào. Mỗi dáng (sáu nhịp chạy,
+// đứng bắn, quỳ bắn, nằm bắn) đúc sẵn một lần từ hình chú bộ đội thành một khối tô màu theo đỉnh, vẽ bằng InstancedMesh (mười lần vẽ cho cả
+// đại quân, không đổ bóng); mỗi khung hình chỉ ghi lại chỗ đứng. Chớp lửa đầu súng, đạn vạch dùng chung squadShot. Máy yếu ít người hơn.
+// Vị trí, đường chạy do mô hình tự đặt, không phải vị trí có thật.
+const ARMY = SOFT ? { inside: 80, trench: 30, strip: 12, shots: 2 } : LOW ? { inside: 320, trench: 120, strip: 40, shots: 4 }
+  : { inside: 1400, trench: 420, strip: 180, shots: 8 };
+const ARMY_RUN = 6, ARMY_STILL = ["ngam", "quy", "nam"]; // khối 0–5: nhịp chạy; 6, 7, 8: đứng, quỳ, nằm bắn
+let army = null;
+const _amM = new THREE.Matrix4(), _amP = new THREE.Vector3(), _amQ = new THREE.Quaternion(), _amS = new THREE.Vector3(1, 1, 1), _amB = new THREE.Vector3();
+const _amUp = new THREE.Vector3(0, 1, 0), _amShot = { mz: new THREE.Vector3(), md: new THREE.Vector3() };
+/** Đúc các dáng: đặt con rối vào từng tư thế rồi gộp mọi khối thành một, màu vải lấy theo vật liệu (bỏ vân cho nhẹ). */
+function armyKit() {
+  const pup = buildSoldier(true), C = SOLDIER_MAT;
+  const tint = new Map([[C.face, new THREE.Color(0xae7552)], [C.straw, new THREE.Color(0x6a6a40)], [C.brim, new THREE.Color(0x626239)]]);
+  const poses = [...Array.from({ length: ARMY_RUN }, (_, k) => HERO_POSES.xung(k / ARMY_RUN, 5)), ...ARMY_STILL.map((p) => HERO_POSES[p](0, 0, 0, 0))];
+  const geos = [], muzzle = [];
+  for (const P of poses) {
+    P.kick = 0;
+    applyPose(pup, P);
+    pup.root.updateMatrixWorld(true);
+    const list = [];
+    pup.root.traverse((o) => {
+      if (!o.isMesh || o.material === C.leaf2) return; // bớt lá ngụy trang lớp dưới
+      const g = o.geometry.clone().applyMatrix4(o.matrixWorld), n = g.attributes.position.count, col = new Float32Array(n * 3);
+      const c = tint.get(o.material) || o.material.color.clone().multiplyScalar(o.material.map ? 0.62 : 1); // quân phục sẫm hơn bản đủ vân để nổi trên nền đất bạc màu
+      for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+      g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+      list.push(g);
+    });
+    geos.push(mergeColored(list));
+    for (const g of list) g.dispose();
+    muzzle.push({ p: new THREE.Vector3(0, 0.032, 0.66).applyMatrix4(pup.rifle.matrixWorld), d: new THREE.Vector3(0, 0, 1).transformDirection(pup.rifle.matrixWorld) });
+  }
+  return { geos, muzzle };
+}
+/** Đường chạy: các điểm cách đều nhau (step mét) kèm độ cao mặt đất năm 1972. */
+function armyLane(pts, step) {
+  const n = pts.length, x = new Float32Array(n), y = new Float32Array(n), z = new Float32Array(n);
+  pts.forEach(([px, pz], i) => { x[i] = px; z[i] = pz; y[i] = ground72(px, pz); });
+  return { x, y, z, n, step, len: (n - 1) * step };
+}
+function placeArmy() {
+  const r = rng(1982), spots = milSpots(), cells = new Map(), key = (x, z) => Math.floor(x / 4) * 100000 + Math.floor(z / 4);
+  const mark = (x, z) => { const k = key(x, z); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(x, z); };
+  const near = (x, z, rad) => {
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const c = cells.get(key(x + i * 4, z + j * 4));
+      if (c) for (let k = 0; k < c.length; k += 2) if (Math.hypot(c[k] - x, c[k + 1] - z) < rad) return true;
+    }
+    return false;
+  };
+  // chừa chỗ hai trăm người dựng đủ khớp, đường chạy của các tổ xung kích và chỗ bắt đầu nhập vai
+  for (const s of squad.list) {
+    mark(s.x, s.z);
+    const P = s.as?.pts;
+    if (P) for (let i = 0; i < P.length - 1; i++) { const l = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]); for (let t = 0; t <= l; t += 1.5) mark(lerp(P[i][0], P[i + 1][0], t / l), lerp(P[i][1], P[i + 1][1], t / l)); }
+  }
+  const st = DATA.walkStart?.at || [0, 0, 236];
+  const list = [], man = (o) => ({ p: 0, dir: 1, mode: "hold", t: r() * 4, leg: 0, ph: r(), ft: r() * 4, still: 1, ry: 0, x: 0, y: 0, z: 0, ...o });
+  // trong thành: từng tốp dàn hàng ngang, chạy thẳng từ giữa thành về một mặt tường tới chân lũy. Chỗ trống tra trên lưới 2 m (freeIn một lần mỗi ô);
+  // đường của mỗi người tính ngược từ chân lũy vào trong, gặp chỗ vướng thì dừng, ngắn quá thì bỏ người ấy
+  const G2 = 2, NG = Math.ceil((2 * H) / G2), freeG = new Uint8Array(NG * NG);
+  for (let i = 0; i < NG; i++) for (let j = 0; j < NG; j++) freeG[i * NG + j] = freeIn(-H + (i + 0.5) * G2, -H + (j + 0.5) * G2, 1, spots) ? 1 : 0;
+  const isFree = (x, z) => { const i = Math.floor((x + H) / G2), j = Math.floor((z + H) / G2); return i >= 0 && j >= 0 && i < NG && j < NG && freeG[i * NG + j] === 1; };
+  for (let tries = 0; list.length < ARMY.inside && tries < 3000; tries++) {
+    const side = Math.floor(r() * 4), dx = [1, -1, 0, 0][side], dz = [0, 0, 1, -1][side], lx = -dz, lz = dx;
+    const c = (r() * 2 - 1) * (H - 40), end = H - T - 17 - r() * 4 - (r() < 0.35 ? r() * 60 : 0), maxLen = 50 + r() * 80;
+    const k = 10 + Math.floor(r() * 11), gap = 1.9 + r() * 0.8, got = [], spd = 4 + r() * 0.8, delay = r() * 6;
+    for (let m = 0; m < k; m++) {
+      const off = c + (m - (k - 1) / 2) * gap + (r() - 0.5) * 1.2, e = end + (r() - 0.5) * 3, bx = lx * off + dx * e, bz = lz * off + dz * e, pts = [];
+      for (let i = 0; i * 2 <= maxLen; i++) {
+        const x = bx - dx * i * 2, z = bz - dz * i * 2;
+        if (!isFree(x, z) || near(x, z, 1.2) || Math.hypot(x - st[0], z - st[2]) < 24) break;
+        pts.push([x, z]);
+      }
+      if (pts.length >= 11) got.push(pts.reverse());
+    }
+    if (got.length < 5) continue;
+    for (const pts of got) {
+      for (const [x, z] of pts) mark(x, z);
+      const lane = armyLane(pts, 2);
+      list.push(man({ lane, p: r() * lane.len, mode: r() < 0.5 ? "run" : "fire", leg: 4 + r() * 8, t: delay * r(), spd: spd + (r() - 0.5) * 0.4, still: Math.floor(r() * 3), face: Math.atan2(dx, dz), kind: "trong" }));
+    }
+  }
+  // trong chiến hào ngoài thành: quỳ, đứng bắn ra ngoài
+  const tr = FRONT.trenches;
+  for (let tries = 0, n = 0; n < ARMY.trench && tr.length && tries < ARMY.trench * 8; tries++) {
+    const [[px, pz], [qx, qz]] = tr[Math.floor(r() * tr.length)], t = 0.15 + r() * 0.7, len = Math.hypot(qx - px, qz - pz) || 1;
+    let nx = -(qz - pz) / len, nz = (qx - px) / len;
+    const mx = lerp(px, qx, t), mz = lerp(pz, qz, t);
+    if (nx * mx + nz * mz < 0) { nx = -nx; nz = -nz; }
+    const x = mx + nx * 0.3, z = mz + nz * 0.3;
+    if (near(x, z, 1.5)) continue;
+    mark(x, z); n++;
+    list.push(man({ x, z, y: ground72(x, z), ry: Math.atan2(nx, nz) + (r() - 0.5) * 0.3, still: r() < 0.75 ? 1 : 0, kind: "hao" }));
+  }
+  // dải đất giữa hào nước và chiến hào: từng tốp chạy hàng dọc, dừng nằm bắn ra ngoài rồi chạy ngược lại
+  const ring = wallContour(STRIP, 2), ok = ring.map(([x, z]) => x > FRONT.landX + 12 && !spots.some(([sx, sz, rr]) => Math.hypot(x - sx, z - sz) < rr + 2)
+    && !GATES.some((g) => { const ax = x - g.x, az = z - g.z, along = ax * g.ox + az * g.oz; return along > 0 && along < 70 && Math.abs(ax * g.ax + az * g.az) < 9; }) && !near(x, z, 1.6));
+  for (let tries = 0, n = 0; n < ARMY.strip && tries < 300; tries++) {
+    const i0 = Math.floor(r() * ring.length), span = 20 + Math.floor(r() * 20);
+    if (i0 + span >= ring.length || !ok.slice(i0, i0 + span + 1).every(Boolean)) continue;
+    const pts = ring.slice(i0, i0 + span + 1), lane = armyLane(pts, 2), k = 6 + Math.floor(r() * 5), delay = r() * 5;
+    for (const [x, z] of pts) mark(x, z);
+    for (let m = 0; m < k && n < ARMY.strip; m++, n++) {
+      const [ex, ez] = pts[Math.floor(pts.length / 2)], onX = Math.abs(ex) > Math.abs(ez);
+      list.push(man({ lane, p: Math.min(lane.len, m * 3), mode: "wait", t: delay + m * 0.35, leg: lane.len, spd: 4.4 + r() * 0.5, still: 2, face: onX ? Math.atan2(Math.sign(ex), 0) : Math.atan2(0, Math.sign(ez)), kind: "dai-dat", file: m * 3 }));
+    }
+  }
+  return list;
+}
+function buildArmy() {
+  const { geos, muzzle } = armyKit(), list = placeArmy(), n = list.length, g72 = eraGroups[1972];
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, vertexColors: true });
+  const meshes = geos.map((g) => {
+    const m = new THREE.InstancedMesh(g, mat, n);
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    m.frustumCulled = false; m.receiveShadow = true; m.count = 0; m.name = "dai-quan";
+    g72.add(m);
+    return m;
+  });
+  const blob = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), blobMat(), n);
+  blob.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  blob.frustumCulled = false; blob.renderOrder = 1; g72.add(blob);
+  army = { list, meshes, blob, muzzle, cnt: new Int32Array(meshes.length) };
+  for (const m of list) if (m.lane) armyMove(m, 0);
+  updateArmy(0, true);
+}
+/** Đặt người vào chỗ p trên đường chạy. */
+function armyMove(m, dt) {
+  const L = m.lane, f = clamp(m.p / L.step, 0, L.n - 1), i = Math.min(L.n - 2, Math.floor(f)), t = f - i;
+  m.x = lerp(L.x[i], L.x[i + 1], t); m.y = lerp(L.y[i], L.y[i + 1], t); m.z = lerp(L.z[i], L.z[i + 1], t);
+  if (m.mode === "run") m.ry = Math.atan2(L.x[i + 1] - L.x[i], L.z[i + 1] - L.z[i]) + (m.dir < 0 ? Math.PI : 0);
+  else if (m.face !== undefined) m.ry = m.face;
+}
+/** Nhịp của một người: chạy một quãng, dừng bắn, tới cuối đường thì giữ chỗ một lúc rồi chạy ngược lại. */
+function armyStep(m, dt) {
+  if (m.mode === "run") {
+    const d = m.spd * dt * (m.dir < 0 ? 0.8 : 1);
+    m.p += d * m.dir; m.leg -= d; m.ph = (m.ph + dt * 1.75 * (m.spd / 4.5)) % 1;
+    const end = m.dir > 0 ? m.p >= m.lane.len - (m.file || 0) : m.p <= (m.file || 0);
+    if (end) { m.p = clamp(m.p, 0, m.lane.len); m.mode = "fire"; m.t = m.dir > 0 ? 9 + Math.random() * 14 : 3 + Math.random() * 5; m.dir = -m.dir; m.leg = 4 + Math.random() * 9; m.end = true; }
+    else if (m.leg <= 0 && m.kind === "trong" && m.dir > 0) { m.mode = "fire"; m.t = 1.5 + Math.random() * 3.5; m.leg = 5 + Math.random() * 9; m.end = false; }
+    if (m.mode === "fire") { m.still = m.kind === "dai-dat" ? 2 : Math.random() < 0.45 ? 1 : Math.random() < 0.6 ? 2 : 0; m.ft = Math.random() * 0.8; }
+  } else if ((m.t -= dt) <= 0) {
+    m.mode = "run";
+    if (m.kind === "dai-dat") m.leg = m.lane.len;
+  }
+  armyMove(m, dt);
+}
+function updateArmy(dt, force = false) {
+  const A = army;
+  if (!A || (!force && !eraGroups[1972].visible)) return;
+  const cam = camera.position, cnt = A.cnt.fill(0), live = Boolean(glowP) && dt > 0;
+  let shots = 0;
+  for (let i = 0; i < A.list.length; i++) {
+    const m = A.list[i];
+    if (m.lane && dt > 0) armyStep(m, dt);
+    const run = m.mode === "run", f = run ? Math.floor(m.ph * ARMY_RUN) % ARMY_RUN : ARMY_RUN + m.still;
+    _amQ.setFromAxisAngle(_amUp, m.ry);
+    _amM.compose(_amP.set(m.x, m.y, m.z), _amQ, _amS);
+    A.meshes[f].setMatrixAt(cnt[f]++, _amM);
+    const lie = !run && m.still === 2;
+    _amM.compose(_amP.set(m.x + Math.sin(m.ry) * (lie ? 0.1 : 0), m.y + 0.03, m.z + Math.cos(m.ry) * (lie ? 0.1 : 0)), _amQ, _amB.set(lie ? 0.8 : 0.7, 1, lie ? 2 : 0.7));
+    A.blob.setMatrixAt(i, _amM);
+    if (live && !run && m.mode !== "wait" && (m.ft -= dt) <= 0) {
+      m.ft = Math.random() < 0.3 ? 0.3 + Math.random() * 0.2 : 1.6 + Math.random() * 3.4;
+      if (shots < ARMY.shots) {
+        shots++;
+        const mz = A.muzzle[f];
+        _amShot.mz.copy(mz.p).applyQuaternion(_amQ).add(_amP.set(m.x, m.y, m.z));
+        _amShot.md.copy(mz.d).applyQuaternion(_amQ);
+        squadShot(_amShot, cam.distanceTo(_amShot.mz));
+      }
+    }
+  }
+  for (let k = 0; k < A.meshes.length; k++) { A.meshes[k].count = cnt[k]; A.meshes[k].instanceMatrix.needsUpdate = true; }
+  A.blob.instanceMatrix.needsUpdate = true;
+}
+
 // ---------- Đi trong thành bằng nhân vật ----------
 const WALK_SPEED = { dung: 4.2, chay: 7.5, ngoi: 1.8, nam: 0.9 }; // mét mỗi giây: chạy bộ, chạy nhanh (Shift), đi khom, trườn
 const walk = { yaw: 0, pitch: 0.2, dist: 3.4, face: 0, stance: "dung", vy: 0, keys: new Set(), joy: { x: 0, y: 0, id: null }, look: null, pos: new THREE.Vector3() };
@@ -5112,6 +5295,7 @@ function loop(now) {
   if (!state.walk && (!film.on || film.paused)) controls.update(dt);
   updateWalk(dt);
   updateSquad(dt, elapsed);
+  updateArmy(dt);
   updateFx(dt, elapsed);
   updateRain(dt, elapsed);
   let sx = 0, sy = 0;
@@ -5174,7 +5358,7 @@ async function boot() {
     buildFront(L); // chiến hào, mũi tên phản kích, vệt tiếp viện năm 1972 (minh họa)
     for (const era of ["nguyen", "1972", "nay"]) B[era].meshes(mats[era], eraGroups[era]);
   });
-  await step("Đang dựng phố phường, cây xanh, xe pháo, bộ đội, thuyền…", () => { buildTown(L); buildVegetation(L); buildRiverStuff(); buildMilitary(L); buildSquad(); });
+  await step("Đang dựng phố phường, cây xanh, xe pháo, bộ đội, thuyền…", () => { buildTown(L); buildVegetation(L); buildRiverStuff(); buildMilitary(L); buildSquad(); buildArmy(); });
   await step("Đang chuẩn bị khói lửa, hoa đăng…", () => {
     smokeP = new Particles(LOW ? 1400 : 3000, TX.smoke, false);
     glowP = new Particles(LOW ? 1100 : 2200, TX.glow, true);

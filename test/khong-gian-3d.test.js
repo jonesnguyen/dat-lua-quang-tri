@@ -184,6 +184,18 @@ test("Thành cổ năm 1972 có chừng hai trăm bộ đội: giữ tường, k
   assert.ok(soft < low && low < full, "máy yếu phải ít người hơn");
 });
 
+test("Chọn 1972 là thấy hàng nghìn chiến sĩ cầm súng (không cần nhập vai): dáng đúc sẵn vẽ bằng InstancedMesh, máy yếu ít người hơn", () => {
+  const js = read("web/khong-gian-3d.js");
+  for (const s of ["function armyKit(", "function placeArmy(", "function updateArmy(", "buildSquad(); buildArmy();", "updateArmy(dt);"]) assert.ok(js.includes(s), `web/khong-gian-3d.js thiếu ${s}`);
+  // đại quân dựng lúc khởi động, không chờ bấm Nhập vai: updateArmy chỉ cần lớp 1972 đang hiện
+  assert.match(js, /function updateArmy\([^)]*\) \{\s*const A = army;\s*if \(!A \|\| \(!force && !eraGroups\[1972\]\.visible\)\) return;/);
+  const m = js.match(/const ARMY = SOFT \? \{ inside: (\d+), trench: (\d+), strip: (\d+)[^}]*\} : LOW \? \{ inside: (\d+), trench: (\d+), strip: (\d+)[^}]*\}\s*: \{ inside: (\d+), trench: (\d+), strip: (\d+)/);
+  assert.ok(m, "không đọc được cấu hình ARMY");
+  const [soft, low, full] = [1, 4, 7].map((i) => Number(m[i]) + Number(m[i + 1]) + Number(m[i + 2]));
+  assert.ok(full >= 1500, `máy thường phải có hàng nghìn chiến sĩ, đang là ${full}`);
+  assert.ok(soft < low && low < full, "máy yếu phải ít người hơn");
+});
+
 test("Nút Mưa: bật thì có hạt mưa, mặt nước gợn, vật ướt đi, tiếng mưa và sấm chớp; phim thuyết minh luôn chiếu trời khô", () => {
   const html = read("khong-gian-3d.html"), js = read("web/khong-gian-3d.js");
   assert.match(html, /<button[^>]*id="kg-rain"[^>]*aria-pressed="false"/, "thiếu nút Mưa (aria-pressed)");
