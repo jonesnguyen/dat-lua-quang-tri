@@ -3035,6 +3035,7 @@ function applyPreset(key) {
   hemi.color.setHex(P.hemi[0]); hemi.groundColor.setHex(P.hemi[1]); hemi.intensity = P.hemi[2];
   scene.fog = new THREE.Fog(P.fog[0], P.fog[1], P.fog[2]);
   renderer.toneMappingExposure = P.exp;
+  flashLight.distance = key === "dem" ? 420 : 700; // ban đêm ánh chớp của bom chỉ soi quanh chỗ nổ, không sáng bừng cả vùng
   scene.environment = envFor(state.rain ? `${key}-mua` : key); // ánh sáng phản chiếu lấy từ trời mưa xám, không phải trời xanh có nắng
   scene.environmentIntensity = P.env;
   if (waterMat) waterMat.color.setHex(state.era === "1972" ? wetHex(0x3b4237) : P.water);
@@ -3381,6 +3382,7 @@ function startPlanes() {
   fx.planes = { g, t: 0, dur: 17, from: new THREE.Vector3(1500, 430, 1500), to: new THREE.Vector3(-1500, 430, -1500), dropped: false };
   sound.drone(17);
 }
+const _flareTo = new THREE.Vector3();
 function updateFx(dt, time) {
   smokeP.update(dt); glowP.update(dt);
   const sc = renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
@@ -3417,20 +3419,22 @@ function updateFx(dt, time) {
     for (const c of fx.carpet) { c.t -= dt; if (c.t <= 0 && !c.done) { c.done = true; explode(-c.x, -c.z, 1.1 + Math.random() * 0.5); } }
     fx.carpet = fx.carpet.filter((c) => !c.done);
   }
-  // pháo sáng: lơ lửng rơi chậm, soi trắng cảnh đổ nát
+  // pháo sáng: lơ lửng rơi chậm, soi cảnh đổ nát. Ban đêm chỉ vài quả, đèn yếu và tắt dần, để đêm vẫn tối chứ không sáng như ban ngày.
+  const nightFx = state.time === "dem";
   if ((film.on && film.fx.has("phao-sang")) || (state.era === "1972" && state.time !== "ngay")) {
-    if (fx.flares.length < 4 && Math.random() < dt * 0.5) fx.flares.push({ x: (Math.random() - 0.5) * 600, y: 260 + Math.random() * 80, z: (Math.random() - 0.5) * 500 + 80, life: 22 });
+    if (fx.flares.length < (nightFx ? 2 : 4) && Math.random() < dt * (nightFx ? 0.2 : 0.5)) fx.flares.push({ x: (Math.random() - 0.5) * 600, y: 260 + Math.random() * 80, z: (Math.random() - 0.5) * 500 + 80, life: 22, age: 0 });
   }
-  let best = null;
+  let best = null, bestK = 0;
   for (const f of fx.flares) {
-    f.life -= dt; f.y -= 3.2 * dt; f.x += WIND.x * dt;
+    f.life -= dt; f.age += dt; f.y -= 3.2 * dt; f.x += WIND.x * dt;
     glowP.emit(f.x, f.y, f.z, 0, 0, 0, 26 + Math.random() * 6, 0, 0.09, 2.6, 2.4, 1.9, 1, 1, 0, 0);
     if (Math.random() < dt * 8) smokeP.emit(f.x, f.y + 2, f.z, 0, 1, 0, 3, 2, 6, 0.75, 0.74, 0.72, 0.25, 1, 0, 0.6);
-    if (!best || f.life > best.life) best = f;
+    const k = Math.max(0, Math.min(1, f.age / 1.5, f.life / 4)); // sáng dần lúc bắn lên, tắt dần lúc cháy hết
+    if (!best || k > bestK || (k === bestK && f.life > best.life)) { best = f; bestK = k; }
   }
   fx.flares = fx.flares.filter((f) => f.life > 0 && f.y > 20);
-  flareLight.intensity = best ? 5200 * (0.85 + Math.random() * 0.15) : 0;
-  if (best) flareLight.position.set(best.x, best.y, best.z);
+  flareLight.intensity = best ? (nightFx ? 550 : 5200) * bestK * (0.85 + Math.random() * 0.15) : 0;
+  if (best) { if (flareLight.position.y < 1) flareLight.position.set(best.x, best.y, best.z); else flareLight.position.lerp(_flareTo.set(best.x, best.y, best.z), 1 - Math.exp(-dt * 3)); }
   // hoa đăng trôi trên sông, phản chiếu mờ dưới nước
   if (fx.lanterns && nightGroups.nay.visible) {
     const Lt = fx.lanterns, pos = Lt.pts.geometry.attributes.position, ref = Lt.ref.geometry.attributes.position;
