@@ -2189,6 +2189,8 @@ function turret(bk, mt, key) {
   A(key, new THREE.CylinderGeometry(0.34, 0.38, 0.28, 12).translate(0.45, 0.82, -0.35)); // tháp chỉ huy
   A("steel", cylZ(0.035, 0.035, 1.1, 6).translate(0.45, 1.05, 0.2)); // súng máy trên nóc
 }
+// Phóng to để nhìn từ xa vẫn thấy rõ (mô hình gợi cảnh, không theo kích thước thật): xe tăng, máy bay phản lực, trực thăng, máy bay ném bom lớn.
+const TANK_K = 1.5, JET_K = 2.2, HELI_K = 1.7, B52_K = 1.5;
 const TURRET_AT = M4().makeTranslation(0, 1.66, -0.35);
 const MUZZLE_TANK = new THREE.Vector3(0, 0.4, 6.25);
 function tankHull(bk, m, { burnt = false, brokenTrack = false } = {}) {
@@ -2205,7 +2207,7 @@ function tankHull(bk, m, { burnt = false, brokenTrack = false } = {}) {
 }
 /** Xác xe tăng đứng yên. */
 function tank(bk, t) {
-  const m = at(t.x, groundH(t.x, t.z), t.z, t.ry).multiply(M4().makeRotationZ(t.tilt || 0));
+  const m = at(t.x, groundH(t.x, t.z), t.z, t.ry).multiply(M4().makeRotationZ(t.tilt || 0)).multiply(M4().makeScale(TANK_K, TANK_K, TANK_K));
   tankHull(bk, m, t);
   const top = m.clone().multiply(t.turret === null
     ? M4().makeTranslation(-3.6, 0.25, 3.2).multiply(M4().makeRotationFromEuler(new THREE.Euler(0.35, 2.1, 0.4)))
@@ -2549,16 +2551,16 @@ function buildMilitary(L) {
   for (let k = 0; k < WAR.strikes; k++) {
     const R = 640 + k * 45, phi = (k / WAR.strikes) * Math.PI * 2 + 0.3, dir = k % 2 ? -1 : 1, w = (dir * 115) / R;
     const cx = Math.cos(phi) * R, cz = Math.sin(phi) * R, a0 = phi + Math.PI, a = a0 + 1.1 + k * 1.3;
-    jets.push({ cx, cz, R, w, dir, a0, a, lo: 150, hi: 530, armed: false });
-    jets.push({ cx, cz, R: R + 26, w, dir, a0, a: a - dir * 0.05, lo: 165, hi: 545, armed: false });
+    jets.push({ cx, cz, R, w, dir, a0, a, lo: 75, hi: 320, armed: false });
+    jets.push({ cx, cz, R: R + 26, w, dir, a0, a: a - dir * 0.05, lo: 88, hi: 335, armed: false });
   }
   // tốp máy bay ném bom xuống khúc sông bộ đội vượt qua: vòng bay đi qua giữa bến, lúc bổ nhào thì bay dọc theo sông
   const C = riverAt(riverU((MIL.swim[0] + MIL.swim[1]) / 2));
   for (let k = 0; k < WAR.riverJets; k++) {
     const R = 560 + k * 70, dir = k % 2 ? -1 : 1, side = k % 2 ? 1 : -1; // tâm vòng nằm ngang sông, bên phía thành hay bên bờ tây
     const cx = C.x - C.tz * R * side, cz = C.z + C.tx * R * side, a0 = Math.atan2(C.z - cz, C.x - cx), a = a0 + 2.2 + k * 1.7;
-    jets.push({ cx, cz, R, w: (dir * 115) / R, dir, a0, a, lo: 120, hi: 470, armed: false, river: true });
-    jets.push({ cx, cz, R: R + 24, w: (dir * 115) / R, dir, a0, a: a - dir * 0.05, lo: 135, hi: 485, armed: false, river: true });
+    jets.push({ cx, cz, R, w: (dir * 115) / R, dir, a0, a, lo: 60, hi: 300, armed: false, river: true });
+    jets.push({ cx, cz, R: R + 24, w: (dir * 115) / R, dir, a0, a: a - dir * 0.05, lo: 72, hi: 315, armed: false, river: true });
   }
   const jetMesh = new THREE.InstancedMesh(jetGeo(), new THREE.MeshStandardMaterial({ color: 0x6d7266, roughness: 0.55, metalness: 0.35 }), jets.length);
   jetMesh.frustumCulled = false;
@@ -2566,8 +2568,8 @@ function buildMilitary(L) {
   // trực thăng lượn quanh ngoài thành
   const helis = [];
   for (let k = 0; k < WAR.helis; k++) {
-    const phi = 0.9 + k * (WAR.helis > 3 ? (Math.PI * 2) / WAR.helis + 0.35 : 2.1), D = 560 + (k % 3) * 50;
-    helis.push({ cx: Math.cos(phi) * D, cz: Math.sin(phi) * D, R: 230 + (k % 3) * 40, h: 110 + (k % 4) * 18, dir: k % 2 ? 1 : -1, a: k * 2, t: 3 + k * 2.5, rot: k });
+    const phi = 0.9 + k * (WAR.helis > 3 ? (Math.PI * 2) / WAR.helis + 0.35 : 2.1), D = 420 + (k % 3) * 45;
+    helis.push({ cx: Math.cos(phi) * D, cz: Math.sin(phi) * D, R: 190 + (k % 3) * 35, h: 62 + (k % 4) * 14, dir: k % 2 ? 1 : -1, a: k * 2, t: 3 + k * 2.5, rot: k });
   }
   const heliBody = new THREE.InstancedMesh(heliGeo(), new THREE.MeshStandardMaterial({ color: 0x4f5536, roughness: 0.7, metalness: 0.2 }), helis.length);
   const heliRotor = new THREE.InstancedMesh(mergeGeos([box(13, 0.05, 0.42), box(0.42, 0.05, 13)]), new THREE.MeshStandardMaterial({ color: 0x1f1f1f, roughness: 0.6 }), helis.length);
@@ -2718,7 +2720,7 @@ function updateMilitary(dt, time, all = false) {
     milD.position.copy(pos(j.a));
     milD.lookAt(pos(j.a + j.dir * 0.02));
     milD.rotateZ(0.45 * j.dir);
-    milD.updateMatrix();
+    milD.scale.setScalar(JET_K); milD.updateMatrix();
     mil.jetMesh.setMatrixAt(i, milD.matrix);
     if (!live) return;
     const d = angDiff(j.a, j.a0) * j.dir, p = milD.position;
@@ -2744,7 +2746,7 @@ function updateMilitary(dt, time, all = false) {
     h.a += (h.dir * 35 * dt) / h.R; h.rot += dt * 9;
     const x = h.cx + Math.cos(h.a) * h.R, z = h.cz + Math.sin(h.a) * h.R, y = h.h + Math.sin(time * 0.7 + i) * 4;
     milE.set(0.1, Math.atan2(-Math.sin(h.a) * h.dir, Math.cos(h.a) * h.dir), 0.2 * h.dir, "YXZ"); milQ.setFromEuler(milE);
-    milM.compose(milP.set(x, y, z), milQ, milS);
+    milM.compose(milP.set(x, y, z), milQ, milW.setScalar(HELI_K));
     mil.heliBody.setMatrixAt(i, milM);
     milO.multiplyMatrices(milM, milR.makeTranslation(0, 1.62, 0.2)).multiply(milR.makeRotationY(h.rot));
     mil.heliRotor.setMatrixAt(i, milO);
@@ -2772,14 +2774,14 @@ function updateMilitary(dt, time, all = false) {
     if (all || (k.tx === 0 && k.tz === 0)) [k.tx, k.tz] = randIn(220);
     const want = angDiff(Math.atan2(k.tx - x, k.tz - z) - yaw, 0);
     k.tur += clamp(angDiff(want, k.tur), -dt * 0.7, dt * 0.7);
-    milE.set(0, yaw, 0); milQ.setFromEuler(milE); milM.compose(milP.set(x, groundH(x, z), z), milQ, milS);
+    milE.set(0, yaw, 0); milQ.setFromEuler(milE); milM.compose(milP.set(x, groundH(x, z), z), milQ, milW.setScalar(TANK_K));
     for (const me of TK.hull) me.setMatrixAt(i, milM);
     milO.multiplyMatrices(milM, TURRET_AT).multiply(milR.makeRotationY(k.tur));
     for (const me of TK.top) me.setMatrixAt(i, milO);
     if (!live) return;
     const dc = Math.hypot(cam.x - x, cam.z - z);
     k.dust -= dt;
-    if (k.dust <= 0 && dc < 1500 && k.spd > 1) { k.dust = 0.3; smokeP.emit(x - Math.sin(yaw) * 3.6, 0.7, z - Math.cos(yaw) * 3.6, 0, 0.9, 0, 2.2, 3, 3, 0.3, 0.25, 0.19, 0.26, 0.98, 0, 0.6); }
+    if (k.dust <= 0 && dc < 1500 && k.spd > 1) { k.dust = 0.3; smokeP.emit(x - Math.sin(yaw) * 3.6 * TANK_K, 0.7, z - Math.cos(yaw) * 3.6 * TANK_K, 0, 0.9, 0, 2.2, 3, 3, 0.3, 0.25, 0.19, 0.26, 0.98, 0, 0.6); }
     k.t -= dt;
     if (k.t <= 0 && Math.abs(angDiff(want, k.tur)) < 0.08) {
       const m = MUZZLE_TANK.clone().applyMatrix4(milO), fd = milV.set(Math.sin(yaw + k.tur), 0, Math.cos(yaw + k.tur));
@@ -3374,9 +3376,9 @@ function startPlanes() {
   if (fx.planes) scene.remove(fx.planes.g); // phim gọi lúc tốp máy bay tự bay còn trên trời
   const g = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ color: 0x3c3f44, roughness: 0.6 });
   const plane = bomberGeo();
-  for (const [x, z] of [[0, 0], [-70, 60], [70, 60], [-140, 120], [140, 120], [0, 120]].slice(0, WAR.b52)) { const m = new THREE.Mesh(plane, mat); m.position.set(x, 0, z); g.add(m); }
+  for (const [x, z] of [[0, 0], [-70, 60], [70, 60], [-140, 120], [140, 120], [0, 120]].slice(0, WAR.b52)) { const m = new THREE.Mesh(plane, mat); m.position.set(x * B52_K, 0, z * B52_K); m.scale.setScalar(B52_K); g.add(m); }
   scene.add(g);
-  fx.planes = { g, t: 0, dur: 17, from: new THREE.Vector3(1500, 660, 1500), to: new THREE.Vector3(-1500, 660, -1500), dropped: false };
+  fx.planes = { g, t: 0, dur: 17, from: new THREE.Vector3(1500, 430, 1500), to: new THREE.Vector3(-1500, 430, -1500), dropped: false };
   sound.drone(17);
 }
 function updateFx(dt, time) {
@@ -3701,8 +3703,8 @@ infoBox.addEventListener("click", (e) => { if (infoFolded && !e.target.closest("
 function placeInfo() { const bar = $("#kg-top .kg-tools"); if (bar) infoBox.style.top = `${Math.round(bar.getBoundingClientRect().bottom + 8)}px`; }
 if ("ResizeObserver" in window) new ResizeObserver(placeInfo).observe($("#kg-top"));
 addEventListener("resize", placeInfo);
-// Thanh "Đi tới" chỉ giữ sự kiện và địa điểm lớn; bốn cổng, pháo đài góc, tường thành, hào nước vẫn có tên trong cảnh 3D để bấm đọc thẻ.
-const VIEW_SKIP = new Set(["cong-tien", "cong-hau", "cong-ta", "cong-huu", "phao-dai", "tuong-thanh", "hao-nuoc"]);
+// Thanh "Đi tới" chỉ giữ sự kiện và địa điểm lớn; bốn cổng, pháo đài góc, tường thành, hào nước, sông Thạch Hãn, xe tăng, máy bay rơi vẫn có tên trong cảnh 3D để bấm đọc thẻ.
+const VIEW_SKIP = new Set(["cong-tien", "cong-hau", "cong-ta", "cong-huu", "phao-dai", "tuong-thanh", "hao-nuoc", "song-thach-han", "xe-tang", "may-bay"]);
 function buildViews() {
   const list = $("#kg-views-list");
   list.innerHTML = "";
