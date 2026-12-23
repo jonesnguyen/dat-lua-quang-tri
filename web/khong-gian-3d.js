@@ -2046,8 +2046,8 @@ function buildRiverStuff() {
 // nhiều bộ đội bơi qua sông (có người giơ súng khỏi mặt nước). Hôm nay: ghe neo ven sông.
 // Bộ đội chiến đấu ở mục riêng sau phần nhân vật (đặt kíp lính theo milCrewSpots). Máy yếu (LOW) dùng ít xe, ít máy bay hơn.
 const WAR = LOW
-  ? { tanks: [3, 2], strikes: 2, helis: 2, gunGap: 2.6, swimmers: 42, riverJets: 1, riverGap: 3.2 }
-  : { tanks: [7, 5], strikes: 4, helis: 3, gunGap: 1.3, swimmers: 112, riverJets: 2, riverGap: 1.7 };
+  ? { tanks: [5, 4], strikes: 3, helis: 3, gunGap: 2.6, swimmers: 42, riverJets: 2, riverGap: 3.2, b52: 4 }
+  : { tanks: [12, 9], strikes: 7, helis: 6, gunGap: 1.3, swimmers: 112, riverJets: 3, riverGap: 1.7, b52: 6 }; // b52: số máy bay ném bom lớn mỗi tốp
 const MIL = {
   tanks: [ // xác xe tăng đứng yên. ry: hướng mũi xe (0 là +z); turret: góc tháp pháo so với thân, null là tháp pháo văng ra nằm bên cạnh
     { x: 3, z: 410, ry: Math.PI + 0.12, turret: 0.5, burnt: true },
@@ -2566,8 +2566,8 @@ function buildMilitary(L) {
   // trực thăng lượn quanh ngoài thành
   const helis = [];
   for (let k = 0; k < WAR.helis; k++) {
-    const phi = 0.9 + k * 2.1, D = 560 + k * 50;
-    helis.push({ cx: Math.cos(phi) * D, cz: Math.sin(phi) * D, R: 230 + k * 40, h: 110 + k * 18, dir: k % 2 ? 1 : -1, a: k * 2, t: 3 + k * 2.5, rot: k });
+    const phi = 0.9 + k * (WAR.helis > 3 ? (Math.PI * 2) / WAR.helis + 0.35 : 2.1), D = 560 + (k % 3) * 50;
+    helis.push({ cx: Math.cos(phi) * D, cz: Math.sin(phi) * D, R: 230 + (k % 3) * 40, h: 110 + (k % 4) * 18, dir: k % 2 ? 1 : -1, a: k * 2, t: 3 + k * 2.5, rot: k });
   }
   const heliBody = new THREE.InstancedMesh(heliGeo(), new THREE.MeshStandardMaterial({ color: 0x4f5536, roughness: 0.7, metalness: 0.2 }), helis.length);
   const heliRotor = new THREE.InstancedMesh(mergeGeos([box(13, 0.05, 0.42), box(0.42, 0.05, 13)]), new THREE.MeshStandardMaterial({ color: 0x1f1f1f, roughness: 0.6 }), helis.length);
@@ -2934,7 +2934,7 @@ function updateMilitary(dt, time, all = false) {
   // thỉnh thoảng một tốp máy bay ném bom lớn bay qua rải thảm (ngoài phim; trong phim do chương "b52" gọi)
   if (!film.on) {
     mil.nextB52 -= dt;
-    if (mil.nextB52 <= 0 && !fx.planes) { startPlanes(); mil.nextB52 = 75 + Math.random() * 45; }
+    if (mil.nextB52 <= 0 && !fx.planes) { startPlanes(); mil.nextB52 = 55 + Math.random() * 30; }
   }
 }
 
@@ -3374,7 +3374,7 @@ function startPlanes() {
   if (fx.planes) scene.remove(fx.planes.g); // phim gọi lúc tốp máy bay tự bay còn trên trời
   const g = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ color: 0x3c3f44, roughness: 0.6 });
   const plane = bomberGeo();
-  for (const [x, z] of [[0, 0], [-70, 60], [70, 60]]) { const m = new THREE.Mesh(plane, mat); m.position.set(x, 0, z); g.add(m); }
+  for (const [x, z] of [[0, 0], [-70, 60], [70, 60], [-140, 120], [140, 120], [0, 120]].slice(0, WAR.b52)) { const m = new THREE.Mesh(plane, mat); m.position.set(x, 0, z); g.add(m); }
   scene.add(g);
   fx.planes = { g, t: 0, dur: 17, from: new THREE.Vector3(1500, 660, 1500), to: new THREE.Vector3(-1500, 660, -1500), dropped: false };
   sound.drone(17);
