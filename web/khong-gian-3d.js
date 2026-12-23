@@ -2057,7 +2057,8 @@ const MIL = {
     { x: 330, z: 420, ry: 0.4, turret: 0.3, burnt: true },
     { x: -321, z: 60, ry: 0.25, turret: -0.4, burnt: true, brokenTrack: true },
   ],
-  guns: [{ x: 0, z: -200 }, { x: -215, z: 15 }, { x: 180, z: -205 }, { x: -200, z: -205 }, { x: 200, z: 200 }, { x: -60, z: 205 }], // pháo mặt đất
+  guns: [{ x: 0, z: -200 }, { x: -215, z: 15 }, { x: 180, z: -205 }, { x: -200, z: -205 }, { x: 200, z: 200 }, { x: -60, z: 205 }, // pháo mặt đất: sáu trận địa,
+    { x: -18, z: -200 }, { x: 18, z: -200 }, { x: -214, z: 33 }, { x: 166, z: -217 }, { x: -213, z: -192 }, { x: 213, z: 187 }, { x: -43, z: 210 }], // mỗi trận địa hai, ba khẩu; mỗi khẩu bốn chiến sĩ (milCrewSpots)
   aa: [{ x: -35, z: 160 }, { x: 215, z: 40 }, { x: -150, z: -40 }, { x: 60, z: -150 }, { x: 110, z: 150 }, { x: -230, z: -150 }],     // pháo cao xạ nòng đôi
   mortars: [{ x: -100, z: -20 }, { x: 40, z: 40 }, { x: 150, z: -90 }, { x: -170, z: 100 }, { x: 70, z: 200 }, { x: -120, z: -150 }], // súng cối
   wreck: { x: -321, z: -150, ry: 0.15 },          // xác máy bay phản lực, trên dải đất trống ngoài hào phía tây
@@ -2355,7 +2356,8 @@ function milCrewSpots() {
     const c = Math.cos(ry), sn = Math.sin(ry);
     for (const [lx, lz, face] of list) out.push({ x: x + lx * c + lz * sn, z: z - lx * sn + lz * c, ry: ry + face, kind });
   };
-  MIL.guns.forEach((g) => crew(g.x, g.z, Math.atan2(g.x, g.z), "phao", [[1.4, -1.2, 0], [-1.5, -0.8, 0.4], [0.6, -2.9, -0.3]]));
+  MIL.guns.forEach((g) => crew(g.x, g.z, Math.atan2(g.x, g.z), "phao", [[1.45, -0.55, -0.35], [0, -1.9, 0], [-1.75, -1.2, 0.1], [-1.41, -3.3, 0]]));
+  // kíp pháo: người ngắm quỳ bên trái khóa nòng, người nạp đạn giữa hai càng, khẩu đội trưởng đứng quan sát bằng ống nhòm bên phải, một người ngồi chuẩn bị đạn sau đống vỏ đạn
   MIL.aa.forEach((g) => crew(g.x, g.z, 0.4, "cao-xa", [[1.8, -1.6, 0.6], [-1.9, -1.3, -0.5]]));
   MIL.mortars.forEach((g) => crew(g.x, g.z, Math.atan2(g.x, g.z), "coi", [[0.9, -0.5, -0.4], [-0.9, -0.8, 0.3]]));
   MIL.hmg.forEach((g) => crew(g.x, g.z, g.ry, "sung-may", [[0, -1.0, 0], [1.0, -0.7, -0.3]]));
@@ -2901,7 +2903,7 @@ function updateMilitary(dt, time, all = false) {
   // pháo mặt đất: cứ chừng một hai giây một khẩu nhả đạn ra phía ngoài thành
   mil.nextGun -= dt;
   if (mil.nextGun <= 0) {
-    mil.nextGun = (WAR.gunGap + Math.random() * 1.8) / busy;
+    mil.nextGun = ((WAR.gunGap + Math.random() * 1.8) * Math.sqrt(6 / mil.guns.length)) / busy; // nhiều ụ thì bắn dày hơn
     const { muzzle: m, dir: d } = mil.guns[Math.floor(Math.random() * mil.guns.length)];
     glowP.emit(m.x, m.y, m.z, d.x * 30, d.y * 30, d.z * 30, 7, 30, 0.16, 3, 2.2, 1.1, 1, 0.9, 0, 0);
     for (let i = 0; i < 10; i++) {
@@ -4245,6 +4247,21 @@ const HERO_POSES = {
   may() { // quỳ sau súng máy phòng không: hai tay nắm tay cầm, ngước theo nòng; súng trường đeo sau lưng
     return { ...KNEEL, dy: -0.4, lean: 0.24, twist: 0, head: -0.45, ...SLUNG, hR: [-0.1, 0.1, 0.4], hL: [0.1, 0.1, 0.4], eR: [-0.9, -0.5, 0], eL: [0.9, -0.5, 0], look: 0.9 };
   },
+  quay(t, spd, run, time = 0) { // ngắm pháo: quỳ cạnh khóa nòng, tay phải quay tay quay nâng nòng, tay trái giữ bộ ngắm, mắt nhìn theo nòng; súng trường đeo sau lưng
+    const a = time * 2.4;
+    return { ...KNEEL, lean: 0.22, twist: 0.1, head: 0.08, ...SLUNG, hR: [-0.06 + 0.05 * Math.cos(a), 0.12 + 0.05 * Math.sin(a), 0.4], hL: [0.1, 0.2, 0.36], eR: [-0.9, -0.5, 0], eL: [0.9, -0.5, 0], look: 0.9 };
+  },
+  "quan-sat"(t, spd, run, time = 0) { // đứng quan sát: hai tay đưa ống nhòm lên mắt, khuỷu tay dang ra, thân xoay chầm chậm dò mục tiêu; súng đeo sau lưng
+    return {
+      dy: -0.01, pitch: 0, roll: 0, lean: -0.03, twist: 0.22 * Math.sin(time * 0.31), head: -0.05,
+      fR: [-0.12, 0.07, -0.06], fL: [0.13, 0.07, 0.12], kR: [-0.15, 0, 1], kL: [0.15, 0, 1], flat: 1,
+      ...SLUNG, hR: [-0.05, 0.585, 0.19], hL: [0.05, 0.585, 0.19], eR: [-0.8, -0.4, 0], eL: [0.8, -0.4, 0], look: 1.32, // tay nắm ống nhòm (BINO_AT)
+    };
+  },
+  "ngoi-dan"(t, spd, run, time = 0) { // ngồi xếp bằng chuẩn bị đạn pháo: hai tay lau quả đạn đặt trên đùi; súng đeo sau lưng
+    const w = 0.04 * Math.sin(time * 2.6);
+    return { ...HERO_POSES.ngoi(), lean: 0.32, head: 0.35, ...SLUNG, hR: [-0.07 + w, 0.1, 0.3], hL: [0.09 + w, 0.1, 0.3], eR: [-0.8, -0.4, -0.2], eL: [0.8, -0.4, -0.2] };
+  },
   nap(t, spd, run, time = 0) { // nạp đạn súng cối: hai tay nâng quả đạn lên miệng nòng rồi thả, lặp lại
     const u = (time / 3) % 1, k = u < 0.55 ? smooth(0, 0.55, u) : 1 - smooth(0.6, 1, u), y = 0.15 + 0.42 * k, z = 0.32 + 0.08 * k;
     return { ...KNEEL, lean: 0.18 - 0.1 * k, twist: 0, head: -0.25 * k, ...SLUNG, hR: [-0.07, y, z], hL: [0.07, y, z], eR: [-0.8, -0.5, 0], eL: [0.8, -0.5, 0], look: 0.9 };
@@ -4418,7 +4435,7 @@ function standY(x, z, era = state.era) {
 // hình tự đặt, không phải vị trí có thật. bast: số người trên pháo đài có thẻ "Pháo đài góc" và trên mỗi pháo đài khác.
 const SQUAD = SOFT ? { max: 26, band: 60, step: [10, 13], team: 2, bast: [2, 0] } : LOW ? { max: 62, band: 100, step: [8, 11], team: 3, bast: [3, 1] }
   : { max: 158, band: 150, step: [6, 8.5], team: 4, bast: [6, 4] };
-const FIRE_POSE = { quy: 1, ngam: 1, nam: 1, phong: 1 }, ANIM_POSE = { san: 1, trong: 1, nap: 1, chi: 1 };
+const FIRE_POSE = { quy: 1, ngam: 1, nam: 1, phong: 1 }, ANIM_POSE = { san: 1, trong: 1, nap: 1, chi: 1, quay: 1, "quan-sat": 1, "ngoi-dan": 1 };
 let squad = null;
 const ground72 = (x, z) => standY(x, z, "1972");
 /** Gộp các khối, giữ chỉ số đỉnh, có cả màu từng đỉnh. */
@@ -4504,7 +4521,7 @@ function placeSquad() {
     x, z, ry, pose, y: null, tilt: 0, fire: Boolean(FIRE_POSE[pose]), t: 0.5 + r() * 5, shots: 2 + Math.floor(r() * 6), kick: 0, off: r() * 40, run: null, dirty: true,
     mz: new THREE.Vector3(), md: new THREE.Vector3(0, 0, 1), d0: Math.hypot(x - sx, z - sz), ...o,
   });
-  const T1 = [], T2 = [], T3 = [], T4 = [], TB = [];
+  const T1 = [], T2 = [], T3 = [], T4 = [], TB = [], TG = [];
   // giữ tường: sau mảng tường cao ngang ngực thì đứng hay quỳ bắn qua mặt tường; tường thấp hơn dốc lũy hay sập hẳn thì nằm trên dốc lũy;
   // tường cao quá thì nằm trên mặt tường (nhìn từ trên cao mới thấy) hay quỳ dưới chân tường bắn máy bay, canh chừng. Ai cũng quay ra ngoài thành.
   const wallMan = (list, s) => {
@@ -4552,18 +4569,18 @@ function placeSquad() {
   });
   // kíp lính ở các ụ: người đầu tiên của mỗi ụ đi trước, người khác ở gần chỗ bắt đầu cũng vậy
   if (typeof milCrewSpots === "function") {
-    const per = { phao: 3, "cao-xa": 2, coi: 2, "sung-may": 2 }, ROLE = { phao: ["san", "trong", "chi"], "cao-xa": ["trong", "trong"], coi: ["nap", "san"], "sung-may": ["may", "trong"] }, seen = {};
+    const per = { phao: 4, "cao-xa": 2, coi: 2, "sung-may": 2 }, ROLE = { phao: ["quay", "nap", "quan-sat", "ngoi-dan"], "cao-xa": ["trong", "trong"], coi: ["nap", "san"], "sung-may": ["may", "trong"] }, seen = {};
     for (const c of milCrewSpots()) {
       const k = (seen[c.kind] = (seen[c.kind] ?? -1) + 1) % (per[c.kind] || 1), pose = ROLE[c.kind]?.[k] || "san";
       let { x, z, ry } = c;
       if (pose === "may") { x += Math.sin(ry) * 0.2; z += Math.cos(ry) * 0.2; } // xích lên cho tay tới tay cầm súng máy
-      if (pose === "nap") { // đứng cạnh miệng nòng súng cối, phía người ấy đang đứng, quay vào nòng
+      if (pose === "nap" && c.kind === "coi") { // đứng cạnh miệng nòng súng cối, phía người ấy đang đứng, quay vào nòng
         const m = MIL.mortars.reduce((a, b) => (Math.hypot(b.x - x, b.z - z) < Math.hypot(a.x - x, a.z - z) ? b : a)), mr = Math.atan2(m.x, m.z), cs = Math.cos(mr), sn = Math.sin(mr);
         const side = (x - m.x) * cs - (z - m.z) * sn < 0 ? -1 : 1, px = side * 0.47, pz = 0.73;
         x = m.x + px * cs + pz * sn; z = m.z - px * sn + pz * cs; ry = mr - (side * Math.PI) / 2;
       }
       const s = mk(x, z, ry, pose, { kind: c.kind });
-      (k === 0 || s.d0 < 170 ? T2 : T4).push(s);
+      (c.kind === "phao" ? TG : k === 0 || s.d0 < 170 ? T2 : T4).push(s); // mỗi khẩu pháo luôn đủ kíp bốn người
     }
   }
   // trong hố bom lớn: quỳ bắn máy bay, ngước theo máy bay hay thủ thế, quay ngang theo vách hố cho chân bám dốc
@@ -4606,7 +4623,7 @@ function placeSquad() {
   }
   const near = (a, b) => a.d0 - b.d0;
   const keep = [...T1.sort(near), ...T2.sort(near)].slice(0, SQUAD.max - TB.length); // máy yếu vẫn có người trên pháo đài
-  return [...keep, ...TB, ...T3, ...T4.sort(near)].slice(0, SQUAD.max);
+  return [...keep, ...TB, ...TG, ...T3, ...T4.sort(near)].slice(0, SQUAD.max + TG.length); // kíp pháo (TG) tính ngoài SQUAD.max
 }
 const _sqE = new THREE.Euler(0, 0, 0, "YXZ"), _sqQ = new THREE.Quaternion(), _sqP = new THREE.Vector3(), _sqS = new THREE.Vector3(), _sqM = new THREE.Matrix4();
 /** Đặt tư thế người thứ i rồi chép ma trận các khúc xương sang bản sao của người ấy; nhớ chỗ, hướng đầu nòng để bắn. */
@@ -4626,7 +4643,14 @@ function poseSoldier(i, s, time) {
   const lie = s.pose === "nam" && !(R && R.w > 0.5), f = lie ? 0.1 : 0;
   _sqM.compose(_sqP.set(s.x + Math.sin(s.ry) * f, s.y + 0.03, s.z + Math.cos(s.ry) * f), _sqQ.setFromEuler(_sqE.set(s.tilt, s.ry, 0)), _sqS.set(lie ? 0.8 : 0.7, 1, lie ? 2 : 0.7));
   Q.blob.setMatrixAt(i, _sqM);
+  if (s.bino !== undefined) Q.bino.setMatrixAt(s.bino, _sqM.multiplyMatrices(pup.head.matrixWorld, BINO_AT));
 }
+/** Ống nhòm: hai ống tròn nối nhau, trục theo +z; BINO_AT đặt nó trước mắt (hệ khúc đầu). */
+function binoGeo() {
+  const tube = () => new THREE.CylinderGeometry(0.029, 0.033, 0.13, 8).rotateX(Math.PI / 2);
+  return mergeGeos([tube().translate(-0.034, 0, 0), tube().translate(0.034, 0, 0), new THREE.BoxGeometry(0.05, 0.028, 0.06)]);
+}
+const BINO_AT = new THREE.Matrix4().makeTranslation(0, 0.14, 0.165);
 function buildSquad() {
   const list = placeSquad(), { men, groups } = placeAssault(list), { pup, parts } = soldierKit(), g72 = eraGroups[1972];
   list.push(...men);
@@ -4641,7 +4665,10 @@ function buildSquad() {
   const blob = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), blobMat(), n);
   blob.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   blob.frustumCulled = false; blob.renderOrder = 1; g72.add(blob);
-  squad = { list, pup, bones: parts.map((p) => p.bone), meshes, blob, frame: 0, ammo: 6, dust: 0, groups };
+  const nb = list.reduce((k, s) => (s.pose === "quan-sat" ? ((s.bino = k), k + 1) : k), 0); // người đứng quan sát cầm ống nhòm
+  const bino = new THREE.InstancedMesh(binoGeo(), new THREE.MeshStandardMaterial({ color: 0x23241e, roughness: 0.45, metalness: 0.35 }), Math.max(1, nb));
+  bino.count = nb; bino.instanceMatrix.setUsage(THREE.DynamicDrawUsage); bino.frustumCulled = false; g72.add(bino);
+  squad = { list, pup, bones: parts.map((p) => p.bone), meshes, blob, bino, frame: 0, ammo: 6, dust: 0, groups };
   for (const s of list) {
     if (s.y !== null) continue; // người nằm trên mặt tường đã có độ cao
     s.y = ground72(s.x, s.z);
@@ -4885,7 +4912,7 @@ function updateSquad(dt, time) {
     poseSoldier(i, s, time);
     s.dirty = false; wrote = true;
   }
-  if (wrote) for (const m of [...Q.meshes, Q.blob]) m.instanceMatrix.needsUpdate = true;
+  if (wrote) for (const m of [...Q.meshes, Q.blob, Q.bino]) m.instanceMatrix.needsUpdate = true;
 }
 
 // ---------- Đại quân năm 1972: hàng nghìn chiến sĩ ----------

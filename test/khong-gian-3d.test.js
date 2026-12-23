@@ -184,6 +184,20 @@ test("Thành cổ năm 1972 có chừng hai trăm bộ đội: giữ tường, k
   assert.ok(soft < low && low < full, "máy yếu phải ít người hơn");
 });
 
+test("Trận địa pháo: mười ba khẩu xếp thành từng trận địa hai, ba khẩu; mỗi khẩu luôn đủ bốn chiến sĩ (người ngắm, nạp đạn, đứng quan sát bằng ống nhòm, ngồi chuẩn bị đạn)", () => {
+  const js = read("web/khong-gian-3d.js"), d = json(`${SPACE_DIR}/thanh-co.json`);
+  const guns = js.match(/ {2}guns: \[([\s\S]*?)\], \/\/ mỗi trận địa/);
+  assert.ok(guns, "không đọc được MIL.guns");
+  assert.equal((guns[1].match(/\{ x: -?\d+, z: -?\d+ \}/g) || []).length, 13, "số ụ pháo mặt đất");
+  assert.match(js, /MIL\.guns\.forEach\(\(g\) => crew\([^\n]*"phao", \[(\[[^\]]+\], ){3}\[[^\]]+\]\]\)\);/, "mỗi khẩu bốn chỗ cho kíp pháo (milCrewSpots)");
+  for (const s of ['ROLE = { phao: ["quay", "nap", "quan-sat", "ngoi-dan"]', 'per = { phao: 4,', 'c.kind === "phao" ? TG', "slice(0, SQUAD.max + TG.length)", '"quan-sat"(t, spd, run, time = 0)', '"ngoi-dan"(t, spd, run, time = 0)', "function binoGeo("]) {
+    assert.ok(js.includes(s), `web/khong-gian-3d.js thiếu ${s}`);
+  }
+  const h = d.hotspots.find((x) => x.id === "tran-dia-phao");
+  assert.match(h.text, /mười ba ụ pháo mặt đất/);
+  assert.match(h.text, /bốn chiến sĩ/);
+});
+
 test("Chọn 1972 là thấy hàng nghìn chiến sĩ cầm súng (không cần nhập vai): dáng đúc sẵn vẽ bằng InstancedMesh, máy yếu ít người hơn", () => {
   const js = read("web/khong-gian-3d.js");
   for (const s of ["function armyKit(", "function placeArmy(", "function updateArmy(", "buildSquad(); buildArmy();", "updateArmy(dt);"]) assert.ok(js.includes(s), `web/khong-gian-3d.js thiếu ${s}`);
